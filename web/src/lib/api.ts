@@ -21,6 +21,25 @@ export interface Member {
   displayName: string;
 }
 
+export interface Category {
+  id: string;
+  name: string;
+}
+
+export interface Entry {
+  id: string;
+  type: 'INCOME' | 'EXPENSE' | 'LOAN_OUT' | 'LOAN_REPAYMENT';
+  date: string;
+  title: string;
+  note: string | null;
+  totalSatang: number;
+  category: Category | null;
+  splitMethod: 'SOLO' | 'HALF' | 'CUSTOM' | null;
+  shares: { member: Pick<Member, 'id' | 'displayName'>; amountSatang: number }[];
+  createdBy: Pick<Member, 'id' | 'displayName'>;
+  createdAt: string;
+}
+
 export interface SystemStatus {
   database: { status: 'ok'; version: string };
   now: string;

@@ -8,12 +8,79 @@ datasource db {
 }
 
 model Member {
-  id           String    @id @default(uuid()) @db.Uuid
-  username     String    @unique
-  displayName  String
-  passwordHash String
-  createdAt    DateTime  @default(now()) @db.Timestamptz(3)
-  sessions     Session[]
+  id             String       @id @default(uuid()) @db.Uuid
+  username       String       @unique
+  displayName    String
+  passwordHash   String
+  createdAt      DateTime     @default(now()) @db.Timestamptz(3)
+  sessions       Session[]
+  createdEntries Entry[]      @relation("EntryCreatedBy")
+  updatedEntries Entry[]      @relation("EntryUpdatedBy")
+  shares         EntryShare[]
+}
+
+enum CategoryKind {
+  INCOME
+  EXPENSE
+}
+
+model Category {
+  id        String       @id @default(uuid()) @db.Uuid
+  kind      CategoryKind
+  name      String
+  sortOrder Int
+  hidden    Boolean      @default(false)
+  key       String?      @unique
+  createdAt DateTime     @default(now()) @db.Timestamptz(3)
+  entries   Entry[]
+
+  @@unique([kind, name])
+}
+
+enum EntryType {
+  INCOME
+  EXPENSE
+  LOAN_OUT
+  LOAN_REPAYMENT
+}
+
+enum SplitMethod {
+  SOLO
+  HALF
+  CUSTOM
+}
+
+model Entry {
+  id          String       @id @default(uuid()) @db.Uuid
+  type        EntryType
+  date        DateTime     @db.Date
+  title       String
+  note        String?
+  totalSatang Int
+  categoryId  String?      @db.Uuid
+  category    Category?    @relation(fields: [categoryId], references: [id], onDelete: Restrict)
+  splitMethod SplitMethod?
+  createdById String       @db.Uuid
+  createdBy   Member       @relation("EntryCreatedBy", fields: [createdById], references: [id], onDelete: Restrict)
+  createdAt   DateTime     @db.Timestamptz(3)
+  updatedById String       @db.Uuid
+  updatedBy   Member       @relation("EntryUpdatedBy", fields: [updatedById], references: [id], onDelete: Restrict)
+  updatedAt   DateTime     @db.Timestamptz(3)
+  shares      EntryShare[]
+
+  @@index([date])
+  @@index([categoryId])
+}
+
+model EntryShare {
+  entryId      String @db.Uuid
+  entry        Entry  @relation(fields: [entryId], references: [id], onDelete: Cascade)
+  memberId     String @db.Uuid
+  member       Member @relation(fields: [memberId], references: [id], onDelete: Restrict)
+  amountSatang Int
+
+  @@id([entryId, memberId])
+  @@index([memberId])
 }
 
 model Session {

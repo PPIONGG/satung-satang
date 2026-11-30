@@ -4,6 +4,8 @@ import { RenewSessionCookieInterceptor } from './auth/renew-session-cookie.inter
 import { DatabaseDownFilter } from './database-down.filter';
 import { AuthController } from './auth/auth.controller';
 import { AuthGuard } from './auth/auth.guard';
+import { CategoriesController } from './categories/categories.controller';
+import { EntriesController } from './entries/entries.controller';
 import { SessionsService } from './auth/sessions.service';
 import { CLOCK, type Clock } from './clock';
 import { AppConfig } from './config';
@@ -32,7 +34,7 @@ export class AppModule {
     return {
       module: AppModule,
       imports: [CoreModule.register(clock)],
-      controllers: [StatusController, AuthController],
+      controllers: [StatusController, AuthController, CategoriesController, EntriesController],
       providers: [
         SessionsService,
         { provide: APP_GUARD, useClass: AuthGuard },

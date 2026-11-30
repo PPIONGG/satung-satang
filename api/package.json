@@ -12,6 +12,7 @@
     "db:generate": "prisma generate",
     "db:migrate": "prisma migrate deploy",
     "member:create": "tsc -p tsconfig.build.json && node dist/cli/create-member.js",
+    "categories:seed": "tsc -p tsconfig.build.json && node dist/cli/seed-categories.js",
     "postinstall": "prisma generate"
   },
   "dependencies": {

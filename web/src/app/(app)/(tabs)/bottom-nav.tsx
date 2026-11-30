@@ -3,6 +3,7 @@
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import { EntriesIcon, FoodBudgetIcon, HomeIcon, PlusIcon, SettingsIcon, YearIcon } from '@/components/icons';
+import { recordEntryPath } from '@/lib/main-pages';
 
 type Tab = { href: string; label: string; Icon: (props: { className?: string }) => React.ReactNode };
 
@@ -16,8 +17,6 @@ const tabsAfterRecordButton: Tab[] = [
   { href: '/year', label: 'สรุปปี', Icon: YearIcon },
   { href: '/settings', label: 'ตั้งค่า', Icon: SettingsIcon },
 ];
-
-const recordEntryHref = '/entries/new';
 
 function isCurrentTab(pathname: string, href: string): boolean {
   if (href === '/') return pathname === '/';
@@ -50,7 +49,7 @@ export function BottomNav() {
         ))}
         <li className="flex justify-center">
           <Link
-            href={recordEntryHref}
+            href={recordEntryPath(pathname)}
             aria-label="บันทึกรายการใหม่"
             className="-mt-fab-lift flex size-fab items-center justify-center rounded-full border-4 border-background bg-primary text-primary-foreground outline-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink"
           >

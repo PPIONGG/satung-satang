@@ -1,0 +1,28 @@
+import { Prisma } from '@prisma/client';
+import { calendarDateOf } from '../thai-time';
+
+const memberSummary = { select: { id: true, displayName: true } } as const;
+
+export const entryViewInclude = {
+  category: { select: { id: true, name: true } },
+  shares: { select: { member: memberSummary, amountSatang: true }, orderBy: { member: { username: 'asc' } } },
+  createdBy: memberSummary,
+} satisfies Prisma.EntryInclude;
+
+type EntryWithView = Prisma.EntryGetPayload<{ include: typeof entryViewInclude }>;
+
+export function toEntryView(entry: EntryWithView) {
+  return {
+    id: entry.id,
+    type: entry.type,
+    date: calendarDateOf(entry.date),
+    title: entry.title,
+    note: entry.note,
+    totalSatang: entry.totalSatang,
+    category: entry.category,
+    splitMethod: entry.splitMethod,
+    shares: entry.shares,
+    createdBy: entry.createdBy,
+    createdAt: entry.createdAt.toISOString(),
+  };
+}

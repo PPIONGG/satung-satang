@@ -1,0 +1,40 @@
+const SATANG_PER_BAHT = 100;
+const groupedDigits = new Intl.NumberFormat('en-US');
+const shortThaiDate = new Intl.DateTimeFormat('th-TH', {
+  day: 'numeric',
+  month: 'short',
+  year: '2-digit',
+  timeZone: 'UTC',
+});
+const thaiDayNumber = new Intl.DateTimeFormat('th-TH', { day: 'numeric', timeZone: 'UTC' });
+const WEEKDAY_ABBREVIATIONS = ['อา', 'จ', 'อ', 'พ', 'พฤ', 'ศ', 'ส'] as const;
+const DAY_MS = 24 * 60 * 60 * 1000;
+
+export type CalendarDate = string;
+
+export function formatBaht(satang: number): string {
+  const baht = Math.trunc(satang / SATANG_PER_BAHT);
+  const remainder = satang % SATANG_PER_BAHT;
+  const whole = `฿${groupedDigits.format(baht)}`;
+  return remainder === 0 ? whole : `${whole}.${String(remainder).padStart(2, '0')}`;
+}
+
+function midnightUtc(date: CalendarDate): Date {
+  return new Date(`${date}T00:00:00.000Z`);
+}
+
+export function formatShortThaiDate(date: CalendarDate): string {
+  return shortThaiDate.format(midnightUtc(date));
+}
+
+export function dayOfMonth(date: CalendarDate): string {
+  return thaiDayNumber.format(midnightUtc(date));
+}
+
+export function weekdayAbbreviation(date: CalendarDate): string {
+  return WEEKDAY_ABBREVIATIONS[midnightUtc(date).getUTCDay()];
+}
+
+export function daysBefore(date: CalendarDate, days: number): CalendarDate {
+  return new Date(midnightUtc(date).getTime() - days * DAY_MS).toISOString().slice(0, 10);
+}

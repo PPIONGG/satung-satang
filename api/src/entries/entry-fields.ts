@@ -1,0 +1,55 @@
+import type { PrismaClient } from '@prisma/client';
+import { ApiError } from '../api-error';
+import { calendarDateOf, storedDateOf } from '../thai-time';
+
+const CALENDAR_DATE = /^\d{4}-\d{2}-\d{2}$/;
+const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+const MAX_TITLE_LENGTH = 100;
+const MAX_NOTE_LENGTH = 500;
+const BROKEN_SURROGATE = /[\uD800-\uDBFF](?![\uDC00-\uDFFF])|(?<![\uD800-\uDBFF])[\uDC00-\uDFFF]/;
+
+function isStorableText(text: string): boolean {
+  return !text.includes('\u0000') && !BROKEN_SURROGATE.test(text);
+}
+
+export function parseEntryDate(raw: unknown, today: string): string {
+  if (raw === undefined) return today;
+  if (typeof raw !== 'string' || !isRealCalendarDate(raw)) throw new ApiError(400, 'INVALID_DATE', 'วันที่ไม่ถูกต้อง');
+  if (raw > today) throw new ApiError(400, 'DATE_IN_FUTURE', 'วันที่ต้องไม่เกินวันนี้');
+  return raw;
+}
+
+function isRealCalendarDate(text: string): boolean {
+  if (!CALENDAR_DATE.test(text)) return false;
+  const stored = storedDateOf(text);
+  return !Number.isNaN(stored.getTime()) && calendarDateOf(stored) === text;
+}
+
+export function parseTitle(raw: unknown): string {
+  const title = typeof raw === 'string' ? raw.trim() : '';
+  if (!title) throw new ApiError(400, 'TITLE_REQUIRED', 'กรอกชื่อรายการ');
+  if (!isStorableText(title)) throw new ApiError(400, 'INVALID_TITLE', 'ชื่อรายการมีอักขระที่ใช้ไม่ได้');
+  if (title.length > MAX_TITLE_LENGTH) {
+    throw new ApiError(400, 'TITLE_TOO_LONG', `ชื่อรายการยาวได้ไม่เกิน ${MAX_TITLE_LENGTH} ตัวอักษร`);
+  }
+  return title;
+}
+
+export function parseNote(raw: unknown): string | null {
+  if (raw === undefined || raw === null) return null;
+  if (typeof raw !== 'string' || !isStorableText(raw)) throw new ApiError(400, 'INVALID_NOTE', 'หมายเหตุไม่ถูกต้อง');
+  const note = raw.trim();
+  if (note.length > MAX_NOTE_LENGTH) {
+    throw new ApiError(400, 'NOTE_TOO_LONG', `หมายเหตุยาวได้ไม่เกิน ${MAX_NOTE_LENGTH} ตัวอักษร`);
+  }
+  return note || null;
+}
+
+export async function findExpenseCategory(db: Pick<PrismaClient, 'category'>, raw: unknown): Promise<string> {
+  if (raw === undefined || raw === null || raw === '') throw new ApiError(400, 'CATEGORY_REQUIRED', 'เลือกหมวด');
+  const category = typeof raw === 'string' && UUID.test(raw) ? await db.category.findUnique({ where: { id: raw } }) : null;
+  if (!category) throw new ApiError(400, 'CATEGORY_NOT_FOUND', 'ไม่พบหมวดนี้ เลือกหมวดใหม่');
+  if (category.kind !== 'EXPENSE') throw new ApiError(400, 'CATEGORY_NOT_EXPENSE', 'เลือกหมวดของรายจ่าย');
+  if (category.hidden) throw new ApiError(400, 'CATEGORY_HIDDEN', 'หมวดนี้ถูกซ่อนแล้ว เลือกหมวดอื่น');
+  return category.id;
+}
