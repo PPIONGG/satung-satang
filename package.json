@@ -1,0 +1,12 @@
+{
+  "name": "satung-satang",
+  "private": true,
+  "packageManager": "pnpm@11.17.0",
+  "scripts": {
+    "dev": "docker compose up --build",
+    "db:up": "docker compose up -d --wait db",
+    "typecheck": "pnpm -r typecheck",
+    "lint": "pnpm -r lint",
+    "test": "pnpm --filter api test"
+  }
+}

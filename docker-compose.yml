@@ -1,0 +1,49 @@
+# Local development only: `docker compose up --build` runs the web, the API and PostgreSQL.
+# The credentials below are throwaway development defaults, not real secrets.
+# Override any of them with environment variables or a root .env file.
+services:
+  db:
+    image: postgres:17-alpine
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER:-satung}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-satung-dev}
+      POSTGRES_DB: satung
+    ports:
+      # 5434 on the host so it does not clash with a locally installed PostgreSQL.
+      - "5434:5432"
+    volumes:
+      - db-data:/var/lib/postgresql/data
+      - ./docker/db-init:/docker-entrypoint-initdb.d:ro
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U $${POSTGRES_USER} -d satung"]
+      interval: 2s
+      timeout: 3s
+      retries: 30
+
+  api:
+    build:
+      context: .
+      dockerfile: api/Dockerfile
+    environment:
+      DATABASE_URL: postgresql://${POSTGRES_USER:-satung}:${POSTGRES_PASSWORD:-satung-dev}@db:5432/satung
+      PORT: "4000"
+    ports:
+      - "4000:4000"
+    depends_on:
+      db:
+        condition: service_healthy
+
+  web:
+    build:
+      context: .
+      dockerfile: web/Dockerfile
+    environment:
+      # Where the Next.js server calls the API, read at request time (see web/src/lib/api.ts).
+      API_URL: http://api:4000
+    ports:
+      - "3000:3000"
+    depends_on:
+      - api
+
+volumes:
+  db-data:

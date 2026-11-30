@@ -1,0 +1,81 @@
+# สตุ้งสตางค์
+
+เว็บแอปบันทึกรายรับรายจ่ายของบ้าน ออกแบบสำหรับมือถือก่อน คำศัพท์ของโปรเจกต์อยู่ใน [`GLOSSARY.md`](GLOSSARY.md) และการตัดสินใจหลักอยู่ใน [`docs/adr/`](docs/adr/)
+
+## โครงสร้าง
+
+| โฟลเดอร์ | คืออะไร |
+| --- | --- |
+| `web/` | หน้าเว็บ Next.js (React, TypeScript, Tailwind) |
+| `api/` | API NestJS ต่อกับ PostgreSQL ผ่าน Prisma กติกาการเงินทั้งหมดอยู่ที่นี่ (ADR 0001) |
+| `docker/` | สคริปต์ตั้งต้นของ PostgreSQL สร้างฐานข้อมูล `satung_test` สำหรับเทสต์ |
+
+## สิ่งที่ต้องมี
+
+- Node.js 24 และ pnpm 11 (เปิดด้วย `corepack enable`)
+- Docker และ Docker Compose
+
+## รันโปรเจกต์
+
+คำสั่งเดียว รันหน้าเว็บ, API และ PostgreSQL ใน Docker:
+
+```sh
+docker compose up --build
+```
+
+- หน้าเว็บ: http://localhost:3000 แสดงสถานะของ API และฐานข้อมูล
+- API: http://localhost:4000/status
+- PostgreSQL: `localhost:5434` (ไม่ชน PostgreSQL ที่ติดตั้งในเครื่อง)
+
+### รันแบบแก้โค้ดแล้วเห็นผลทันที
+
+เปิดเฉพาะฐานข้อมูลใน Docker แล้วรัน API กับหน้าเว็บบนเครื่อง:
+
+```sh
+pnpm install
+pnpm db:up
+cp api/.env.example api/.env
+pnpm --filter api dev    # http://localhost:4000
+pnpm --filter web dev    # http://localhost:3000 (อีกหน้าต่าง)
+```
+
+ถ้า `docker compose up` ยังรันอยู่ ให้หยุด service `api` และ `web` ก่อน เพราะใช้ port เดียวกัน
+
+## รันเทสต์
+
+เทสต์ของ API ยิงคำขอ HTTP เข้า API ตัวจริงที่ต่อกับ PostgreSQL จริงในฐานข้อมูล `satung_test` ต้องเปิดฐานข้อมูลก่อน:
+
+```sh
+pnpm db:up
+pnpm test          # เทสต์ทั้งหมด
+pnpm typecheck
+pnpm lint
+```
+
+รันไฟล์เดียว: `pnpm --filter api exec vitest run test/status.test.ts`
+
+### เวลาในเทสต์
+
+API อ่านเวลาปัจจุบันจาก Clock (`api/src/clock.ts`) ที่เดียว ห้ามเรียก `new Date()` หรือ `Date.now()` ตรง ๆ ในกติกา เทสต์ส่ง `TestClock` เข้าไปเพื่อกำหนดเวลาเอง:
+
+```ts
+const clock = new TestClock(new Date('2026-12-31T17:30:00.000Z'));
+const t = await startTestApp({ clock });
+clock.set(new Date('2027-01-01T16:59:59.000Z'));
+```
+
+## ตัวแปรสภาพแวดล้อม
+
+ความลับทั้งหมดอ่านจากตัวแปรสภาพแวดล้อม ไม่มีค่าจริงใน git ค่าใน `docker-compose.yml`, `api/.env.example` และ CI เป็นค่าสำหรับเครื่องนักพัฒนาเท่านั้น
+
+| ตัวแปร | ใช้ที่ | ความหมาย |
+| --- | --- | --- |
+| `DATABASE_URL` | api | ที่อยู่ PostgreSQL (บังคับ) |
+| `PORT` | api | port ของ API ค่าตั้งต้น 4000 |
+| `API_URL` | web | ที่อยู่ API ที่ server ของ Next.js เรียก ค่าตั้งต้น `http://localhost:4000` |
+| `TEST_DATABASE_URL` | เทสต์ | ฐานข้อมูลของเทสต์ ค่าตั้งต้นคือ `satung_test` บน `localhost:5434` |
+| `POSTGRES_USER`, `POSTGRES_PASSWORD` | docker compose | บัญชี PostgreSQL ใน Docker ค่าตั้งต้นเป็นค่าสำหรับพัฒนา |
+
+## CI
+
+GitHub Actions (`.github/workflows/ci.yml`) รัน typecheck, lint และเทสต์ของ API กับ PostgreSQL จริงทุกครั้งที่ push

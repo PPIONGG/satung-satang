@@ -1,0 +1,40 @@
+name: CI
+
+# Every push gets its own finished run (issue #7), so earlier runs are not cancelled.
+on:
+  push:
+
+jobs:
+  check:
+    name: Typecheck, lint and API tests
+    runs-on: ubuntu-latest
+    services:
+      # A real PostgreSQL: the API tests talk to a database, nothing is mocked.
+      db:
+        image: postgres:17-alpine
+        env:
+          # Throwaway credentials for this CI container only.
+          POSTGRES_USER: satung
+          POSTGRES_PASSWORD: satung-ci
+          POSTGRES_DB: satung_test
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U satung -d satung_test"
+          --health-interval 2s
+          --health-timeout 3s
+          --health-retries 30
+    env:
+      TEST_DATABASE_URL: postgresql://satung:satung-ci@localhost:5432/satung_test
+    steps:
+      - uses: actions/checkout@v7
+      - uses: pnpm/action-setup@v6
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm typecheck
+      - run: pnpm lint
+      # The test run applies every migration to the test database first.
+      - run: pnpm test
