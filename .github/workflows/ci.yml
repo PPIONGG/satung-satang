@@ -38,3 +38,12 @@ jobs:
       - run: pnpm lint
       # The test run applies every migration to the test database first.
       - run: pnpm test
+
+  images:
+    name: Build the Docker images
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      # Builds the API and the web exactly as docker compose runs them, including `next build`,
+      # so a broken Dockerfile or production build shows up here rather than at deploy time.
+      - run: docker compose build

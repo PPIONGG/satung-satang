@@ -1,3 +1,5 @@
+# Dependencies are pinned exactly. pnpm 11 still writes ^ ranges even with --save-exact,
+# so edit package.json by hand after `pnpm add`; scripts/check-pinned-versions.mjs fails lint otherwise.
 packages:
   - api
   - web

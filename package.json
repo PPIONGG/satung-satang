@@ -6,7 +6,7 @@
     "dev": "docker compose up --build",
     "db:up": "docker compose up -d --wait db",
     "typecheck": "pnpm -r typecheck",
-    "lint": "pnpm -r lint",
+    "lint": "pnpm -r lint && node scripts/check-pinned-versions.mjs",
     "test": "pnpm --filter api test"
   }
 }
