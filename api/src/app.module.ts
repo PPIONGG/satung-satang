@@ -6,6 +6,7 @@ import { AuthController } from './auth/auth.controller';
 import { AuthGuard } from './auth/auth.guard';
 import { CategoriesController } from './categories/categories.controller';
 import { EntriesController } from './entries/entries.controller';
+import { LoginThrottleService } from './auth/login-throttle.service';
 import { SessionsService } from './auth/sessions.service';
 import { CLOCK, type Clock } from './clock';
 import { AppConfig } from './config';
@@ -37,6 +38,7 @@ export class AppModule {
       controllers: [StatusController, AuthController, CategoriesController, EntriesController],
       providers: [
         SessionsService,
+        LoginThrottleService,
         { provide: APP_GUARD, useClass: AuthGuard },
         { provide: APP_FILTER, useClass: DatabaseDownFilter },
         { provide: APP_INTERCEPTOR, useClass: RenewSessionCookieInterceptor },

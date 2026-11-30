@@ -1,21 +1,41 @@
 import type { Metadata } from 'next';
+import Link from 'next/link';
 import { ScreenTitle, Section } from '@/components/page-parts';
 import { apiGet, type Member, type SystemStatus } from '@/lib/api';
 import { LogoutButton } from './logout-button';
 
 export const metadata: Metadata = { title: 'ตั้งค่า' };
 
-export default async function SettingsPage() {
+export default async function SettingsPage({
+  searchParams,
+}: {
+  searchParams: Promise<{ passwordChanged?: string }>;
+}) {
+  const passwordChanged = (await searchParams).passwordChanged === '1';
   const [me, status] = await Promise.all([apiGet<{ member: Member }>('/auth/me'), apiGet<SystemStatus>('/status')]);
 
   return (
     <>
       <ScreenTitle>ตั้งค่า</ScreenTitle>
+      {passwordChanged && (
+        <p role="status" className="bg-primary-soft px-4 py-3 text-body">
+          เปลี่ยนรหัสผ่านแล้ว อุปกรณ์อื่นถูกออกจากระบบแล้ว
+        </p>
+      )}
       <Section title="บัญชี">
         <div className="flex items-center justify-between gap-3">
           <span className="min-w-0 truncate text-body">{me.ok ? me.data.member.displayName : ''}</span>
           <LogoutButton />
         </div>
+        <Link
+          href="/settings/password"
+          className="mt-3 flex min-h-11.5 items-center justify-between border-t border-line pt-3 text-body outline-none focus-visible:outline-2 focus-visible:outline-ink"
+        >
+          เปลี่ยนรหัสผ่าน
+          <span aria-hidden="true" className="text-ink-2">
+            ›
+          </span>
+        </Link>
       </Section>
       <Section title="สถานะระบบ">
         {status.ok ? (

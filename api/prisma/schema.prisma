@@ -93,3 +93,10 @@ model Session {
 
   @@index([memberId])
 }
+
+model LoginThrottle {
+  usernameHash    String    @id
+  attemptCount    Int
+  windowStartedAt DateTime  @db.Timestamptz(3)
+  lockedUntil     DateTime? @db.Timestamptz(3)
+}

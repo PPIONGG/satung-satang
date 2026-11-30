@@ -53,6 +53,13 @@ export class SessionsService {
     return renewed.count === 1;
   }
 
+  async changePasswordAndEndOtherSessions(memberId: string, keepToken: string, passwordHash: string): Promise<void> {
+    await this.prisma.$transaction([
+      this.prisma.member.update({ where: { id: memberId }, data: { passwordHash } }),
+      this.prisma.session.deleteMany({ where: { memberId, tokenHash: { not: hashToken(keepToken) } } }),
+    ]);
+  }
+
   async end(token: string): Promise<void> {
     await this.prisma.session.deleteMany({ where: { tokenHash: hashToken(token) } });
   }
