@@ -1,6 +1,5 @@
 import { redirect } from 'next/navigation';
 import { apiGet, type Member } from '@/lib/api';
-import { LogoutButton } from './logout-button';
 import { SessionKeeper } from './session-keeper';
 
 export default async function AppLayout({ children }: { children: React.ReactNode }) {
@@ -8,8 +7,8 @@ export default async function AppLayout({ children }: { children: React.ReactNod
   if (!me.ok && me.status === 401) redirect('/login');
   if (!me.ok) {
     return (
-      <main className="mx-auto max-w-md px-4 py-10">
-        <p role="alert" className="text-destructive">
+      <main className="mx-auto max-w-app px-gutter pt-section">
+        <p role="alert" className="text-body text-over">
           {me.message}
         </p>
       </main>
@@ -19,10 +18,6 @@ export default async function AppLayout({ children }: { children: React.ReactNod
   return (
     <>
       <SessionKeeper />
-      <header className="mx-auto flex max-w-md items-center justify-between px-4 pt-6">
-        <span className="text-sm text-muted-foreground">{me.data.member.displayName}</span>
-        <LogoutButton />
-      </header>
       {children}
     </>
   );

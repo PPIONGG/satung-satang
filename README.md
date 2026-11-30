@@ -23,7 +23,7 @@
 docker compose up --build
 ```
 
-- หน้าเว็บ: http://localhost:3000 ต้องเข้าระบบก่อน แล้วจะเห็นสถานะของฐานข้อมูล
+- หน้าเว็บ: http://localhost:3000 ต้องเข้าระบบก่อน สถานะของฐานข้อมูลอยู่ในหน้าตั้งค่า
 - API: http://localhost:4000 ทุกเส้นทางต้องมี session ยกเว้น `POST /auth/login` เบราว์เซอร์เรียก API ผ่าน http://localhost:3000/api (ADR 0008)
 - PostgreSQL: `localhost:5434` (ไม่ชน PostgreSQL ที่ติดตั้งในเครื่อง)
 
