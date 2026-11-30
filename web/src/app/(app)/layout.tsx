@@ -3,10 +3,6 @@ import { apiGet, type Member } from '@/lib/api';
 import { LogoutButton } from './logout-button';
 import { SessionKeeper } from './session-keeper';
 
-/**
- * Every page in (app) needs a session. Without one, or once it has ended,
- * the visitor goes to /login (story 7).
- */
 export default async function AppLayout({ children }: { children: React.ReactNode }) {
   const me = await apiGet<{ member: Member }>('/auth/me');
   if (!me.ok && me.status === 401) redirect('/login');

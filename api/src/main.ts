@@ -1,14 +1,9 @@
 import 'reflect-metadata';
 import { createApp } from './app.factory';
 import { AppConfig } from './config';
+import { loadOptionalEnvFile } from './env-file';
 
-// Local development reads api/.env. Docker and CI set real environment
-// variables instead, and those always win over the file.
-try {
-  process.loadEnvFile();
-} catch {
-  // no .env file: nothing to load
-}
+loadOptionalEnvFile();
 
 async function main() {
   const app = await createApp();

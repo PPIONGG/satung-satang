@@ -1,5 +1,6 @@
 import { DynamicModule, Global, Module } from '@nestjs/common';
-import { APP_FILTER, APP_GUARD } from '@nestjs/core';
+import { APP_FILTER, APP_GUARD, APP_INTERCEPTOR } from '@nestjs/core';
+import { RenewSessionCookieInterceptor } from './auth/renew-session-cookie.interceptor';
 import { DatabaseDownFilter } from './database-down.filter';
 import { AuthController } from './auth/auth.controller';
 import { AuthGuard } from './auth/auth.guard';
@@ -9,7 +10,6 @@ import { AppConfig } from './config';
 import { PrismaService } from './prisma.service';
 import { StatusController } from './status/status.controller';
 
-/** Shared by every module without importing it: config, database and the clock. */
 @Global()
 @Module({})
 class CoreModule {
@@ -37,6 +37,7 @@ export class AppModule {
         SessionsService,
         { provide: APP_GUARD, useClass: AuthGuard },
         { provide: APP_FILTER, useClass: DatabaseDownFilter },
+        { provide: APP_INTERCEPTOR, useClass: RenewSessionCookieInterceptor },
       ],
     };
   }

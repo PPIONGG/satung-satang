@@ -8,11 +8,6 @@ export interface NewMember {
   password: string;
 }
 
-/**
- * Create a member account. This is the only way an account comes to exist:
- * there is no sign-up page or API (ADR 0006). Run it through src/cli/create-member.ts,
- * which prints these Thai errors as they are.
- */
 export async function createMember(db: Pick<PrismaClient, 'member'>, input: NewMember): Promise<CurrentMember> {
   const username = input.username.trim();
   const displayName = input.displayName.trim();

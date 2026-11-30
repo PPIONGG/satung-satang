@@ -15,7 +15,7 @@ export default async function Home() {
               <span className="mt-1 block text-xs text-muted-foreground">{status.data.database.version}</span>
             </dd>
             <dt className="text-muted-foreground">วันนี้</dt>
-            <dd>{formatThaiDate(status.data.today)}</dd>
+            <dd>{formatCalendarDateInThai(status.data.today)}</dd>
           </dl>
         ) : (
           <p role="alert" className="text-sm text-destructive">
@@ -27,9 +27,8 @@ export default async function Home() {
   );
 }
 
-/** "2027-01-01" → "1 มกราคม 2570". The date is already Thailand's, so format it as UTC. */
-function formatThaiDate(isoDate: string): string {
-  return new Intl.DateTimeFormat('th-TH', { dateStyle: 'long', timeZone: 'UTC' }).format(
-    new Date(`${isoDate}T00:00:00Z`),
-  );
+function formatCalendarDateInThai(calendarDate: string): string {
+  const sameDayInEveryTimeZone = { timeZone: 'UTC' } as const;
+  const midnightUtc = new Date(`${calendarDate}T00:00:00Z`);
+  return new Intl.DateTimeFormat('th-TH', { dateStyle: 'long', ...sameDayInEveryTimeZone }).format(midnightUtc);
 }

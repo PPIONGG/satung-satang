@@ -3,15 +3,15 @@ import { BaseExceptionFilter } from '@nestjs/core';
 import { Prisma } from '@prisma/client';
 import type { Response } from 'express';
 
-// Prisma error codes that mean "cannot talk to PostgreSQL", not "the query was wrong":
-// P1001 cannot reach the server, P1002 timed out reaching it, P1017 server closed the connection.
-const CONNECTION_CODES = new Set(['P1001', 'P1002', 'P1017']);
+const PRISMA_CANNOT_REACH_SERVER = 'P1001';
+const PRISMA_TIMED_OUT_REACHING_SERVER = 'P1002';
+const PRISMA_SERVER_CLOSED_CONNECTION = 'P1017';
+const CONNECTION_CODES = new Set([
+  PRISMA_CANNOT_REACH_SERVER,
+  PRISMA_TIMED_OUT_REACHING_SERVER,
+  PRISMA_SERVER_CLOSED_CONNECTION,
+]);
 
-/**
- * When PostgreSQL cannot be reached, every route answers 503 with a Thai message
- * instead of a bare 500, so the web can say the system is not ready yet. Any
- * other database error goes on to Nest's usual handling (a logged 500).
- */
 @Catch(Prisma.PrismaClientInitializationError, Prisma.PrismaClientKnownRequestError)
 export class DatabaseDownFilter extends BaseExceptionFilter {
   private readonly logger = new Logger(DatabaseDownFilter.name);

@@ -1,6 +1,5 @@
 import type { Member } from '@prisma/client';
 
-/** A member as the API shows them: never the password hash. */
 export interface CurrentMember {
   id: string;
   username: string;

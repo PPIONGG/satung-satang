@@ -31,7 +31,7 @@ describe('เข้าระบบ', () => {
     expect(cookie).toMatch(/; Secure/i);
     expect(cookie).toMatch(/; SameSite=Lax/i);
     expect(cookie).toMatch(/; Path=\//i);
-    expect(cookie).toMatch(/; Max-Age=2592000/i); // 30 days
+    expect(cookie).toMatch(/; Max-Age=2592000/i);
   });
 
   it('refuses to create an account with a blank field, saying which one in Thai', async () => {
@@ -46,7 +46,6 @@ describe('เข้าระบบ', () => {
   it('stores the password as an argon2id hash, never as the password itself', async () => {
     await createMember(t.db, MEMBER);
 
-    // The storage format is the requirement itself (ADR 0006), so this one check reads the row.
     const row = await t.db.member.findUniqueOrThrow({ where: { username: 'member1' } });
 
     expect(row.passwordHash).toMatch(/^\$argon2id\$/);
@@ -73,7 +72,6 @@ describe('เข้าระบบ', () => {
   it('ignores a login posted as an HTML form, so another site cannot log a member in behind their back', async () => {
     await createMember(t.db, MEMBER);
 
-    // A cross-site <form method=POST> can only send form encodings; JSON needs a CORS preflight.
     const reply = await fetch(`${t.baseUrl}/auth/login`, {
       method: 'POST',
       headers: { 'content-type': 'application/x-www-form-urlencoded' },
@@ -165,7 +163,6 @@ describe('อายุของ session', () => {
   it('starts the 30 days again on every use, and hands the browser a fresh 30-day cookie', async () => {
     const api = await loggedIn();
 
-    // Used every 29 days, the session outlives its first 30 days twice over.
     clock.advanceDays(29);
     const firstUse = await api.get('/auth/me');
     clock.advanceDays(29);

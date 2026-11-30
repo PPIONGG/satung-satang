@@ -2,22 +2,12 @@ import { createInterface } from 'node:readline/promises';
 import { Writable } from 'node:stream';
 import { Prisma, PrismaClient } from '@prisma/client';
 import { AppConfig } from '../config';
+import { loadOptionalEnvFile } from '../env-file';
 import { createMember } from '../members/create-member';
 
-// The server-side command that creates a member account (ADR 0006).
-//   Local:  pnpm --filter api member:create
-//   Docker: docker compose exec api node dist/cli/create-member.js
-// It asks for everything interactively, so the password never lands in shell history.
+loadOptionalEnvFile();
 
-try {
-  process.loadEnvFile();
-} catch {
-  // no .env file: real environment variables only
-}
-
-// One readline for every question. Lines are read through its async iterator,
-// which keeps lines that arrive before their question (piped input) instead of
-// dropping them. Readline's echo goes through a switch that can mute the typing.
+// External: readline's async iterator keeps piped lines that arrive early; rl.question drops them.
 let muted = false;
 const rl = createInterface({
   input: process.stdin,
@@ -31,7 +21,6 @@ const rl = createInterface({
 });
 const lines = rl[Symbol.asyncIterator]();
 
-/** Ask a question; with `hidden`, what the person types is not echoed. */
 async function ask(question: string, hidden = false): Promise<string> {
   process.stdout.write(question);
   muted = hidden;

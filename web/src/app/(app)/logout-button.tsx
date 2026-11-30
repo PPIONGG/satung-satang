@@ -14,7 +14,6 @@ export function LogoutButton() {
     setBusy(true);
     setError(null);
     const result = await callApi('POST', '/auth/logout');
-    // 401 means the session had already ended: the visitor is logged out either way.
     if (result.ok || result.status === 401) {
       router.replace('/login');
       router.refresh();

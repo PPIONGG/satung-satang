@@ -1,6 +1,3 @@
-// Every dependency is pinned to one exact version, so installs are repeatable.
-// Tools such as the shadcn CLI write ranges like ^1.2.3; this fails `pnpm lint` when one slips in.
-// Usage: node scripts/check-pinned-versions.mjs [package.json ...]  (defaults to the workspace's three)
 import { readFileSync } from 'node:fs';
 
 const files = process.argv.slice(2);

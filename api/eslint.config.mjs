@@ -1,5 +1,6 @@
 import js from '@eslint/js';
 import tseslint from 'typescript-eslint';
+import noComments from '../scripts/eslint-no-comments.mjs';
 
 export default tseslint.config(
   { ignores: ['dist/**', 'node_modules/**'] },
@@ -7,13 +8,13 @@ export default tseslint.config(
   ...tseslint.configs.recommended,
   {
     languageOptions: { globals: { process: 'readonly', console: 'readonly' } },
+    plugins: { local: noComments },
     rules: {
       '@typescript-eslint/no-unused-vars': ['error', { argsIgnorePattern: '^_', varsIgnorePattern: '^_' }],
+      'local/no-comments': 'error',
     },
   },
   {
-    // The Clock is the API's one source of the current time, so tests can pin it
-    // (README "เวลาในเทสต์"). Building a Date from a known value stays allowed.
     files: ['src/**/*.ts'],
     ignores: ['src/clock.ts'],
     rules: {
@@ -31,7 +32,6 @@ export default tseslint.config(
     },
   },
   {
-    // Tests read loosely typed JSON replies on purpose.
     files: ['test/**/*.ts'],
     rules: { '@typescript-eslint/no-explicit-any': 'off' },
   },

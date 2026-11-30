@@ -26,7 +26,6 @@ export function LoginForm() {
       router.refresh();
       return;
     }
-    // What was typed stays in the fields, so a retry needs no retyping.
     setError(result.message);
     setBusy(false);
   }
@@ -35,7 +34,6 @@ export function LoginForm() {
     <form onSubmit={submit} className="flex flex-col gap-4">
       <div className="flex flex-col gap-2">
         <Label htmlFor="username">ชื่อผู้ใช้</Label>
-        {/* iPhone keyboards capitalise the first letter unless told not to. */}
         <Input
           id="username"
           name="username"

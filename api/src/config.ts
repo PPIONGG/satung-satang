@@ -1,7 +1,3 @@
-/**
- * Runtime settings, read once from environment variables. Secrets such as the
- * database password only ever arrive this way, never from a file in git.
- */
 export class AppConfig {
   constructor(
     readonly databaseUrl: string,

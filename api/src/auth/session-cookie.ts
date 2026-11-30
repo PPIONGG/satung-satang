@@ -1,23 +1,25 @@
-import type { CookieOptions } from 'express';
+import type { CookieOptions, Response } from 'express';
 
-/** The cookie that carries the session token. */
 export const SESSION_COOKIE = 'satung_session';
 
-/** A session ends after 30 days without use; every use starts the 30 days again. */
-export const SESSION_DAYS = 30;
-export const SESSION_MS = SESSION_DAYS * 24 * 60 * 60 * 1000;
+export const SESSION_IDLE_DAYS = 30;
+export const SESSION_IDLE_MS = SESSION_IDLE_DAYS * 24 * 60 * 60 * 1000;
 
-// - httpOnly: scripts in the page cannot read the token, so injected JavaScript cannot steal it.
-// - secure: the browser only sends it over HTTPS (browsers treat http://localhost as secure too).
-// - sameSite lax: another site cannot make a logged-in POST to the app.
-export const SESSION_COOKIE_OPTIONS: CookieOptions = {
+const SESSION_COOKIE_OPTIONS: CookieOptions = {
   httpOnly: true,
   secure: true,
   sameSite: 'lax',
   path: '/',
 };
 
-/** The value of cookie `name` in a Cookie request header, or undefined. */
+export function setSessionCookie(res: Response, token: string): void {
+  res.cookie(SESSION_COOKIE, token, { ...SESSION_COOKIE_OPTIONS, maxAge: SESSION_IDLE_MS });
+}
+
+export function clearSessionCookie(res: Response): void {
+  res.clearCookie(SESSION_COOKIE, SESSION_COOKIE_OPTIONS);
+}
+
 export function readCookie(header: string | undefined, name: string): string | undefined {
   if (!header) return undefined;
   for (const part of header.split(';')) {

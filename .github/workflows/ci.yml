@@ -1,6 +1,5 @@
 name: CI
 
-# Every push gets its own finished run (issue #7), so earlier runs are not cancelled.
 on:
   push:
 
@@ -9,11 +8,9 @@ jobs:
     name: Typecheck, lint and API tests
     runs-on: ubuntu-latest
     services:
-      # A real PostgreSQL: the API tests talk to a database, nothing is mocked.
       db:
         image: postgres:17-alpine
         env:
-          # Throwaway credentials for this CI container only.
           POSTGRES_USER: satung
           POSTGRES_PASSWORD: satung-ci
           POSTGRES_DB: satung_test
@@ -36,7 +33,6 @@ jobs:
       - run: pnpm install --frozen-lockfile
       - run: pnpm typecheck
       - run: pnpm lint
-      # The test run applies every migration to the test database first.
       - run: pnpm test
 
   images:
@@ -44,6 +40,4 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v7
-      # Builds the API and the web exactly as docker compose runs them, including `next build`,
-      # so a broken Dockerfile or production build shows up here rather than at deploy time.
       - run: docker compose build
