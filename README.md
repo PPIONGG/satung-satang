@@ -23,9 +23,22 @@
 docker compose up --build
 ```
 
-- หน้าเว็บ: http://localhost:3000 แสดงสถานะของ API และฐานข้อมูล
-- API: http://localhost:4000/status
+- หน้าเว็บ: http://localhost:3000 ต้องเข้าระบบก่อน แล้วจะเห็นสถานะของฐานข้อมูล
+- API: http://localhost:4000 ทุกเส้นทางต้องมี session ยกเว้น `POST /auth/login` เบราว์เซอร์เรียก API ผ่าน http://localhost:3000/api (ADR 0008)
 - PostgreSQL: `localhost:5434` (ไม่ชน PostgreSQL ที่ติดตั้งในเครื่อง)
+
+API ใช้ migration ล่าสุดกับฐานข้อมูลเองทุกครั้งที่เริ่ม
+
+### สร้างบัญชีสมาชิก
+
+ไม่มีหน้าสมัคร บัญชีสร้างด้วยคำสั่งฝั่งเซิร์ฟเวอร์เท่านั้น (ADR 0006) คำสั่งจะถามชื่อผู้ใช้ ชื่อที่แสดง และรหัสผ่านทีละข้อ รหัสผ่านจึงไม่ค้างใน shell history:
+
+```sh
+docker compose exec api node dist/cli/create-member.js   # เมื่อรันด้วย Docker
+pnpm --filter api member:create                          # เมื่อรัน API บนเครื่อง
+```
+
+session อยู่ได้ 30 วันนับจากการใช้งานครั้งล่าสุด
 
 ### รันแบบแก้โค้ดแล้วเห็นผลทันที
 
@@ -35,6 +48,7 @@ docker compose up --build
 pnpm install
 pnpm db:up
 cp api/.env.example api/.env
+pnpm --filter api db:migrate
 pnpm --filter api dev    # http://localhost:4000
 pnpm --filter web dev    # http://localhost:3000 (อีกหน้าต่าง)
 ```

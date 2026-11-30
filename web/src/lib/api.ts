@@ -1,30 +1,33 @@
+import { cookies } from 'next/headers';
+import { type ApiResult, toResult } from './api-result';
+import { apiUrl, SESSION_COOKIE } from './api-url';
+
 /**
- * Where the Next.js server reaches the API. Read at request time, so the same
- * build works on a laptop (localhost) and inside Docker Compose (http://api:4000).
+ * GET from the API inside a Server Component, carrying the visitor's session
+ * cookie. Never throws: failures come back as `ok: false` with a Thai message.
+ * A 401 means "not logged in"; callers redirect to /login on it.
  */
-function apiUrl(): string {
-  return process.env.API_URL ?? 'http://localhost:4000';
+export async function apiGet<T>(path: string): Promise<ApiResult<T>> {
+  const token = (await cookies()).get(SESSION_COOKIE)?.value;
+  try {
+    const res = await fetch(apiUrl() + path, {
+      headers: token ? { cookie: `${SESSION_COOKIE}=${token}` } : {},
+      cache: 'no-store',
+    });
+    return await toResult<T>(res);
+  } catch {
+    return { ok: false, status: 0, message: 'เชื่อมต่อระบบไม่ได้ ลองใหม่อีกครั้ง' };
+  }
 }
 
-type DatabaseStatus = { status: 'ok'; version: string } | { status: 'down' };
+export interface Member {
+  id: string;
+  username: string;
+  displayName: string;
+}
 
-export type SystemStatus =
-  | { reachable: true; database: DatabaseStatus; now: string; today: string }
-  | { reachable: false };
-
-/**
- * GET /status from the API. Never throws: an API that cannot be reached, or that
- * answers with something other than a status, counts as unreachable.
- */
-export async function fetchStatus(): Promise<SystemStatus> {
-  try {
-    // A 503 still carries a JSON body that says the database is down.
-    const res = await fetch(`${apiUrl()}/status`, { cache: 'no-store' });
-    const body = await res.json();
-    const database = body?.database?.status;
-    if (database !== 'ok' && database !== 'down') return { reachable: false };
-    return { reachable: true, database: body.database, now: body.now, today: body.today };
-  } catch {
-    return { reachable: false };
-  }
+export interface SystemStatus {
+  database: { status: 'ok'; version: string };
+  now: string;
+  today: string;
 }

@@ -6,3 +6,32 @@ datasource db {
   provider = "postgresql"
   url      = env("DATABASE_URL")
 }
+
+/// สมาชิก: one person in the household with their own login. Accounts are
+/// created by a server-side command only; there is no sign-up (ADR 0006).
+model Member {
+  id           String    @id @default(uuid()) @db.Uuid
+  /// What the member types to log in. Unique across the household.
+  username     String    @unique
+  /// The name the app shows, e.g. on shares and per-member totals.
+  displayName  String
+  /// argon2id hash, never the password itself.
+  passwordHash String
+  createdAt    DateTime  @default(now()) @db.Timestamptz(3)
+  sessions     Session[]
+}
+
+/// One logged-in device. The cookie holds a random token; only its SHA-256
+/// hash is stored, so a copy of the database cannot be used to log in.
+/// Logging out deletes the row, which ends the session at once (ADR 0008).
+model Session {
+  id        String   @id @default(uuid()) @db.Uuid
+  tokenHash String   @unique
+  memberId  String   @db.Uuid
+  member    Member   @relation(fields: [memberId], references: [id], onDelete: Cascade)
+  /// Pushed 30 days ahead on every request that uses the session.
+  expiresAt DateTime @db.Timestamptz(3)
+  createdAt DateTime @db.Timestamptz(3)
+
+  @@index([memberId])
+}

@@ -1,4 +1,9 @@
 import { DynamicModule, Global, Module } from '@nestjs/common';
+import { APP_FILTER, APP_GUARD } from '@nestjs/core';
+import { DatabaseDownFilter } from './database-down.filter';
+import { AuthController } from './auth/auth.controller';
+import { AuthGuard } from './auth/auth.guard';
+import { SessionsService } from './auth/sessions.service';
 import { CLOCK, type Clock } from './clock';
 import { AppConfig } from './config';
 import { PrismaService } from './prisma.service';
@@ -27,7 +32,12 @@ export class AppModule {
     return {
       module: AppModule,
       imports: [CoreModule.register(clock)],
-      controllers: [StatusController],
+      controllers: [StatusController, AuthController],
+      providers: [
+        SessionsService,
+        { provide: APP_GUARD, useClass: AuthGuard },
+        { provide: APP_FILTER, useClass: DatabaseDownFilter },
+      ],
     };
   }
 }
