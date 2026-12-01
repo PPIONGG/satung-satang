@@ -72,6 +72,8 @@ describe('ตั้งงบค่ากินรายคน', () => {
         spentTodaySatang: 0,
         todayAgainstDailyAllowanceSatang: null,
         remainingDailyAllowanceSatang: null,
+        byMealKind: { mainMealSatang: 0, snackAndDrinkSatang: 0, unspecifiedSatang: 0 },
+        bySharing: { sharedMealSatang: 0, soloMealSatang: 0 },
       },
       {
         member: { id: partner.id, displayName: PARTNER.displayName },
@@ -83,6 +85,8 @@ describe('ตั้งงบค่ากินรายคน', () => {
         spentTodaySatang: 0,
         todayAgainstDailyAllowanceSatang: null,
         remainingDailyAllowanceSatang: null,
+        byMealKind: { mainMealSatang: 0, snackAndDrinkSatang: 0, unspecifiedSatang: 0 },
+        bySharing: { sharedMealSatang: 0, soloMealSatang: 0 },
       },
     ]);
   });

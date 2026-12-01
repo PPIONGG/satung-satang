@@ -9,6 +9,7 @@ import { UUID } from '../entries/entry-fields';
 import type { CurrentMember } from '../members/member';
 import { divideRoundingHalfAwayFromZero, parseBahtAmount } from '../money';
 import { PrismaService } from '../prisma.service';
+import { foodBreakdownOf } from './food-breakdown';
 import { fieldsOf } from '../request-body';
 import { datesWithin, requestedCycle } from '../requested-cycle';
 import { storedDateOf, thaiDate } from '../thai-time';
@@ -63,7 +64,7 @@ export class FoodBudgetController {
     const today = thaiDate(now);
     const { cycle } = requestedCycle(dateInCycle, now);
     const foodSpending = { category: { key: FOOD_AND_DRINKS_KEY } };
-    const [members, budgets, spent, spentToday] = await Promise.all([
+    const [members, budgets, spent, spentToday, foodEntries] = await Promise.all([
       this.prisma.member.findMany({ orderBy: { username: 'asc' }, select: { id: true, displayName: true } }),
       this.prisma.budget.findMany({ where: { scope: 'PERSONAL', category: { key: FOOD_AND_DRINKS_KEY } } }),
       this.prisma.entryShare.groupBy({
@@ -75,6 +76,10 @@ export class FoodBudgetController {
         by: ['memberId'],
         where: { entry: { ...foodSpending, date: storedDateOf(today) } },
         _sum: { amountSatang: true },
+      }),
+      this.prisma.entry.findMany({
+        where: { ...foodSpending, date: datesWithin(cycle) },
+        select: { mealKind: true, shares: { select: { memberId: true, amountSatang: true } } },
       }),
     ]);
     const sumOf = (rows: typeof spent, memberId: string) =>
@@ -90,6 +95,7 @@ export class FoodBudgetController {
           cycle,
           today,
         ),
+        ...foodBreakdownOf(foodEntries, member.id),
       })),
     };
   }

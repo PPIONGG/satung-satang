@@ -99,6 +99,8 @@ export interface MemberFoodBudget {
   spentTodaySatang: number | null;
   todayAgainstDailyAllowanceSatang: number | null;
   remainingDailyAllowanceSatang: number | null;
+  byMealKind: { mainMealSatang: number; snackAndDrinkSatang: number; unspecifiedSatang: number };
+  bySharing: { sharedMealSatang: number; soloMealSatang: number };
 }
 
 export interface FoodBudget {

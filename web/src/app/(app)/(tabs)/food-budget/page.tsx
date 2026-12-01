@@ -73,6 +73,16 @@ function MemberBudget({ row }: { row: MemberFoodBudget }) {
         </>
       )}
 
+      <dl aria-label="แจกแจงค่ากิน" className="flex flex-col">
+        <Line label="มื้อหลัก" value={formatBaht(row.byMealKind.mainMealSatang)} />
+        <Line label="ขนมและเครื่องดื่ม" value={formatBaht(row.byMealKind.snackAndDrinkSatang)} />
+        {row.byMealKind.unspecifiedSatang > 0 && (
+          <Line label="ไม่ได้ระบุชนิดค่ากิน" value={formatBaht(row.byMealKind.unspecifiedSatang)} />
+        )}
+        <Line label="กินด้วยกัน" value={formatBaht(row.bySharing.sharedMealSatang)} />
+        <Line label="กินคนเดียว" value={formatBaht(row.bySharing.soloMealSatang)} />
+      </dl>
+
       <SetBudgetForm
         key={`${row.member.id}:${row.budgetSatang}`}
         memberId={row.member.id}
