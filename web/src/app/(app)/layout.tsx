@@ -7,7 +7,7 @@ export default async function AppLayout({ children }: { children: React.ReactNod
   if (!me.ok && me.status === 401) redirect('/login');
   if (!me.ok) {
     return (
-      <main className="mx-auto max-w-app px-gutter pt-section">
+      <main className="mx-auto max-w-page px-gutter pt-section">
         <p role="alert" className="text-body text-over">
           {me.message}
         </p>

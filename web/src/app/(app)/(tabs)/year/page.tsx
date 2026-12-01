@@ -130,7 +130,7 @@ function CycleTable({ summary }: { summary: YearSummary }) {
       role="region"
       aria-label="ตารางรายรอบบัญชี เลื่อนแนวนอนได้"
       tabIndex={0}
-      className="overflow-x-auto"
+      className="relative overflow-x-auto"
     >
       <table className="border-collapse">
         <caption className="sr-only">ยอดของแต่ละรอบบัญชีในปี {formatThaiYear(summary.year)} และรายจ่ายตามหมวด</caption>

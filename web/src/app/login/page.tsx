@@ -11,7 +11,7 @@ export default async function LoginPage() {
   if ((await apiGet('/auth/me')).ok) redirect('/');
 
   return (
-    <main className="mx-auto flex min-h-dvh max-w-app flex-col justify-center gap-section px-gutter pt-safe-top pb-safe-bottom">
+    <main className="mx-auto flex min-h-dvh w-full max-w-form flex-col justify-center gap-section px-gutter pt-safe-top pb-safe-bottom">
       <header className="flex flex-col gap-1">
         <h1 className="text-display">{appName}</h1>
         <p className="text-body text-ink-2">{appDescription}</p>

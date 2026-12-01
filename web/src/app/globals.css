@@ -102,14 +102,15 @@
     --spacing-gutter: 20px;
     --spacing-section: 22px;
     --spacing-nav: 64px;
+    --spacing-top-bar: 64px;
     --spacing-fab: 60px;
-    --spacing-fab-lift: 20px;
     --spacing-action: 54px;
     --spacing-field: 48px;
     --spacing-safe-top: env(safe-area-inset-top, 0px);
     --spacing-safe-bottom: env(safe-area-inset-bottom, 0px);
 
-    --container-app: 30rem;
+    --container-page: 72rem;
+    --container-form: 40rem;
 
     --text-hero: 52px;
     --text-hero--line-height: 1.05;

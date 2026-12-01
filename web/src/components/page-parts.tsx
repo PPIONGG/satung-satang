@@ -41,7 +41,7 @@ export function ScreenTitle({ children }: { children: React.ReactNode }) {
 
 export function Section({ title, children }: { title: string; children: React.ReactNode }) {
   return (
-    <section className={`${cardClass} flex flex-col gap-3 p-4 sm:p-5`}>
+    <section className={`${cardClass} flex min-w-0 flex-col gap-3 p-4 sm:p-5`}>
       <h2 className="text-section-title">{title}</h2>
       {children}
     </section>

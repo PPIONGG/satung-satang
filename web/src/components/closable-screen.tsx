@@ -12,7 +12,7 @@ export function ClosableScreen({
   children: React.ReactNode;
 }) {
   return (
-    <main className="mx-auto flex min-h-dvh max-w-app flex-col gap-section px-gutter pt-[calc(var(--spacing-safe-top)+var(--spacing-section))]">
+    <main className="mx-auto flex min-h-dvh w-full max-w-form flex-col gap-section px-gutter pt-[calc(var(--spacing-safe-top)+var(--spacing-section))]">
       <header className="flex items-center justify-between gap-3">
         <ScreenTitle>{title}</ScreenTitle>
         <Link
