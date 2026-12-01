@@ -1,6 +1,7 @@
 import { cookies } from 'next/headers';
 import { type ApiResult, toResult } from './api-result';
 import { apiUrl } from './api-url';
+import type { CalendarDate } from './format';
 
 export async function apiGet<T>(path: string): Promise<ApiResult<T>> {
   const visitorCookies = (await cookies()).toString();
@@ -52,6 +53,15 @@ export interface Entry {
   owner: HouseholdMember | null;
   createdBy: HouseholdMember;
   createdAt: string;
+}
+
+export interface Cycle {
+  start: CalendarDate;
+  end: CalendarDate;
+  days: number;
+  namedAfter: string;
+  previousStart: CalendarDate;
+  nextStart: CalendarDate;
 }
 
 export interface SystemStatus {

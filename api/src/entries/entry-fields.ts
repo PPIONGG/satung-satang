@@ -13,11 +13,16 @@ function isStorableText(text: string): boolean {
   return !text.includes('\u0000') && !BROKEN_SURROGATE.test(text);
 }
 
+export function parseCalendarDate(raw: unknown): string {
+  if (typeof raw !== 'string' || !isRealCalendarDate(raw)) throw new ApiError(400, 'INVALID_DATE', 'วันที่ไม่ถูกต้อง');
+  return raw;
+}
+
 export function parseEntryDate(raw: unknown, today: string): string {
   if (raw === undefined) return today;
-  if (typeof raw !== 'string' || !isRealCalendarDate(raw)) throw new ApiError(400, 'INVALID_DATE', 'วันที่ไม่ถูกต้อง');
-  if (raw > today) throw new ApiError(400, 'DATE_IN_FUTURE', 'วันที่ต้องไม่เกินวันนี้');
-  return raw;
+  const date = parseCalendarDate(raw);
+  if (date > today) throw new ApiError(400, 'DATE_IN_FUTURE', 'วันที่ต้องไม่เกินวันนี้');
+  return date;
 }
 
 function isRealCalendarDate(text: string): boolean {

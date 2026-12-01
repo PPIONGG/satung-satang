@@ -27,6 +27,27 @@ export function formatShortThaiDate(date: CalendarDate): string {
   return shortThaiDate.format(midnightUtc(date));
 }
 
+const thaiMonthAndYear = new Intl.DateTimeFormat('th-TH', { month: 'long', year: 'numeric', timeZone: 'UTC' });
+const thaiDayAndMonth = new Intl.DateTimeFormat('th-TH', { day: 'numeric', month: 'short', timeZone: 'UTC' });
+const thaiWeekdayAndDate = new Intl.DateTimeFormat('th-TH', {
+  weekday: 'long',
+  day: 'numeric',
+  month: 'short',
+  timeZone: 'UTC',
+});
+
+export function formatCycleName(namedAfter: string): string {
+  return 'รอบเดือน' + thaiMonthAndYear.format(midnightUtc(namedAfter + '-01'));
+}
+
+export function formatDateRange(start: CalendarDate, end: CalendarDate): string {
+  return thaiDayAndMonth.format(midnightUtc(start)) + ' – ' + formatShortThaiDate(end);
+}
+
+export function formatDayHeading(date: CalendarDate): string {
+  return thaiWeekdayAndDate.format(midnightUtc(date));
+}
+
 export function dayOfMonth(date: CalendarDate): string {
   return thaiDayNumber.format(midnightUtc(date));
 }

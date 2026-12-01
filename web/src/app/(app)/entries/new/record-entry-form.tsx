@@ -134,7 +134,7 @@ export function RecordEntryForm({
       ...(isExpense ? splitFields(draft.split, shares) : {}),
     });
     if (result.ok) {
-      router.push(`/entries?recorded=${result.data.entry.id}`);
+      router.push(`/entries?cycle=${result.data.entry.date}&recorded=${result.data.entry.id}`);
       return;
     }
     setError(result.status === 0 ? `${result.message} ${KEPT_WHEN_OFFLINE}` : result.message);
