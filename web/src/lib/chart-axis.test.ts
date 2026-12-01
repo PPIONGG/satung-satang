@@ -12,14 +12,14 @@ describe('cappedAxis for daily spending', () => {
     expect(axis.ticks).toEqual([0, 50 * BAHT, 100 * BAHT, 150 * BAHT]);
   });
 
-  it('sets the ceiling from ordinary days when one day spends far more than three times the average', () => {
+  it('sets the ceiling from ordinary days alone when one day spends far more than three times the average', () => {
     const ordinaryDays = Array.from({ length: 29 }, () => 100 * BAHT);
     const rentDay = 10_000 * BAHT;
 
     const axis = cappedAxis([...ordinaryDays, rentDay], { minimumStep: BAHT });
 
-    expect(axis.ceiling).toBe(800 * BAHT);
-    expect(axis.ticks).toEqual([0, 200 * BAHT, 400 * BAHT, 600 * BAHT, 800 * BAHT]);
+    expect(axis.ceiling).toBe(150 * BAHT);
+    expect(axis.ticks).toEqual([0, 50 * BAHT, 100 * BAHT, 150 * BAHT]);
   });
 
   it('counts days without spending in the average and skips days that have not come yet', () => {
@@ -31,6 +31,13 @@ describe('cappedAxis for daily spending', () => {
 
     expect(axis.ceiling).toBe(200 * BAHT);
     expect(axis.ticks).toEqual([0, 50 * BAHT, 100 * BAHT, 150 * BAHT, 200 * BAHT]);
+  });
+
+  it('shows the only spending day in full when every other day so far spent nothing', () => {
+    const axis = cappedAxis([0, 0, 0, 0, 0, 300 * BAHT], { minimumStep: BAHT });
+
+    expect(axis.ceiling).toBe(300 * BAHT);
+    expect(barExtent(300 * BAHT, axis).clipped).toBe(false);
   });
 
   it('gives a flat axis to a cycle with no entries yet', () => {

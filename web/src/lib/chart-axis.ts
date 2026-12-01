@@ -42,8 +42,10 @@ export function cappedAxis(values: readonly (number | null)[], options: AxisOpti
   const days = knownValues(values);
   const mean = days.length === 0 ? 0 : average(days);
   if (mean <= 0) return FLAT_AXIS;
-  const highestOrdinary = Math.max(...days.filter((value) => value <= mean * OUTLIER_TIMES_AVERAGE));
-  return axisAround(0, Math.max(highestOrdinary, mean * HEADROOM_OVER_AVERAGE), options);
+  const ordinaryDays = days.filter((value) => value <= mean * OUTLIER_TIMES_AVERAGE);
+  const ordinaryMean = average(ordinaryDays);
+  if (ordinaryMean <= 0) return axisAround(0, Math.max(...days), options);
+  return axisAround(0, Math.max(...ordinaryDays, ordinaryMean * HEADROOM_OVER_AVERAGE), options);
 }
 
 export function fullRangeAxis(values: readonly (number | null)[], options: AxisOptions = {}): Axis {
