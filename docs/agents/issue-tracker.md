@@ -13,6 +13,7 @@ Issues and specs for this repo live as GitHub issues. Use the `gh` CLI for all o
 - **Comment on an issue**: `gh issue comment <number> --body "..."`
 - **Apply / remove labels**: `gh issue edit <number> --add-label "..."` / `--remove-label "..."`
 - **Close with a commit**: the commit that finishes a ticket ends its message with `Closes #<n>`, so GitHub closes the ticket when the commit reaches `main`. `Refs #<n>` only links the commit and leaves the ticket open.
+- **Review before closing**: before the `Closes #<n>` commit, run the `code-review` skill against the ticket and fix what it finds, however the work was started.
 - **Close**: post the explanation with `gh issue comment <number> --body "..."`, then `gh issue close <number>`. On an already-closed issue, `gh issue close --comment` drops the comment and still exits 0.
 
 Infer the repo from `git remote -v`; `gh` does this automatically when run inside a clone.
