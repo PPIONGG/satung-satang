@@ -7,6 +7,8 @@ import { Input } from '@/components/ui/input';
 import type { CategoryChoice, Entry, EntryType, HouseholdMember, MealKind } from '@/lib/api';
 import { callApi } from '@/lib/browser-api';
 import { ENTRY_TYPES } from '@/lib/entry-types';
+import { MEAL_KINDS } from '@/lib/meal-kinds';
+import { satangToBahtText } from '@/lib/money';
 import type { CalendarDate } from '@/lib/format';
 import { DayPicker } from './day-picker';
 import { SplitPicker } from './split-picker';
@@ -26,11 +28,6 @@ interface Draft {
   note: string;
   split: SplitDraft;
 }
-
-const MEAL_KINDS: { value: MealKind; label: string }[] = [
-  { value: 'MAIN_MEAL', label: 'มื้อหลัก' },
-  { value: 'SNACK_AND_DRINK', label: 'ขนมและเครื่องดื่ม' },
-];
 
 function missingStep(
   draft: Draft,
@@ -68,21 +65,8 @@ function splitFields(split: SplitDraft, shares: SharePreview[]) {
   };
 }
 
-export function RecordEntryForm({
-  expenseCategories,
-  incomeCategories,
-  today,
-  members,
-  recorderId,
-}: {
-  expenseCategories: CategoryChoice[];
-  incomeCategories: CategoryChoice[];
-  today: CalendarDate;
-  members: HouseholdMember[];
-  recorderId: string;
-}) {
-  const router = useRouter();
-  const [draft, setDraft] = useState<Draft>({
+function blankDraft(recorderId: string): Draft {
+  return {
     type: 'EXPENSE',
     amount: '',
     categoryId: '',
@@ -91,19 +75,69 @@ export function RecordEntryForm({
     pickedDate: null,
     note: '',
     split: { splitMethod: 'SOLO', soloMemberId: recorderId, customShares: {} },
-  });
+  };
+}
+
+function draftOf(entry: Entry): Draft {
+  return {
+    type: entry.type,
+    amount: satangToBahtText(entry.totalSatang),
+    categoryId: entry.category?.id ?? '',
+    mealKind: entry.mealKind,
+    title: entry.title,
+    pickedDate: entry.date,
+    note: entry.note ?? '',
+    split: {
+      splitMethod: entry.splitMethod ?? 'SOLO',
+      soloMemberId: entry.shares[0]?.member.id ?? entry.createdBy.id,
+      customShares: Object.fromEntries(
+        entry.shares.map((share) => [share.member.id, satangToBahtText(share.amountSatang)]),
+      ),
+    },
+  };
+}
+
+function withKeptCategory(categories: CategoryChoice[], editing: Entry | undefined, kind: EntryType): CategoryChoice[] {
+  const kept = editing?.type === kind ? editing.category : null;
+  if (!kept || categories.some((category) => category.id === kept.id)) return categories;
+  return [...categories, { ...kept, requiresMealKind: editing?.mealKind != null }];
+}
+
+export function RecordEntryForm({
+  expenseCategories,
+  incomeCategories,
+  today,
+  members,
+  viewerId,
+  editing,
+}: {
+  expenseCategories: CategoryChoice[];
+  incomeCategories: CategoryChoice[];
+  today: CalendarDate;
+  members: HouseholdMember[];
+  viewerId: string;
+  editing?: Entry;
+}) {
+  const router = useRouter();
+  const recorderId = editing?.createdBy.id ?? viewerId;
+  const [draft, setDraft] = useState<Draft>(() => (editing ? draftOf(editing) : blankDraft(recorderId)));
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const isExpense = draft.type === 'EXPENSE';
   const requiresCategory = isExpense || draft.type === 'INCOME';
-  const categories = isExpense ? expenseCategories : incomeCategories;
+  const categories = isExpense
+    ? withKeptCategory(expenseCategories, editing, 'EXPENSE')
+    : withKeptCategory(incomeCategories, editing, 'INCOME');
+  const owner = editing?.owner ?? editing?.createdBy;
   const canSplit = isExpense && members.length === 2;
   const shares = previewShares(draft.split, draft.amount, members, recorderId);
   const requiresMealKind =
     isExpense && categories.some((category) => category.id === draft.categoryId && category.requiresMealKind);
   const missing = missingStep(draft, shares, requiresCategory, requiresMealKind);
   const readyHint = !isExpense
-    ? 'รายการนี้เป็นของฉันคนเดียว'
+    ? owner && owner.id !== viewerId
+      ? `รายการนี้เป็นของ${owner.displayName}คนเดียว`
+      : 'รายการนี้เป็นของฉันคนเดียว'
     : canSplit
       ? 'ตรวจส่วนแบ่งของแต่ละคนแล้วกดบันทึก'
       : 'วิธีแบ่ง: ของฉันคนเดียว';
@@ -123,7 +157,7 @@ export function RecordEntryForm({
     if (missing || busy) return;
     setBusy(true);
     setError(null);
-    const result = await callApi<{ entry: Entry }>('POST', '/entries', {
+    const result = await callApi<{ entry: Entry }>(editing ? 'PUT' : 'POST', editing ? `/entries/${editing.id}` : '/entries', {
       type: draft.type,
       amount: draft.amount,
       categoryId: requiresCategory ? draft.categoryId : undefined,
@@ -131,10 +165,12 @@ export function RecordEntryForm({
       title: draft.title,
       date: draft.pickedDate ?? undefined,
       note: draft.note,
-      ...(isExpense ? splitFields(draft.split, shares) : {}),
+      ...(canSplit ? splitFields(draft.split, shares) : {}),
     });
     if (result.ok) {
-      router.push(`/entries?cycle=${result.data.entry.date}&recorded=${result.data.entry.id}`);
+      if (editing) router.replace(`/entries/${result.data.entry.id}`);
+      else router.push(`/entries?cycle=${result.data.entry.date}&recorded=${result.data.entry.id}`);
+      router.refresh();
       return;
     }
     setError(result.status === 0 ? `${result.message} ${KEPT_WHEN_OFFLINE}` : result.message);
@@ -235,7 +271,7 @@ export function RecordEntryForm({
           split={draft.split}
           amount={draft.amount}
           members={members}
-          recorderId={recorderId}
+          viewerId={viewerId}
           shares={shares}
           onChange={(split) => update('split', split)}
         />

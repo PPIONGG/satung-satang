@@ -4,7 +4,7 @@ import { isFoodAndDrinks } from '../categories/default-categories';
 import { calendarDateOf, storedDateOf } from '../thai-time';
 
 const CALENDAR_DATE = /^\d{4}-\d{2}-\d{2}$/;
-const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+export const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 const MAX_TITLE_LENGTH = 100;
 const MAX_NOTE_LENGTH = 500;
 const BROKEN_SURROGATE = /[\uD800-\uDBFF](?![\uDC00-\uDFFF])|(?<![\uD800-\uDBFF])[\uDC00-\uDFFF]/;
@@ -60,6 +60,7 @@ export async function findCategory(
   db: Pick<PrismaClient, 'category'>,
   kind: CategoryKind,
   raw: unknown,
+  keptCategoryId: string | null,
 ): Promise<Category> {
   if (raw === undefined || raw === null || raw === '') throw new ApiError(400, 'CATEGORY_REQUIRED', 'เลือกหมวด');
   const category = typeof raw === 'string' && UUID.test(raw) ? await db.category.findUnique({ where: { id: raw } }) : null;
@@ -67,7 +68,7 @@ export async function findCategory(
   if (category.kind !== kind) {
     throw new ApiError(400, WRONG_CATEGORY_KIND[kind].code, WRONG_CATEGORY_KIND[kind].message);
   }
-  if (category.hidden) throw new ApiError(400, 'CATEGORY_HIDDEN', 'หมวดนี้ถูกซ่อนแล้ว เลือกหมวดอื่น');
+  if (category.hidden && category.id !== keptCategoryId) throw new ApiError(400, 'CATEGORY_HIDDEN', 'หมวดนี้ถูกซ่อนแล้ว เลือกหมวดอื่น');
   return category;
 }
 

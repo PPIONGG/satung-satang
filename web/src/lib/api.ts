@@ -53,6 +53,8 @@ export interface Entry {
   owner: HouseholdMember | null;
   createdBy: HouseholdMember;
   createdAt: string;
+  updatedBy: HouseholdMember;
+  updatedAt: string;
 }
 
 export interface Cycle {

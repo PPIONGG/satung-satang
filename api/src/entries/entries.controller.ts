@@ -1,4 +1,4 @@
-import { Body, Controller, Get, Inject, Post, Query } from '@nestjs/common';
+import { Body, Controller, Delete, Get, HttpCode, HttpStatus, Inject, Param, Post, Put, Query } from '@nestjs/common';
 import { Member } from '../auth/auth.guard';
 import { CLOCK, type Clock } from '../clock';
 import { cycleOf, DEFAULT_CYCLE_START_DAY, nextCycle, previousCycle } from '../cycle';
@@ -7,7 +7,11 @@ import { PrismaService } from '../prisma.service';
 import { storedDateOf, thaiDate } from '../thai-time';
 import { parseCalendarDate } from './entry-fields';
 import { entryViewInclude, toEntryView } from './entry-view';
-import { recordEntry } from './record-entry';
+import { deleteEntry, editEntry, findEntry, recordEntry } from './entry-store';
+
+function fieldsOf(body: unknown): Record<string, unknown> {
+  return body !== null && typeof body === 'object' ? (body as Record<string, unknown>) : {};
+}
 
 @Controller('entries')
 export class EntriesController {
@@ -40,7 +44,22 @@ export class EntriesController {
 
   @Post()
   async record(@Member() member: CurrentMember, @Body() body: unknown) {
-    const fields = body !== null && typeof body === 'object' ? (body as Record<string, unknown>) : {};
-    return { entry: await recordEntry(this.prisma, member, fields, this.clock.now()) };
+    return { entry: await recordEntry(this.prisma, member, fieldsOf(body), this.clock.now()) };
+  }
+
+  @Get(':id')
+  async find(@Param('id') id: string) {
+    return { entry: await findEntry(this.prisma, id) };
+  }
+
+  @Put(':id')
+  async edit(@Member() member: CurrentMember, @Param('id') id: string, @Body() body: unknown) {
+    return { entry: await editEntry(this.prisma, member, id, fieldsOf(body), this.clock.now()) };
+  }
+
+  @Delete(':id')
+  @HttpCode(HttpStatus.NO_CONTENT)
+  async delete(@Param('id') id: string) {
+    await deleteEntry(this.prisma, id);
   }
 }

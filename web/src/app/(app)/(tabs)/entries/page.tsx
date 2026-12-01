@@ -2,6 +2,7 @@ import type { Metadata } from 'next';
 import Link from 'next/link';
 import { ScreenTitle } from '@/components/page-parts';
 import { apiGet, type Cycle, type Entry } from '@/lib/api';
+import { ownershipLabel } from '@/lib/entry-ownership';
 import { entryTypeLabel } from '@/lib/entry-types';
 import { formatBaht, formatCycleName, formatDateRange, formatDayHeading } from '@/lib/format';
 
@@ -22,12 +23,6 @@ function groupByDay(entries: Entry[]): { date: string; entries: Entry[] }[] {
     else days.push({ date: entry.date, entries: [entry] });
   }
   return days;
-}
-
-function ownershipLabel(entry: Entry): string {
-  if (entry.owner) return `ของ${entry.owner.displayName}`;
-  if (entry.shares.length === 1) return `ของ${entry.shares[0].member.displayName}`;
-  return entry.shares.map((share) => `${share.member.displayName} ${formatBaht(share.amountSatang)}`).join(' · ');
 }
 
 export default async function EntriesPage({
@@ -97,16 +92,21 @@ function CycleSwitcher({ cycle }: { cycle: Cycle }) {
 
 function EntryRow({ entry }: { entry: Entry }) {
   return (
-    <li className="flex items-start justify-between gap-3 border-b border-line py-3">
-      <div className="flex min-w-0 flex-col">
-        <span className="truncate text-body">{entry.title}</span>
-        <span className="text-caption text-ink-2">
-          {[entryTypeLabel(entry.type), entry.category?.name].filter(Boolean).join(' · ')}
-        </span>
-        <span className="text-caption text-ink-2">{ownershipLabel(entry)}</span>
-        {entry.note && <span className="text-caption break-words text-ink-2">{entry.note}</span>}
-      </div>
-      <span className="shrink-0 text-figure-sm tabular-nums">{formatBaht(entry.totalSatang)}</span>
+    <li className="border-b border-line">
+      <Link
+        href={`/entries/${entry.id}`}
+        className="flex items-start justify-between gap-3 py-3 outline-none focus-visible:outline-2 focus-visible:outline-ink"
+      >
+        <div className="flex min-w-0 flex-col">
+          <span className="truncate text-body">{entry.title}</span>
+          <span className="text-caption text-ink-2">
+            {[entryTypeLabel(entry.type), entry.category?.name].filter(Boolean).join(' · ')}
+          </span>
+          <span className="text-caption text-ink-2">{ownershipLabel(entry)}</span>
+          {entry.note && <span className="text-caption wrap-break-word text-ink-2">{entry.note}</span>}
+        </div>
+        <span className="shrink-0 text-figure-sm tabular-nums">{formatBaht(entry.totalSatang)}</span>
+      </Link>
     </li>
   );
 }

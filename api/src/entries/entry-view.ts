@@ -8,6 +8,7 @@ export const entryViewInclude = {
   shares: { select: { member: memberSummary, amountSatang: true }, orderBy: { member: { username: 'asc' } } },
   owner: memberSummary,
   createdBy: memberSummary,
+  updatedBy: memberSummary,
 } satisfies Prisma.EntryInclude;
 
 type EntryWithView = Prisma.EntryGetPayload<{ include: typeof entryViewInclude }>;
@@ -27,5 +28,7 @@ export function toEntryView(entry: EntryWithView) {
     owner: entry.owner,
     createdBy: entry.createdBy,
     createdAt: entry.createdAt.toISOString(),
+    updatedBy: entry.updatedBy,
+    updatedAt: entry.updatedAt.toISOString(),
   };
 }

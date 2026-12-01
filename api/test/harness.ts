@@ -99,6 +99,8 @@ export function client(baseUrl: string) {
   return {
     get: <T = any>(path: string) => request<T>('GET', path),
     post: <T = any>(path: string, body?: unknown) => request<T>('POST', path, body ?? {}),
+    put: <T = any>(path: string, body?: unknown) => request<T>('PUT', path, body ?? {}),
+    delete: <T = any>(path: string) => request<T>('DELETE', path),
     cookies: () => new Map(jar),
     setCookie: (name: string, value: string) => void jar.set(name, value),
   };

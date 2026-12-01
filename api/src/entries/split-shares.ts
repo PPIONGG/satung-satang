@@ -1,6 +1,5 @@
 import type { PrismaClient, SplitMethod } from '@prisma/client';
 import { ApiError } from '../api-error';
-import type { CurrentMember } from '../members/member';
 import { parseBahtAmount } from '../money';
 
 type MemberDb = Pick<PrismaClient, 'member'>;
@@ -17,14 +16,14 @@ export interface Split {
 
 export async function splitExpense(
   db: MemberDb,
-  recorder: CurrentMember,
+  recorderId: string,
   totalSatang: number,
   body: Record<string, unknown>,
 ): Promise<Split> {
   const splitMethod = body.splitMethod === undefined ? 'SOLO' : body.splitMethod;
   const memberIds = (await db.member.findMany({ select: { id: true } })).map((member) => member.id);
   if (splitMethod === 'SOLO') {
-    const owner = body.soloMemberId === undefined ? recorder.id : body.soloMemberId;
+    const owner = body.soloMemberId === undefined ? recorderId : body.soloMemberId;
     const ownerId = memberIds.find((id) => id === owner);
     if (ownerId === undefined) {
       throw new ApiError(400, 'MEMBER_NOT_FOUND', 'ไม่พบสมาชิกคนนี้');
@@ -32,10 +31,10 @@ export async function splitExpense(
     return { splitMethod, shares: [{ memberId: ownerId, amountSatang: totalSatang }] };
   }
   if (splitMethod === 'HALF') {
-    return { splitMethod, shares: halves(totalSatang, recorder.id, otherMemberOfTwo(memberIds, recorder.id)) };
+    return { splitMethod, shares: halves(totalSatang, recorderId, otherMemberOfTwo(memberIds, recorderId)) };
   }
   if (splitMethod === 'CUSTOM') {
-    otherMemberOfTwo(memberIds, recorder.id);
+    otherMemberOfTwo(memberIds, recorderId);
     return { splitMethod, shares: customShares(totalSatang, memberIds, body.shares) };
   }
   throw new ApiError(400, 'INVALID_SPLIT_METHOD', 'ไม่รู้จักวิธีแบ่งนี้');

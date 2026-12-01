@@ -17,14 +17,14 @@ export function SplitPicker({
   split,
   amount,
   members,
-  recorderId,
+  viewerId,
   shares,
   onChange,
 }: {
   split: SplitDraft;
   amount: string;
   members: HouseholdMember[];
-  recorderId: string;
+  viewerId: string;
   shares: SharePreview[];
   onChange: (split: SplitDraft) => void;
 }) {
@@ -57,7 +57,7 @@ export function SplitPicker({
               onClick={() => onChange({ ...split, soloMemberId: member.id })}
               className={choiceClass}
             >
-              {member.id === recorderId ? `ของฉัน (${member.displayName})` : `ของ${member.displayName}`}
+              {member.id === viewerId ? `ของฉัน (${member.displayName})` : `ของ${member.displayName}`}
             </button>
           ))}
         </div>

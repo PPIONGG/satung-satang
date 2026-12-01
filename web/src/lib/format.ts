@@ -48,6 +48,19 @@ export function formatDayHeading(date: CalendarDate): string {
   return thaiWeekdayAndDate.format(midnightUtc(date));
 }
 
+const thaiDateAndTime = new Intl.DateTimeFormat('th-TH', {
+  day: 'numeric',
+  month: 'short',
+  year: '2-digit',
+  hour: '2-digit',
+  minute: '2-digit',
+  timeZone: 'Asia/Bangkok',
+});
+
+export function formatThaiDateTime(instant: string): string {
+  return thaiDateAndTime.format(new Date(instant));
+}
+
 export function dayOfMonth(date: CalendarDate): string {
   return thaiDayNumber.format(midnightUtc(date));
 }
