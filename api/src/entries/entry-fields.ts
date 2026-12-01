@@ -8,7 +8,7 @@ const MAX_TITLE_LENGTH = 100;
 const MAX_NOTE_LENGTH = 500;
 const BROKEN_SURROGATE = /[\uD800-\uDBFF](?![\uDC00-\uDFFF])|(?<![\uD800-\uDBFF])[\uDC00-\uDFFF]/;
 
-function isStorableText(text: string): boolean {
+export function isStorableText(text: string): boolean {
   return !text.includes('\u0000') && !BROKEN_SURROGATE.test(text);
 }
 

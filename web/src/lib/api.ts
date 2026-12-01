@@ -33,6 +33,12 @@ export interface Category {
   name: string;
 }
 
+export interface ManagedCategory extends Category {
+  hidden: boolean;
+  system: boolean;
+  hasEntries: boolean;
+}
+
 export interface CategoryChoice extends Category {
   requiresMealKind: boolean;
 }

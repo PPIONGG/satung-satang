@@ -42,6 +42,17 @@ export default async function SettingsPage({
           </span>
         </Link>
       </Section>
+      <Section title="หมวด">
+        <Link
+          href="/settings/categories"
+          className="flex min-h-11.5 items-center justify-between text-body outline-none focus-visible:outline-2 focus-visible:outline-ink"
+        >
+          จัดการหมวดรายจ่ายและหมวดรายรับ
+          <span aria-hidden="true" className="text-ink-2">
+            ›
+          </span>
+        </Link>
+      </Section>
       <Section title="รอบบัญชี">
         {settings.ok ? (
           <CycleStartDayForm key={settings.data.cycleStartDay} currentDay={settings.data.cycleStartDay} />
