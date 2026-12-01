@@ -1,6 +1,6 @@
 import type { Metadata } from 'next';
 import { apiGet, type Entry } from '@/lib/api';
-import { loadEntryFormChoices } from '../../entry-form-choices';
+import { loadEntryFormChoices } from '@/lib/entry-form-choices';
 import { ClosableScreen, ScreenError } from '@/components/closable-screen';
 import { RecordEntryForm } from '../../new/record-entry-form';
 
@@ -10,7 +10,7 @@ export default async function EditEntryPage({ params }: { params: Promise<{ id: 
   const { id } = await params;
   const [entry, choices] = await Promise.all([
     apiGet<{ entry: Entry }>(`/entries/${encodeURIComponent(id)}`),
-    loadEntryFormChoices(),
+    loadEntryFormChoices(apiGet),
   ]);
 
   return (

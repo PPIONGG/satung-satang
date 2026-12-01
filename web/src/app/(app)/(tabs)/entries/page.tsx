@@ -54,7 +54,7 @@ export default async function EntriesPage({
                 <h2 className="text-section-title">{formatDayHeading(day.date)}</h2>
                 <ul className="flex flex-col">
                   {day.entries.map((entry) => (
-                    <EntryRow key={entry.id} entry={entry} />
+                    <EntryRow key={entry.id} entry={entry} justRecorded={entry.id === recorded} />
                   ))}
                 </ul>
               </section>
@@ -66,7 +66,7 @@ export default async function EntriesPage({
   );
 }
 
-function EntryRow({ entry }: { entry: Entry }) {
+function EntryRow({ entry, justRecorded }: { entry: Entry; justRecorded: boolean }) {
   return (
     <li className="border-b border-line last:border-b-0">
       <Link
@@ -74,7 +74,12 @@ function EntryRow({ entry }: { entry: Entry }) {
         className="flex items-start justify-between gap-3 py-3 hover:bg-paper"
       >
         <div className="flex min-w-0 flex-col">
-          <span className="truncate text-body">{entry.title}</span>
+          <span className="flex min-w-0 items-center gap-2">
+            <span className="truncate text-body">{entry.title}</span>
+            {justRecorded && (
+              <span className="shrink-0 rounded-full bg-primary-soft px-2 text-caption font-semibold text-ink">เพิ่งบันทึก</span>
+            )}
+          </span>
           <span className="text-caption text-ink-2">
             {[entryTypeLabel(entry.type), entry.category?.name].filter(Boolean).join(' · ')}
           </span>

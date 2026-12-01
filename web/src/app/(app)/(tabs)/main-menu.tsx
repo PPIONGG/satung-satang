@@ -6,7 +6,8 @@ import { EntriesIcon, FoodBudgetIcon, HomeIcon, PlusIcon, SettingsIcon, YearIcon
 import { sinksWhenPressed, smallPrimaryButtonClass } from '@/components/page-parts';
 import { ThemeToggle } from '@/components/theme-toggle';
 import { appName } from '@/lib/brand';
-import { type MainPagePath, mainPagePaths, recordEntryPath } from '@/lib/main-pages';
+import { useRecordPanel } from '@/components/record-panel';
+import { type MainPagePath, mainPagePaths } from '@/lib/main-pages';
 import { cn } from '@/lib/utils';
 
 type Tab = { label: string; Icon: (props: { className?: string }) => React.ReactNode };
@@ -28,6 +29,7 @@ function isCurrentTab(pathname: string, href: MainPagePath): boolean {
 
 export function TopBar() {
   const pathname = usePathname();
+  const { openRecord } = useRecordPanel();
 
   return (
     <header className="sticky top-0 z-10 hidden border-b-2 border-line bg-bg pt-safe-top sm:block">
@@ -50,10 +52,10 @@ export function TopBar() {
             ))}
           </ul>
         </nav>
-        <Link href={recordEntryPath(pathname)} aria-label={RECORD_LABEL} className={cn(smallPrimaryButtonClass, 'shrink-0')}>
+        <button type="button" onClick={(event) => openRecord(event.currentTarget)} aria-label={RECORD_LABEL} className={cn(smallPrimaryButtonClass, 'shrink-0')}>
           <PlusIcon className="size-5" />
           บันทึก
-        </Link>
+        </button>
         <ThemeToggle compact />
       </div>
     </header>
@@ -62,16 +64,18 @@ export function TopBar() {
 
 export function BottomNav() {
   const pathname = usePathname();
+  const { openRecord } = useRecordPanel();
 
   return (
     <>
-      <Link
-        href={recordEntryPath(pathname)}
+      <button
+        type="button"
+        onClick={(event) => openRecord(event.currentTarget)}
         aria-label={RECORD_LABEL}
         className={cn('fixed right-gutter bottom-[calc(var(--spacing-nav)+var(--spacing-safe-bottom)+var(--spacing-gutter))] z-20 flex size-fab items-center justify-center rounded-full bg-primary text-on-primary', sinksWhenPressed, 'sm:hidden')}
       >
         <PlusIcon />
-      </Link>
+      </button>
       <nav aria-label="เมนูหลัก" className="fixed inset-x-0 bottom-0 z-10 border-t-2 border-line bg-card pb-safe-bottom sm:hidden">
         <ul className="grid h-nav grid-cols-5 gap-1 px-2 py-1.5">
           {mainPagePaths.map((href) => {

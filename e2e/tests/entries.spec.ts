@@ -73,16 +73,40 @@ test('recording a half-split meal shows on the dashboard and the food budget of 
   await openTab(page, 'หน้าหลัก', '/');
   await expectDashboard(page, { expense: '฿0', member1: '฿0', member2: '฿0' });
 
-  await page.getByRole('link', { name: 'บันทึกรายการใหม่' }).click();
-  await page.getByLabel('จำนวนเงิน').fill('250');
-  await page.getByRole('button', { name: 'อาหารและเครื่องดื่ม' }).click();
-  await page.getByRole('button', { name: 'มื้อหลัก' }).click();
-  await page.getByLabel('ชื่อรายการ').fill('ข้าวเย็นสมมุติ');
-  await page.getByRole('button', { name: 'หารครึ่ง' }).click();
-  await page.getByRole('button', { name: 'บันทึก', exact: true }).click();
-  await expect(page).toHaveURL(/\/entries\?cycle=/);
+  await page.getByRole('button', { name: 'บันทึกรายการใหม่' }).click();
+  const panel = page.getByRole('dialog', { name: 'บันทึกรายการ' });
+  await panel.getByLabel('จำนวนเงิน').fill('250');
+  await panel.getByRole('button', { name: 'อาหารและเครื่องดื่ม' }).click();
+  await panel.getByRole('button', { name: 'มื้อหลัก' }).click();
+  await panel.getByLabel('ชื่อรายการ').fill('ข้าวเย็นสมมุติ');
+  await panel.getByRole('button', { name: 'หารครึ่ง' }).click();
+  await panel.getByRole('button', { name: 'บันทึก', exact: true }).click();
 
-  await expectSummariesAfterMoving(page, { expense: '฿250', member1: '฿125', member2: '฿125' });
+  await expect(panel).toBeHidden();
+  await expect(page).toHaveURL(/\/(\?.*)?$/);
+  await expectDashboard(page, { expense: '฿250', member1: '฿125', member2: '฿125' });
+  await openTab(page, 'งบค่ากิน', '/food-budget');
+  await expectFoodSpent(page, { member1: '฿125', member2: '฿125' });
+});
+
+test('an entry recorded from the entries list shows at the top marked as just recorded', async ({ page }) => {
+  await recordMeal(page, { title: 'ข้าวเช้าสมมุติ', amount: '60', splitMethod: 'SOLO' });
+  await page.goto('/entries');
+
+  await page.getByRole('button', { name: 'บันทึกรายการใหม่' }).click();
+  const panel = page.getByRole('dialog', { name: 'บันทึกรายการ' });
+  await panel.getByLabel('จำนวนเงิน').fill('90');
+  await panel.getByRole('button', { name: 'อาหารและเครื่องดื่ม' }).click();
+  await panel.getByRole('button', { name: 'ขนมและเครื่องดื่ม' }).click();
+  await panel.getByLabel('ชื่อรายการ').fill('กาแฟสมมุติ');
+  await panel.getByRole('button', { name: 'บันทึก', exact: true }).click();
+
+  await expect(panel).toBeHidden();
+  await expect(page).toHaveURL(/\/entries\?cycle=.*&recorded=/);
+  const rows = page.getByRole('listitem');
+  await expect(rows.first()).toContainText('กาแฟสมมุติ');
+  await expect(rows.first()).toContainText('เพิ่งบันทึก');
+  await expect(rows.filter({ hasText: 'ข้าวเช้าสมมุติ' })).not.toContainText('เพิ่งบันทึก');
 });
 
 test('editing an entry changes the summaries', async ({ page }) => {
@@ -93,10 +117,19 @@ test('editing an entry changes the summaries', async ({ page }) => {
   await expectDashboard(page, { expense: '฿250', member1: '฿125', member2: '฿125' });
 
   await page.getByRole('link', { name: /ข้าวเย็นสมมุติ/ }).click();
-  await page.getByRole('link', { name: 'แก้ไข' }).click();
-  await page.getByLabel('จำนวนเงิน').fill('400');
-  await page.getByRole('button', { name: 'บันทึก', exact: true }).click();
+  await page.getByRole('button', { name: 'แก้ไข' }).click();
+  const panel = page.getByRole('dialog', { name: 'แก้ไขรายการ' });
+  await expect(panel.getByLabel('จำนวนเงิน')).toHaveValue('250');
+  await expect(panel.getByLabel('ชื่อรายการ')).toHaveValue('ข้าวเย็นสมมุติ');
+  await expect(panel.getByRole('button', { name: 'อาหารและเครื่องดื่ม' })).toHaveAttribute('aria-pressed', 'true');
+  await expect(panel.getByRole('button', { name: 'มื้อหลัก' })).toHaveAttribute('aria-pressed', 'true');
+  await expect(panel.getByRole('button', { name: 'หารครึ่ง' })).toHaveAttribute('aria-pressed', 'true');
+  await panel.getByLabel('จำนวนเงิน').fill('400');
+  await panel.getByRole('button', { name: 'บันทึก', exact: true }).click();
+
+  await expect(panel).toBeHidden();
   await expect(page.getByRole('heading', { name: 'รายละเอียดรายการ' })).toBeVisible();
+  await expect(page.getByText('฿400', { exact: true })).toBeVisible();
   await page.getByRole('link', { name: 'ปิด' }).click();
   await expect(page).toHaveURL(/\/entries\?cycle=/);
 
@@ -117,4 +150,64 @@ test('deleting an entry changes the summaries', async ({ page }) => {
   await expect(page).toHaveURL(/\/entries\?cycle=/);
 
   await expectSummariesAfterMoving(page, { expense: '฿100', member1: '฿100', member2: '฿0' });
+});
+
+test('the record panel takes focus, closes with Escape or its close button, and hands focus back', async ({ page }) => {
+  await page.goto('/');
+  const openButton = page.getByRole('button', { name: 'บันทึกรายการใหม่' });
+  const panel = page.getByRole('dialog', { name: 'บันทึกรายการ' });
+
+  await openButton.click();
+  await expect(panel.getByLabel('จำนวนเงิน')).toBeVisible();
+  await expect.poll(() => panel.evaluate((dialog) => dialog.contains(document.activeElement))).toBe(true);
+  await page.keyboard.press('Escape');
+  await expect(panel).toBeHidden();
+  await expect(openButton).toBeFocused();
+
+  await openButton.click();
+  await panel.getByRole('button', { name: 'ปิด' }).click();
+  await expect(panel).toBeHidden();
+  await expect(openButton).toBeFocused();
+  await expect(page).toHaveURL(/\/$/);
+});
+
+test('a save that cannot reach the server keeps the panel open with everything typed', async ({ page }) => {
+  await page.goto('/');
+  await page.getByRole('button', { name: 'บันทึกรายการใหม่' }).click();
+  const panel = page.getByRole('dialog', { name: 'บันทึกรายการ' });
+  await panel.getByLabel('จำนวนเงิน').fill('75');
+  await panel.getByRole('button', { name: 'อาหารและเครื่องดื่ม' }).click();
+  await panel.getByRole('button', { name: 'มื้อหลัก' }).click();
+  await panel.getByLabel('ชื่อรายการ').fill('ข้าวมันไก่สมมุติ');
+
+  await page.route('**/api/entries', (route) => route.abort('internetdisconnected'));
+  await panel.getByRole('button', { name: 'บันทึก', exact: true }).click();
+
+  await expect(panel.getByRole('alert')).toContainText('ข้อมูลที่กรอกยังอยู่');
+  await expect(panel).toBeVisible();
+  await expect(panel.getByLabel('จำนวนเงิน')).toHaveValue('75');
+  await expect(panel.getByLabel('ชื่อรายการ')).toHaveValue('ข้าวมันไก่สมมุติ');
+
+  await page.unroute('**/api/entries');
+  await panel.getByRole('button', { name: 'บันทึก', exact: true }).click();
+  await expect(panel).toBeHidden();
+  await expectDashboard(page, { expense: '฿75', member1: '฿75', member2: '฿0' });
+});
+
+test('a meal recorded from the food budget screen updates that screen without leaving it', async ({ page }) => {
+  await page.goto('/food-budget');
+  await expectFoodSpent(page, { member1: '฿0', member2: '฿0' });
+
+  await page.getByRole('button', { name: 'บันทึกรายการใหม่' }).click();
+  const panel = page.getByRole('dialog', { name: 'บันทึกรายการ' });
+  await panel.getByLabel('จำนวนเงิน').fill('180');
+  await panel.getByRole('button', { name: 'อาหารและเครื่องดื่ม' }).click();
+  await panel.getByRole('button', { name: 'มื้อหลัก' }).click();
+  await panel.getByLabel('ชื่อรายการ').fill('ส้มตำสมมุติ');
+  await panel.getByRole('button', { name: 'หารครึ่ง' }).click();
+  await panel.getByRole('button', { name: 'บันทึก', exact: true }).click();
+
+  await expect(panel).toBeHidden();
+  await expect(page).toHaveURL(/\/food-budget$/);
+  await expectFoodSpent(page, { member1: '฿90', member2: '฿90' });
 });

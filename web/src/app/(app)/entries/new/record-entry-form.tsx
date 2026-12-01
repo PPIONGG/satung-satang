@@ -99,6 +99,7 @@ export function RecordEntryForm({
   members,
   viewerId,
   editing,
+  onSaved,
 }: {
   expenseCategories: CategoryChoice[];
   incomeCategories: CategoryChoice[];
@@ -106,6 +107,7 @@ export function RecordEntryForm({
   members: HouseholdMember[];
   viewerId: string;
   editing?: Entry;
+  onSaved?: (entry: Entry) => void;
 }) {
   const router = useRouter();
   const recorderId = editing?.createdBy.id ?? viewerId;
@@ -157,6 +159,10 @@ export function RecordEntryForm({
       ...(canSplit ? splitFields(draft.split, shares) : {}),
     });
     if (result.ok) {
+      if (onSaved) {
+        onSaved(result.data.entry);
+        return;
+      }
       if (editing) router.replace(`/entries/${result.data.entry.id}`);
       else router.push(`/entries?cycle=${result.data.entry.date}&recorded=${result.data.entry.id}`);
       router.refresh();
@@ -167,7 +173,7 @@ export function RecordEntryForm({
   }
 
   return (
-    <form onSubmit={submit} className="flex flex-1 flex-col gap-section">
+    <form onSubmit={submit} className="flex flex-1 flex-col gap-section bg-inherit">
       <fieldset>
         <legend className="mb-2 text-label">ประเภทรายการ</legend>
         <div className="grid grid-cols-4 gap-2">
@@ -282,7 +288,7 @@ export function RecordEntryForm({
         />
       </label>
 
-      <div className="sticky bottom-0 -mx-gutter mt-auto flex flex-col gap-2 border-t-2 border-line bg-bg px-gutter pt-3 pb-[calc(var(--spacing-safe-bottom)+var(--spacing)*3)]">
+      <div className="sticky bottom-0 -mx-gutter mt-auto flex flex-col gap-2 border-t-2 border-line bg-inherit px-gutter pt-3 pb-[calc(var(--spacing-safe-bottom)+var(--spacing)*3)]">
         {error ? (
           <p role="alert" className="text-body text-over">
             {error}

@@ -18,6 +18,8 @@ export const dangerButtonClass = cn(outlinedButtonClass, 'border-line bg-card te
 
 export const confirmDangerButtonClass = cn(outlinedButtonClass, 'border-over bg-over-soft text-over');
 
+export const closeButtonClass = '-mr-2 flex size-11 items-center justify-center rounded-full text-ink hover:bg-btn-off';
+
 export const iconButtonClass = cn('inline-flex size-11 shrink-0 items-center justify-center rounded-full border-2 border-line bg-card text-ink', liftsOnHover);
 
 const chipLookClass = cn('inline-flex min-h-11 items-center justify-center rounded-full border-2 border-transparent bg-btn-off py-2 text-center text-body text-ink', liftsOnHover, 'aria-pressed:border-ink aria-pressed:bg-primary aria-pressed:font-semibold aria-pressed:text-on-primary');

@@ -1,5 +1,6 @@
 import { redirect } from 'next/navigation';
 import { apiGet, type Member } from '@/lib/api';
+import { RecordPanelProvider } from '@/components/record-panel';
 import { SessionKeeper } from './session-keeper';
 
 export default async function AppLayout({ children }: { children: React.ReactNode }) {
@@ -18,7 +19,7 @@ export default async function AppLayout({ children }: { children: React.ReactNod
   return (
     <>
       <SessionKeeper />
-      {children}
+      <RecordPanelProvider>{children}</RecordPanelProvider>
     </>
   );
 }

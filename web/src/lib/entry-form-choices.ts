@@ -1,6 +1,6 @@
-import { apiGet, type CategoryChoice, type HouseholdMember, type Member, type SystemStatus } from '@/lib/api';
-import type { ApiResult } from '@/lib/api-result';
-import type { CalendarDate } from '@/lib/format';
+import type { CategoryChoice, HouseholdMember, Member, SystemStatus } from './api';
+import type { ApiResult } from './api-result';
+import type { CalendarDate } from './format';
 
 export interface EntryFormChoices {
   expenseCategories: CategoryChoice[];
@@ -10,13 +10,15 @@ export interface EntryFormChoices {
   viewerId: string;
 }
 
-export async function loadEntryFormChoices(): Promise<ApiResult<EntryFormChoices>> {
+export type ApiGetter = <T>(path: string) => Promise<ApiResult<T>>;
+
+export async function loadEntryFormChoices(get: ApiGetter): Promise<ApiResult<EntryFormChoices>> {
   const [expenseCategories, incomeCategories, status, members, me] = await Promise.all([
-    apiGet<{ categories: CategoryChoice[] }>('/categories?kind=EXPENSE'),
-    apiGet<{ categories: CategoryChoice[] }>('/categories?kind=INCOME'),
-    apiGet<SystemStatus>('/status'),
-    apiGet<{ members: HouseholdMember[] }>('/members'),
-    apiGet<{ member: Member }>('/auth/me'),
+    get<{ categories: CategoryChoice[] }>('/categories?kind=EXPENSE'),
+    get<{ categories: CategoryChoice[] }>('/categories?kind=INCOME'),
+    get<SystemStatus>('/status'),
+    get<{ members: HouseholdMember[] }>('/members'),
+    get<{ member: Member }>('/auth/me'),
   ]);
   if (!expenseCategories.ok) return expenseCategories;
   if (!incomeCategories.ok) return incomeCategories;

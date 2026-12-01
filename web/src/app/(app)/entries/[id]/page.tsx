@@ -1,13 +1,13 @@
 import type { Metadata } from 'next';
-import Link from 'next/link';
 import { apiGet, type Entry } from '@/lib/api';
 import { ownershipLabel } from '@/lib/entry-ownership';
 import { entryTypeLabel } from '@/lib/entry-types';
 import { formatBaht, formatDayHeading, formatThaiDateTime } from '@/lib/format';
 import { mealKindLabel } from '@/lib/meal-kinds';
 import { ClosableScreen, ScreenError } from '@/components/closable-screen';
-import { cardClass, primaryButtonClass } from '@/components/page-parts';
+import { cardClass } from '@/components/page-parts';
 import { DeleteEntryButton } from './delete-entry-button';
+import { EditEntryButton } from './edit-entry-button';
 import { cn } from '@/lib/utils';
 
 export const metadata: Metadata = { title: 'รายละเอียดรายการ' };
@@ -54,12 +54,7 @@ function EntryDetails({ entry }: { entry: Entry }) {
         )}
       </dl>
       <div className="mt-auto flex flex-col gap-3 pb-[calc(var(--spacing-safe-bottom)+var(--spacing)*3)]">
-        <Link
-          href={`/entries/${entry.id}/edit`}
-          className={primaryButtonClass}
-        >
-          แก้ไข
-        </Link>
+        <EditEntryButton entry={entry} />
         <DeleteEntryButton entryId={entry.id} entryDate={entry.date} />
       </div>
     </>

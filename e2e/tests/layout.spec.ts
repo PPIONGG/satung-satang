@@ -36,6 +36,11 @@ for (const { width, menu } of WIDTHS) {
       expect(await horizontalOverflow(page), `${screen} at ${width}px`).toBe(0);
     }
 
+    await page.goto('/');
+    await page.getByRole('button', { name: 'บันทึกรายการใหม่' }).click();
+    await expect(page.getByRole('dialog', { name: 'บันทึกรายการ' }).getByLabel('จำนวนเงิน')).toBeVisible();
+    expect(await horizontalOverflow(page), `record panel at ${width}px`).toBe(0);
+
     for (const screen of MAIN_MENU_SCREENS) {
       await page.goto(screen);
       const menus = page.getByRole('navigation', { name: 'เมนูหลัก' });
@@ -53,5 +58,12 @@ for (const colorScheme of ['light', 'dark'] as const) {
       await page.goto(screen);
       expect(await lowContrastText(page), `${screen} in ${colorScheme} mode`).toEqual([]);
     }
+
+    await page.goto('/');
+    await page.getByRole('button', { name: 'บันทึกรายการใหม่' }).click();
+    const panel = page.getByRole('dialog', { name: 'บันทึกรายการ' });
+    await panel.getByRole('button', { name: 'อาหารและเครื่องดื่ม' }).click();
+    await panel.getByRole('button', { name: 'หารครึ่ง' }).click();
+    expect(await lowContrastText(page), `record panel in ${colorScheme} mode`).toEqual([]);
   });
 }

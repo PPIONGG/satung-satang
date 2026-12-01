@@ -1,6 +1,6 @@
 import Link from 'next/link';
 import { CloseIcon } from '@/components/icons';
-import { ScreenTitle } from '@/components/page-parts';
+import { closeButtonClass, ScreenTitle } from '@/components/page-parts';
 
 export function ClosableScreen({
   title,
@@ -12,13 +12,13 @@ export function ClosableScreen({
   children: React.ReactNode;
 }) {
   return (
-    <main className="mx-auto flex min-h-dvh w-full max-w-form flex-col gap-section px-gutter pt-[calc(var(--spacing-safe-top)+var(--spacing-section))]">
+    <main className="mx-auto flex min-h-dvh bg-bg w-full max-w-form flex-col gap-section px-gutter pt-[calc(var(--spacing-safe-top)+var(--spacing-section))]">
       <header className="flex items-center justify-between gap-3">
         <ScreenTitle>{title}</ScreenTitle>
         <Link
           href={closeHref}
           aria-label="ปิด"
-          className="-mr-2 flex size-11 items-center justify-center rounded-full text-ink hover:bg-btn-off"
+          className={closeButtonClass}
         >
           <CloseIcon />
         </Link>
