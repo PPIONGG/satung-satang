@@ -4,10 +4,12 @@ import { useRouter } from 'next/navigation';
 import { type FormEvent, useState } from 'react';
 import { PrimaryButton } from '@/components/primary-button';
 import { Input } from '@/components/ui/input';
-import type { Category, Entry } from '@/lib/api';
+import type { Category, Entry, HouseholdMember } from '@/lib/api';
 import { callApi } from '@/lib/browser-api';
 import type { CalendarDate } from '@/lib/format';
 import { DayPicker } from './day-picker';
+import { SplitPicker } from './split-picker';
+import { customSharesGap, previewShares, type SharePreview, type SplitDraft } from './split-preview';
 
 const TITLE_MAX_LENGTH = 100;
 const NOTE_MAX_LENGTH = 500;
@@ -19,23 +21,60 @@ interface Draft {
   title: string;
   pickedDate: CalendarDate | null;
   note: string;
+  split: SplitDraft;
 }
 
-function missingStep(draft: Draft): string | null {
+function missingStep(draft: Draft, shares: SharePreview[]): string | null {
   if (!draft.amount.trim()) return 'ใส่จำนวนเงินก่อน';
   if (!draft.categoryId) return 'เลือกหมวดก่อน';
   if (!draft.title.trim()) return 'ใส่ชื่อรายการก่อน';
+  if (draft.split.splitMethod === 'CUSTOM') {
+    if (shares.some((share) => !draft.split.customShares[share.member.id]?.trim())) return 'ใส่ส่วนแบ่งของแต่ละคนก่อน';
+    if (shares.some((share) => !share.satang)) return 'ส่วนแบ่งของแต่ละคนต้องเป็นจำนวนเงินที่มากกว่าศูนย์';
+    if (customSharesGap(shares, draft.amount) !== 0) return 'ส่วนแบ่งรวมกันต้องเท่ากับยอดเต็ม';
+  }
+  if (draft.split.splitMethod === 'HALF' && shares.some((share) => share.satang === 0)) {
+    return 'ยอดเต็มน้อยเกินกว่าจะแบ่งสองคน';
+  }
   return null;
 }
 
 const fieldClass = 'h-12 bg-paper px-3 shadow-none md:text-base';
 
-export function RecordExpenseForm({ categories, today }: { categories: Category[]; today: CalendarDate }) {
+function splitFields(split: SplitDraft, shares: SharePreview[]) {
+  if (split.splitMethod === 'SOLO') return { splitMethod: split.splitMethod, soloMemberId: split.soloMemberId };
+  if (split.splitMethod === 'HALF') return { splitMethod: split.splitMethod };
+  return {
+    splitMethod: split.splitMethod,
+    shares: shares.map((share) => ({ memberId: share.member.id, amount: split.customShares[share.member.id] })),
+  };
+}
+
+export function RecordExpenseForm({
+  categories,
+  today,
+  members,
+  recorderId,
+}: {
+  categories: Category[];
+  today: CalendarDate;
+  members: HouseholdMember[];
+  recorderId: string;
+}) {
   const router = useRouter();
-  const [draft, setDraft] = useState<Draft>({ amount: '', categoryId: '', title: '', pickedDate: null, note: '' });
+  const [draft, setDraft] = useState<Draft>({
+    amount: '',
+    categoryId: '',
+    title: '',
+    pickedDate: null,
+    note: '',
+    split: { splitMethod: 'SOLO', soloMemberId: recorderId, customShares: {} },
+  });
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  const missing = missingStep(draft);
+  const canSplit = members.length === 2;
+  const shares = previewShares(draft.split, draft.amount, members, recorderId);
+  const missing = missingStep(draft, shares);
 
   function update<K extends keyof Draft>(field: K, value: Draft[K]) {
     setDraft((current) => ({ ...current, [field]: value }));
@@ -53,6 +92,7 @@ export function RecordExpenseForm({ categories, today }: { categories: Category[
       title: draft.title,
       date: draft.pickedDate ?? undefined,
       note: draft.note,
+      ...splitFields(draft.split, shares),
     });
     if (result.ok) {
       router.push(`/entries?recorded=${result.data.entry.id}`);
@@ -113,6 +153,17 @@ export function RecordExpenseForm({ categories, today }: { categories: Category[
         />
       </label>
 
+      {canSplit && (
+        <SplitPicker
+          split={draft.split}
+          amount={draft.amount}
+          members={members}
+          recorderId={recorderId}
+          shares={shares}
+          onChange={(split) => update('split', split)}
+        />
+      )}
+
       <DayPicker today={today} selected={draft.pickedDate ?? today} onSelect={(date) => update('pickedDate', date)} />
 
       <label className="flex flex-col gap-2">
@@ -135,7 +186,7 @@ export function RecordExpenseForm({ categories, today }: { categories: Category[
             {error}
           </p>
         ) : (
-          <p className="text-caption text-ink-2">{missing ?? 'วิธีแบ่ง: ของฉันคนเดียว'}</p>
+          <p className="text-caption text-ink-2">{missing ?? (canSplit ? 'ตรวจส่วนแบ่งของแต่ละคนแล้วกดบันทึก' : 'วิธีแบ่ง: ของฉันคนเดียว')}</p>
         )}
         <PrimaryButton type="submit" disabled={missing !== null || busy}>
           {busy ? 'กำลังบันทึก…' : 'บันทึก'}

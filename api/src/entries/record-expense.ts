@@ -4,9 +4,10 @@ import { parseBahtAmount } from '../money';
 import { storedDateOf, thaiDate } from '../thai-time';
 import { findExpenseCategory, parseEntryDate, parseNote, parseTitle } from './entry-fields';
 import { entryViewInclude, toEntryView } from './entry-view';
+import { splitExpense } from './split-shares';
 
-export async function recordSoloExpense(
-  db: Pick<PrismaClient, 'entry' | 'category'>,
+export async function recordExpense(
+  db: Pick<PrismaClient, 'entry' | 'category' | 'member'>,
   member: CurrentMember,
   body: Record<string, unknown>,
   now: Date,
@@ -16,6 +17,7 @@ export async function recordSoloExpense(
   const note = parseNote(body.note);
   const date = parseEntryDate(body.date, thaiDate(now));
   const categoryId = await findExpenseCategory(db, body.categoryId);
+  const { splitMethod, shares } = await splitExpense(db, member, totalSatang, body);
 
   const entry = await db.entry.create({
     data: {
@@ -25,8 +27,8 @@ export async function recordSoloExpense(
       note,
       totalSatang,
       categoryId,
-      splitMethod: 'SOLO',
-      shares: { create: [{ memberId: member.id, amountSatang: totalSatang }] },
+      splitMethod,
+      shares: { create: shares },
       createdById: member.id,
       createdAt: now,
       updatedById: member.id,

@@ -21,6 +21,10 @@ export interface Member {
   displayName: string;
 }
 
+export type HouseholdMember = Pick<Member, 'id' | 'displayName'>;
+
+export type SplitMethod = 'SOLO' | 'HALF' | 'CUSTOM';
+
 export interface Category {
   id: string;
   name: string;
@@ -34,9 +38,9 @@ export interface Entry {
   note: string | null;
   totalSatang: number;
   category: Category | null;
-  splitMethod: 'SOLO' | 'HALF' | 'CUSTOM' | null;
-  shares: { member: Pick<Member, 'id' | 'displayName'>; amountSatang: number }[];
-  createdBy: Pick<Member, 'id' | 'displayName'>;
+  splitMethod: SplitMethod | null;
+  shares: { member: HouseholdMember; amountSatang: number }[];
+  createdBy: HouseholdMember;
   createdAt: string;
 }
 

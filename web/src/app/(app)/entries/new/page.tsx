@@ -2,7 +2,7 @@ import type { Metadata } from 'next';
 import Link from 'next/link';
 import { CloseIcon } from '@/components/icons';
 import { ScreenTitle } from '@/components/page-parts';
-import { apiGet, type Category, type SystemStatus } from '@/lib/api';
+import { apiGet, type Category, type HouseholdMember, type Member, type SystemStatus } from '@/lib/api';
 import { asMainPagePath } from '@/lib/main-pages';
 import { RecordExpenseForm } from './record-expense-form';
 
@@ -10,10 +10,13 @@ export const metadata: Metadata = { title: 'บันทึกรายการ
 
 export default async function RecordEntryPage({ searchParams }: { searchParams: Promise<{ back?: string }> }) {
   const back = asMainPagePath((await searchParams).back);
-  const [categories, status] = await Promise.all([
+  const [categories, status, members, me] = await Promise.all([
     apiGet<{ categories: Category[] }>('/categories?kind=EXPENSE'),
     apiGet<SystemStatus>('/status'),
+    apiGet<{ members: HouseholdMember[] }>('/members'),
+    apiGet<{ member: Member }>('/auth/me'),
   ]);
+  const failed = [categories, status, members, me].find((result) => !result.ok);
 
   return (
     <main className="mx-auto flex min-h-dvh max-w-app flex-col gap-section px-gutter pt-[calc(var(--spacing-safe-top)+var(--spacing-section))]">
@@ -27,11 +30,16 @@ export default async function RecordEntryPage({ searchParams }: { searchParams: 
           <CloseIcon />
         </Link>
       </header>
-      {categories.ok && status.ok ? (
-        <RecordExpenseForm categories={categories.data.categories} today={status.data.today} />
+      {categories.ok && status.ok && members.ok && me.ok ? (
+        <RecordExpenseForm
+          categories={categories.data.categories}
+          today={status.data.today}
+          members={members.data.members}
+          recorderId={me.data.member.id}
+        />
       ) : (
         <p role="alert" className="text-body text-over">
-          {!categories.ok ? categories.message : !status.ok ? status.message : null}
+          {failed && !failed.ok ? failed.message : null}
         </p>
       )}
     </main>

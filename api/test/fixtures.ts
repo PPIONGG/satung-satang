@@ -11,3 +11,12 @@ export async function loggedInClient(t: TestApp) {
   expect(reply.status).toBe(200);
   return api;
 }
+
+export const PARTNER = { username: 'member2', displayName: 'สมาชิก 2', password: 'fictional-pass-5678' };
+
+export async function householdOfTwo(t: TestApp) {
+  const api = await loggedInClient(t);
+  const me = (await api.get('/auth/me')).body.member as { id: string; displayName: string };
+  const partner = await createMember(t.db, PARTNER);
+  return { api, me, partner };
+}
