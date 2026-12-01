@@ -12,7 +12,7 @@ import { satangToBahtText } from '@/lib/money';
 import type { CalendarDate } from '@/lib/format';
 import { DayPicker } from './day-picker';
 import { SplitPicker } from './split-picker';
-import { customSharesGap, previewShares, type SharePreview, type SplitDraft } from './split-preview';
+import { missingSplitStep, previewShares, type SharePreview, type SplitDraft } from './split-preview';
 
 const TITLE_MAX_LENGTH = 100;
 const NOTE_MAX_LENGTH = 500;
@@ -40,15 +40,7 @@ function missingStep(
   if (requiresMealKind && !draft.mealKind) return 'เลือกชนิดค่ากินก่อน';
   if (!draft.title.trim()) return 'ใส่ชื่อรายการก่อน';
   if (draft.type !== 'EXPENSE') return null;
-  if (draft.split.splitMethod === 'CUSTOM') {
-    if (shares.some((share) => !draft.split.customShares[share.member.id]?.trim())) return 'ใส่ส่วนแบ่งของแต่ละคนก่อน';
-    if (shares.some((share) => !share.satang)) return 'ส่วนแบ่งของแต่ละคนต้องเป็นจำนวนเงินที่มากกว่าศูนย์';
-    if (customSharesGap(shares, draft.amount) !== 0) return 'ส่วนแบ่งรวมกันต้องเท่ากับยอดเต็ม';
-  }
-  if (draft.split.splitMethod === 'HALF' && shares.some((share) => share.satang === 0)) {
-    return 'ยอดเต็มน้อยเกินกว่าจะแบ่งสองคน';
-  }
-  return null;
+  return missingSplitStep(draft.split, shares, draft.amount);
 }
 
 const choiceClass =

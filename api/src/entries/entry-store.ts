@@ -24,7 +24,7 @@ interface EntryContext {
   keptCategoryId: string | null;
 }
 
-interface EntryOwnership {
+interface TypeDependentFields {
   categoryId: string | null;
   mealKind: MealKind | null;
   splitMethod: SplitMethod | null;
@@ -110,11 +110,11 @@ async function parseEntryFields(db: EntryDb, body: Record<string, unknown>, now:
   const title = parseTitle(body.title);
   const note = parseNote(body.note);
   const date = parseEntryDate(body.date, thaiDate(now));
-  const { shares, ...ownership } =
+  const { shares, ...typeDependent } =
     type === 'EXPENSE'
       ? await sharedAmongMembers(db, totalSatang, body, context)
       : await ownedByOneMember(db, type, body, context);
-  return { columns: { type, date: storedDateOf(date), title, note, totalSatang, ...ownership }, shares };
+  return { columns: { type, date: storedDateOf(date), title, note, totalSatang, ...typeDependent }, shares };
 }
 
 function parseEntryType(raw: unknown): EntryType {
@@ -129,7 +129,7 @@ async function sharedAmongMembers(
   totalSatang: number,
   body: Record<string, unknown>,
   context: EntryContext,
-): Promise<EntryOwnership> {
+): Promise<TypeDependentFields> {
   const category = await findCategory(db, 'EXPENSE', body.categoryId, context.keptCategoryId);
   const mealKind = parseMealKind(body.mealKind, category);
   const { splitMethod, shares } = await splitExpense(db, context.recorderId, totalSatang, body);
@@ -141,7 +141,7 @@ async function ownedByOneMember(
   type: Exclude<EntryType, 'EXPENSE'>,
   body: Record<string, unknown>,
   context: EntryContext,
-): Promise<EntryOwnership> {
+): Promise<TypeDependentFields> {
   if (SPLIT_FIELDS.some((field) => body[field] !== undefined)) {
     throw new ApiError(400, 'SPLIT_NOT_ALLOWED', 'แบ่งได้เฉพาะรายจ่าย');
   }

@@ -1,7 +1,7 @@
 import type { Metadata } from 'next';
 import { asMainPagePath } from '@/lib/main-pages';
 import { loadEntryFormChoices } from '../entry-form-choices';
-import { EntryScreen, ScreenError } from '../entry-screen';
+import { ClosableScreen, ScreenError } from '@/components/closable-screen';
 import { RecordEntryForm } from './record-entry-form';
 
 export const metadata: Metadata = { title: 'บันทึกรายการ' };
@@ -11,8 +11,8 @@ export default async function RecordEntryPage({ searchParams }: { searchParams: 
   const choices = await loadEntryFormChoices();
 
   return (
-    <EntryScreen title="บันทึกรายการ" closeHref={back}>
+    <ClosableScreen title="บันทึกรายการ" closeHref={back}>
       {choices.ok ? <RecordEntryForm {...choices.data} /> : <ScreenError message={choices.message} />}
-    </EntryScreen>
+    </ClosableScreen>
   );
 }

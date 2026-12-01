@@ -1,6 +1,6 @@
 import type { Metadata } from 'next';
 import { CycleSwitcher, cycleQuery } from '@/components/cycle-switcher';
-import { ScreenTitle } from '@/components/page-parts';
+import { Line, ScreenTitle } from '@/components/page-parts';
 import { apiGet, type FoodBudget, type MemberFoodBudget } from '@/lib/api';
 import { formatBaht, formatSignedBaht } from '@/lib/format';
 import { satangToBahtText } from '@/lib/money';
@@ -90,17 +90,5 @@ function MemberBudget({ row }: { row: MemberFoodBudget }) {
         currentBudget={row.budgetSatang === null ? '' : satangToBahtText(row.budgetSatang)}
       />
     </section>
-  );
-}
-
-function Line({ label, value, note, over }: { label: string; value: string; note?: string; over?: boolean }) {
-  return (
-    <div className="flex items-baseline justify-between gap-3 border-b border-line py-3">
-      <dt className="min-w-0 text-body">{label}</dt>
-      <dd className="flex shrink-0 flex-col items-end">
-        <span className="text-figure-sm tabular-nums">{value}</span>
-        {note && <span className={`text-caption ${over ? 'text-over' : 'text-ink-2'}`}>{note}</span>}
-      </dd>
-    </div>
   );
 }

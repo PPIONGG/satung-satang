@@ -1,6 +1,6 @@
 import type { Metadata } from 'next';
 import { apiGet, type ManagedCategory } from '@/lib/api';
-import { EntryScreen, ScreenError } from '../../entries/entry-screen';
+import { ClosableScreen, ScreenError } from '@/components/closable-screen';
 import { CategoryList } from './category-list';
 
 export const metadata: Metadata = { title: 'จัดการหมวด' };
@@ -12,7 +12,7 @@ export default async function ManageCategoriesPage() {
   ]);
 
   return (
-    <EntryScreen title="จัดการหมวด" closeHref="/settings">
+    <ClosableScreen title="จัดการหมวด" closeHref="/settings">
       {!expense.ok ? (
         <ScreenError message={expense.message} />
       ) : !income.ok ? (
@@ -23,6 +23,6 @@ export default async function ManageCategoriesPage() {
           <CategoryList kind="INCOME" title="หมวดรายรับ" categories={income.data.categories} />
         </div>
       )}
-    </EntryScreen>
+    </ClosableScreen>
   );
 }

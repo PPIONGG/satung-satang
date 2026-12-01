@@ -1,14 +1,11 @@
 import type { Metadata } from 'next';
 import Link from 'next/link';
 import { cyclePath } from '@/components/cycle-switcher';
-import { ScreenTitle } from '@/components/page-parts';
+import { outlinedLinkClass, ScreenTitle } from '@/components/page-parts';
 import { apiGet, type YearSummary, type YearTotals } from '@/lib/api';
 import { formatBaht, formatCycleName, formatDateRange, formatPercent, formatSignedBaht, formatThaiYear } from '@/lib/format';
 
 export const metadata: Metadata = { title: 'สรุปทั้งปี' };
-
-const yearLinkClass =
-  'flex min-h-11 items-center px-3 text-label ring-1 ring-line ring-inset outline-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink';
 
 export default async function YearPage({ searchParams }: { searchParams: Promise<{ year?: string }> }) {
   const { year: askedYear } = await searchParams;
@@ -26,7 +23,7 @@ export default async function YearPage({ searchParams }: { searchParams: Promise
           <p role="alert" className="text-body text-over">
             {result.message}
           </p>
-          <Link href="/year" className={yearLinkClass}>
+          <Link href="/year" className={outlinedLinkClass}>
             กลับไปปีปัจจุบัน
           </Link>
         </>
@@ -39,11 +36,11 @@ function Year({ summary }: { summary: YearSummary }) {
   return (
     <>
       <nav aria-label="ปี" className="flex items-center justify-between gap-2">
-        <Link href={`/year?year=${summary.year - 1}`} aria-label="ปีก่อนหน้า" className={yearLinkClass}>
+        <Link href={`/year?year=${summary.year - 1}`} aria-label="ปีก่อนหน้า" className={outlinedLinkClass}>
           ก่อนหน้า
         </Link>
         <span className="text-label-lg">ปี {formatThaiYear(summary.year)}</span>
-        <Link href={`/year?year=${summary.year + 1}`} aria-label="ปีถัดไป" className={yearLinkClass}>
+        <Link href={`/year?year=${summary.year + 1}`} aria-label="ปีถัดไป" className={outlinedLinkClass}>
           ถัดไป
         </Link>
       </nav>

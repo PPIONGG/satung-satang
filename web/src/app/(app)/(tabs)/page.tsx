@@ -1,7 +1,7 @@
 import type { Metadata } from 'next';
 import Link from 'next/link';
 import { CycleSwitcher, cyclePath, cycleQuery } from '@/components/cycle-switcher';
-import { ScreenTitle, Section } from '@/components/page-parts';
+import { Line, ScreenTitle, Section } from '@/components/page-parts';
 import { apiGet, type ChangeSincePrevious, type CycleSummary } from '@/lib/api';
 import { formatBaht, formatPercent, formatShortThaiDate, formatSignedBaht } from '@/lib/format';
 
@@ -163,16 +163,4 @@ function changeLabel(change: ChangeSincePrevious): string {
 
 function partLabel(basisPoints: number | null): string | undefined {
   return basisPoints === null ? undefined : `${formatPercent(basisPoints)} ของรายจ่าย`;
-}
-
-function Line({ label, value, note }: { label: string; value: string; note?: string }) {
-  return (
-    <div className="flex items-baseline justify-between gap-3 border-b border-line py-3">
-      <dt className="min-w-0 text-body wrap-break-word">{label}</dt>
-      <dd className="flex shrink-0 flex-col items-end">
-        <span className="text-figure-sm tabular-nums">{value}</span>
-        {note && <span className="text-caption text-ink-2">{note}</span>}
-      </dd>
-    </div>
-  );
 }

@@ -5,7 +5,7 @@ import { ownershipLabel } from '@/lib/entry-ownership';
 import { entryTypeLabel } from '@/lib/entry-types';
 import { formatBaht, formatDayHeading, formatThaiDateTime } from '@/lib/format';
 import { mealKindLabel } from '@/lib/meal-kinds';
-import { EntryScreen, ScreenError } from '../entry-screen';
+import { ClosableScreen, ScreenError } from '@/components/closable-screen';
 import { DeleteEntryButton } from './delete-entry-button';
 
 export const metadata: Metadata = { title: 'รายละเอียดรายการ' };
@@ -16,9 +16,9 @@ export default async function EntryPage({ params }: { params: Promise<{ id: stri
   const closeHref = result.ok ? `/entries?cycle=${result.data.entry.date}` : '/entries';
 
   return (
-    <EntryScreen title="รายละเอียดรายการ" closeHref={closeHref}>
+    <ClosableScreen title="รายละเอียดรายการ" closeHref={closeHref}>
       {result.ok ? <EntryDetails entry={result.data.entry} /> : <ScreenError message={result.message} />}
-    </EntryScreen>
+    </ClosableScreen>
   );
 }
 

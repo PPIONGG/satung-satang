@@ -1,7 +1,7 @@
 import type { Metadata } from 'next';
 import { apiGet, type Entry } from '@/lib/api';
 import { loadEntryFormChoices } from '../../entry-form-choices';
-import { EntryScreen, ScreenError } from '../../entry-screen';
+import { ClosableScreen, ScreenError } from '@/components/closable-screen';
 import { RecordEntryForm } from '../../new/record-entry-form';
 
 export const metadata: Metadata = { title: 'แก้ไขรายการ' };
@@ -14,7 +14,7 @@ export default async function EditEntryPage({ params }: { params: Promise<{ id: 
   ]);
 
   return (
-    <EntryScreen title="แก้ไขรายการ" closeHref={`/entries/${encodeURIComponent(id)}`}>
+    <ClosableScreen title="แก้ไขรายการ" closeHref={`/entries/${encodeURIComponent(id)}`}>
       {!entry.ok ? (
         <ScreenError message={entry.message} />
       ) : !choices.ok ? (
@@ -22,6 +22,6 @@ export default async function EditEntryPage({ params }: { params: Promise<{ id: 
       ) : (
         <RecordEntryForm {...choices.data} editing={entry.data.entry} />
       )}
-    </EntryScreen>
+    </ClosableScreen>
   );
 }

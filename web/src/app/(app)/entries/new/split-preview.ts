@@ -38,3 +38,15 @@ export function customSharesGap(shares: SharePreview[], amount: string): number 
   if (totalSatang === null || shares.some((share) => share.satang === null)) return null;
   return totalSatang - shares.reduce((sum, share) => sum + (share.satang ?? 0), 0);
 }
+
+export function missingSplitStep(split: SplitDraft, shares: SharePreview[], amount: string): string | null {
+  if (split.splitMethod === 'CUSTOM') {
+    if (shares.some((share) => !split.customShares[share.member.id]?.trim())) return 'ใส่ส่วนแบ่งของแต่ละคนก่อน';
+    if (shares.some((share) => !share.satang)) return 'ส่วนแบ่งของแต่ละคนต้องเป็นจำนวนเงินที่มากกว่าศูนย์';
+    if (customSharesGap(shares, amount) !== 0) return 'ส่วนแบ่งรวมกันต้องเท่ากับยอดเต็ม';
+  }
+  if (split.splitMethod === 'HALF' && shares.some((share) => share.satang === 0)) {
+    return 'ยอดเต็มน้อยเกินกว่าจะแบ่งสองคน';
+  }
+  return null;
+}

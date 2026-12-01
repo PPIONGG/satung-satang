@@ -9,16 +9,11 @@ import { UUID } from '../entries/entry-fields';
 import type { CurrentMember } from '../members/member';
 import { divideRoundingHalfAwayFromZero, parseBahtAmount } from '../money';
 import { PrismaService } from '../prisma.service';
-import { foodBreakdownOf } from './food-breakdown';
+import { foodBreakdownOf, type FoodSpending, foodSpendingOf } from './food-breakdown';
 import { fieldsOf } from '../request-body';
 import { datesWithin, requestedCycle } from '../requested-cycle';
 import { loadCycleStartDay } from '../settings/cycle-start-day';
 import { storedDateOf, thaiDate } from '../thai-time';
-
-interface FoodSpending {
-  spentSatang: number;
-  spentTodaySatang: number;
-}
 
 function budgetStatus(budgetSatang: number | null, spending: FoodSpending, cycle: Cycle, today: string) {
   const todayIsInCycle = today >= cycle.start && today <= cycle.end;
@@ -64,27 +59,14 @@ export class FoodBudgetController {
     const now = this.clock.now();
     const today = thaiDate(now);
     const { cycle } = requestedCycle(dateInCycle, now, await loadCycleStartDay(this.prisma));
-    const foodSpending = { category: { key: FOOD_AND_DRINKS_KEY } };
-    const [members, budgets, spent, spentToday, foodEntries] = await Promise.all([
+    const [members, budgets, foodEntries] = await Promise.all([
       this.prisma.member.findMany({ orderBy: { username: 'asc' }, select: { id: true, displayName: true } }),
       this.prisma.budget.findMany({ where: { scope: 'PERSONAL', category: { key: FOOD_AND_DRINKS_KEY } } }),
-      this.prisma.entryShare.groupBy({
-        by: ['memberId'],
-        where: { entry: { ...foodSpending, date: datesWithin(cycle) } },
-        _sum: { amountSatang: true },
-      }),
-      this.prisma.entryShare.groupBy({
-        by: ['memberId'],
-        where: { entry: { ...foodSpending, date: storedDateOf(today) } },
-        _sum: { amountSatang: true },
-      }),
       this.prisma.entry.findMany({
-        where: { ...foodSpending, date: datesWithin(cycle) },
-        select: { mealKind: true, shares: { select: { memberId: true, amountSatang: true } } },
+        where: { category: { key: FOOD_AND_DRINKS_KEY }, date: datesWithin(cycle) },
+        select: { date: true, mealKind: true, shares: { select: { memberId: true, amountSatang: true } } },
       }),
     ]);
-    const sumOf = (rows: typeof spent, memberId: string) =>
-      rows.find((row) => row.memberId === memberId)?._sum.amountSatang ?? 0;
 
     return {
       cycle,
@@ -92,7 +74,7 @@ export class FoodBudgetController {
         member,
         ...budgetStatus(
           budgets.find((budget) => budget.memberId === member.id)?.amountSatang ?? null,
-          { spentSatang: sumOf(spent, member.id), spentTodaySatang: sumOf(spentToday, member.id) },
+          foodSpendingOf(foodEntries, member.id, storedDateOf(today)),
           cycle,
           today,
         ),

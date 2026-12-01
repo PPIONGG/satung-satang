@@ -2,7 +2,7 @@ import Link from 'next/link';
 import { CloseIcon } from '@/components/icons';
 import { ScreenTitle } from '@/components/page-parts';
 
-export function EntryScreen({
+export function ClosableScreen({
   title,
   closeHref,
   children,
