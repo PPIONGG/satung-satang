@@ -15,6 +15,7 @@ import { CLOCK, type Clock } from './clock';
 import { AppConfig } from './config';
 import { PrismaService } from './prisma.service';
 import { YearSummaryController } from './year-summary/year-summary.controller';
+import { SettingsController } from './settings/settings.controller';
 import { StatusController } from './status/status.controller';
 
 @Global()
@@ -39,7 +40,7 @@ export class AppModule {
     return {
       module: AppModule,
       imports: [CoreModule.register(clock)],
-      controllers: [StatusController, AuthController, CategoriesController, EntriesController, MembersController, CycleSummaryController, FoodBudgetController, YearSummaryController],
+      controllers: [StatusController, AuthController, CategoriesController, EntriesController, MembersController, CycleSummaryController, FoodBudgetController, YearSummaryController, SettingsController],
       providers: [
         SessionsService,
         LoginThrottleService,

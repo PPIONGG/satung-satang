@@ -12,6 +12,7 @@ import { PrismaService } from '../prisma.service';
 import { foodBreakdownOf } from './food-breakdown';
 import { fieldsOf } from '../request-body';
 import { datesWithin, requestedCycle } from '../requested-cycle';
+import { loadCycleStartDay } from '../settings/cycle-start-day';
 import { storedDateOf, thaiDate } from '../thai-time';
 
 interface FoodSpending {
@@ -62,7 +63,7 @@ export class FoodBudgetController {
   async status(@Query('cycle') dateInCycle: unknown) {
     const now = this.clock.now();
     const today = thaiDate(now);
-    const { cycle } = requestedCycle(dateInCycle, now);
+    const { cycle } = requestedCycle(dateInCycle, now, await loadCycleStartDay(this.prisma));
     const foodSpending = { category: { key: FOOD_AND_DRINKS_KEY } };
     const [members, budgets, spent, spentToday, foodEntries] = await Promise.all([
       this.prisma.member.findMany({ orderBy: { username: 'asc' }, select: { id: true, displayName: true } }),

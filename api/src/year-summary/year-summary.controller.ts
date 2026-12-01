@@ -1,9 +1,10 @@
 import { Controller, Get, Inject, Query } from '@nestjs/common';
 import { ApiError } from '../api-error';
 import { CLOCK, type Clock } from '../clock';
-import { type Cycle, cycleOf, cyclesNamedInYear, DEFAULT_CYCLE_START_DAY } from '../cycle';
+import { type Cycle, cycleOf, cyclesNamedInYear } from '../cycle';
 import { basisPointsOf } from '../cycle-summary/cycle-totals';
 import { PrismaService } from '../prisma.service';
+import { loadCycleStartDay } from '../settings/cycle-start-day';
 import { storedDateOf, thaiDate } from '../thai-time';
 
 const YEAR = /^\d{4}$/;
@@ -64,7 +65,7 @@ export class YearSummaryController {
 
   @Get()
   async summary(@Query('year') askedYear: unknown) {
-    const cycleStartDay = DEFAULT_CYCLE_START_DAY;
+    const cycleStartDay = await loadCycleStartDay(this.prisma);
     const year =
       askedYear === undefined
         ? Number(cycleOf(thaiDate(this.clock.now()), cycleStartDay).namedAfter.slice(0, 4))

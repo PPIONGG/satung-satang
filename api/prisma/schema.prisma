@@ -8,18 +8,19 @@ datasource db {
 }
 
 model Member {
-  id             String       @id @default(uuid()) @db.Uuid
-  username       String       @unique
-  displayName    String
-  passwordHash   String
-  createdAt      DateTime     @default(now()) @db.Timestamptz(3)
-  sessions       Session[]
-  createdEntries Entry[]      @relation("EntryCreatedBy")
-  updatedEntries Entry[]      @relation("EntryUpdatedBy")
-  shares         EntryShare[]
-  ownedEntries   Entry[]      @relation("EntryOwner")
-  budgets        Budget[]
-  updatedBudgets Budget[]     @relation("BudgetUpdatedBy")
+  id              String              @id @default(uuid()) @db.Uuid
+  username        String              @unique
+  displayName     String
+  passwordHash    String
+  createdAt       DateTime            @default(now()) @db.Timestamptz(3)
+  sessions        Session[]
+  createdEntries  Entry[]             @relation("EntryCreatedBy")
+  updatedEntries  Entry[]             @relation("EntryUpdatedBy")
+  shares          EntryShare[]
+  ownedEntries    Entry[]             @relation("EntryOwner")
+  budgets         Budget[]
+  updatedBudgets  Budget[]            @relation("BudgetUpdatedBy")
+  updatedSettings HouseholdSettings[]
 }
 
 enum CategoryKind {
@@ -115,6 +116,14 @@ model Budget {
   updatedAt             DateTime    @db.Timestamptz(3)
 
   @@unique([categoryId, memberId])
+}
+
+model HouseholdSettings {
+  id            Int      @id @default(1)
+  cycleStartDay Int
+  updatedById   String   @db.Uuid
+  updatedBy     Member   @relation(fields: [updatedById], references: [id], onDelete: Restrict)
+  updatedAt     DateTime @db.Timestamptz(3)
 }
 
 model Session {

@@ -2,6 +2,7 @@ import type { Metadata } from 'next';
 import Link from 'next/link';
 import { ScreenTitle, Section } from '@/components/page-parts';
 import { apiGet, type Member, type SystemStatus } from '@/lib/api';
+import { CycleStartDayForm } from './cycle-start-day-form';
 import { LogoutButton } from './logout-button';
 
 export const metadata: Metadata = { title: 'ตั้งค่า' };
@@ -12,7 +13,11 @@ export default async function SettingsPage({
   searchParams: Promise<{ passwordChanged?: string }>;
 }) {
   const passwordChanged = (await searchParams).passwordChanged === '1';
-  const [me, status] = await Promise.all([apiGet<{ member: Member }>('/auth/me'), apiGet<SystemStatus>('/status')]);
+  const [me, status, settings] = await Promise.all([
+    apiGet<{ member: Member }>('/auth/me'),
+    apiGet<SystemStatus>('/status'),
+    apiGet<{ cycleStartDay: number }>('/settings'),
+  ]);
 
   return (
     <>
@@ -36,6 +41,15 @@ export default async function SettingsPage({
             ›
           </span>
         </Link>
+      </Section>
+      <Section title="รอบบัญชี">
+        {settings.ok ? (
+          <CycleStartDayForm key={settings.data.cycleStartDay} currentDay={settings.data.cycleStartDay} />
+        ) : (
+          <p role="alert" className="text-body text-over">
+            {settings.message}
+          </p>
+        )}
       </Section>
       <Section title="สถานะระบบ">
         {status.ok ? (

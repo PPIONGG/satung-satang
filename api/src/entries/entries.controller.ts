@@ -5,6 +5,7 @@ import type { CurrentMember } from '../members/member';
 import { PrismaService } from '../prisma.service';
 import { fieldsOf } from '../request-body';
 import { datesWithin, requestedCycle } from '../requested-cycle';
+import { loadCycleStartDay } from '../settings/cycle-start-day';
 import { entryViewInclude, toEntryView } from './entry-view';
 import { deleteEntry, editEntry, findEntry, recordEntry } from './entry-store';
 
@@ -17,7 +18,7 @@ export class EntriesController {
 
   @Get()
   async list(@Query('cycle') dateInCycle: unknown) {
-    const { cycle } = requestedCycle(dateInCycle, this.clock.now());
+    const { cycle } = requestedCycle(dateInCycle, this.clock.now(), await loadCycleStartDay(this.prisma));
     const entries = await this.prisma.entry.findMany({
       where: { date: datesWithin(cycle) },
       orderBy: [{ date: 'desc' }, { createdAt: 'desc' }],

@@ -1,4 +1,4 @@
-import { type Cycle, cycleOf, DEFAULT_CYCLE_START_DAY, nextCycle, previousCycle } from './cycle';
+import { type Cycle, cycleOf, nextCycle, previousCycle } from './cycle';
 import { parseCalendarDate, storedDateOf, thaiDate } from './thai-time';
 
 export interface CycleWithNeighbours extends Cycle {
@@ -11,8 +11,7 @@ export interface RequestedCycle {
   previous: Cycle;
 }
 
-export function requestedCycle(rawDateInCycle: unknown, now: Date): RequestedCycle {
-  const cycleStartDay = DEFAULT_CYCLE_START_DAY;
+export function requestedCycle(rawDateInCycle: unknown, now: Date, cycleStartDay: number): RequestedCycle {
   const cycle = cycleOf(rawDateInCycle === undefined ? thaiDate(now) : parseCalendarDate(rawDateInCycle), cycleStartDay);
   const previous = previousCycle(cycle, cycleStartDay);
   return {

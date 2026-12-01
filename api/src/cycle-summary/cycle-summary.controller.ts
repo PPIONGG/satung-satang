@@ -4,6 +4,7 @@ import { daysElapsed } from '../cycle';
 import { divideRoundingHalfAwayFromZero } from '../money';
 import { PrismaService } from '../prisma.service';
 import { requestedCycle } from '../requested-cycle';
+import { loadCycleStartDay } from '../settings/cycle-start-day';
 import { thaiDate } from '../thai-time';
 import {
   basisPointsOf,
@@ -24,7 +25,7 @@ export class CycleSummaryController {
   @Get()
   async summary(@Query('cycle') dateInCycle: unknown) {
     const now = this.clock.now();
-    const { cycle, previous } = requestedCycle(dateInCycle, now);
+    const { cycle, previous } = requestedCycle(dateInCycle, now, await loadCycleStartDay(this.prisma));
     const [totals, previousTotals] = await Promise.all([
       totalsByType(this.prisma, cycle),
       totalsByType(this.prisma, previous),
