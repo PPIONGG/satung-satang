@@ -137,7 +137,20 @@ clock.set(new Date('2027-01-01T16:59:59.000Z'));
 | `SESSION_COOKIE_SECURE` | api | `false` ปิด `Secure` ของ cookie session ใช้เฉพาะเทสต์เบราว์เซอร์บน http ไม่ตั้ง = `Secure` ห้ามตั้งบน VPS (ADR 0008) |
 | `API_URL` | web | ที่อยู่ API ที่ server ของ Next.js เรียก ค่าตั้งต้น `http://localhost:4000` |
 | `TEST_DATABASE_URL` | เทสต์ | ฐานข้อมูลของเทสต์ ค่าตั้งต้นคือ `satung_test` บน `localhost:5434` |
+| `E2E_API_PORT`, `E2E_WEB_PORT` | เทสต์เบราว์เซอร์ | port ที่เทสต์เบราว์เซอร์เปิด API และหน้าเว็บ ค่าตั้งต้น 4300 และ 3300 |
 | `POSTGRES_USER`, `POSTGRES_PASSWORD` | docker compose | บัญชี PostgreSQL ใน Docker ค่าตั้งต้นเป็นค่าสำหรับพัฒนา |
+
+### ทำงานหลาย worktree พร้อมกัน
+
+เทสต์ล้างฐานข้อมูลของตัวเองก่อนทุกเทสต์ และเปิด port ตายตัว ถ้าสอง worktree รันเทสต์พร้อมกันด้วยค่าตั้งต้นจะชนกันจนล้มมั่ว ให้ worktree ที่สองตั้งค่าของตัวเองก่อนรันเทสต์ ฐานข้อมูลที่ยังไม่มีจะถูกสร้างให้เอง
+
+```sh
+export TEST_DATABASE_URL=postgresql://satung:satung-dev@localhost:5434/satung_test_b
+export E2E_DATABASE_URL=postgresql://satung:satung-dev@localhost:5434/satung_b_e2e
+export E2E_API_PORT=4400 E2E_WEB_PORT=3400
+```
+
+dev server สำหรับเปิดดู (`preview-api` 4100 และ `preview-web` 3100 ใน `.claude/launch.json`) ก็ใช้ port ตายตัว worktree ที่สองต้องเปิดด้วย port อื่น
 
 ## CI
 

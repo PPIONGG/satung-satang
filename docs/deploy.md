@@ -52,20 +52,52 @@ docker compose -f docker-compose.prod.yml exec api node dist/cli/create-member.j
 
 ## Deploy เวอร์ชันใหม่
 
+รันจากเครื่องนักพัฒนาที่ root ของ repo โดยอยู่บน `main` ที่ push แล้ว:
+
 ```sh
-cd /srv/satung-satang
-git pull
-docker compose -f docker-compose.prod.yml up -d --build
+pnpm deploy:vps --check
+pnpm deploy:vps
 ```
+
+`scripts/deploy.mjs` ทำตามลำดับนี้ และหยุดทันทีเมื่อขั้นไหนไม่ผ่าน:
+
+1. ไม่ยอม deploy ถ้า `HEAD` ไม่ตรงกับ `origin/main` หรือ CI ของ commit นั้นยังไม่เขียว `--check` หยุดหลังขั้นนี้
+2. สั่งสำรองฐานข้อมูลบน VPS
+3. `git pull --ff-only` บน VPS แล้วตรวจว่าได้ commit เดียวกัน
+4. `docker compose -f docker-compose.prod.yml up -d --build`
+5. ตรวจว่า `/login` ตอบ 200 และ `/api/status` ที่ไม่มี session ตอบ 401 แล้วพิมพ์สถานะ container กับ log ของ API
 
 API ใช้ migration ล่าสุดกับฐานข้อมูลเองตอนเริ่ม ข้อมูลอยู่ใน volume `satung-satang_db-data` จึงไม่หายเมื่อ deploy ซ้ำหรือเริ่ม container ใหม่ ห้ามใช้ `docker compose down -v` เพราะจะลบ volume นี้
 
-ตรวจหลัง deploy:
+ถ้าเปลี่ยนไอคอนแอป สมาชิกต้องลบแอปออกจากหน้าจอโฮมแล้วเพิ่มใหม่จาก Safari ไอคอนบนมือถือจึงจะเปลี่ยน
+
+## ดูและเพิ่มข้อมูลบนเว็บจริง
+
+ใช้สองคำสั่งนี้แทนการเขียนสคริปต์ชั่วคราวหรือยิง SQL ตรง ทั้งสองต่อ VPS ผ่าน `ssh satung-vps`
+
+**ดูข้อมูล:** ส่ง SQL ทาง stdin ฐานข้อมูลเปิดแบบอ่านอย่างเดียว คำสั่งที่เขียนข้อมูลจะถูกปฏิเสธ
 
 ```sh
-docker compose -f docker-compose.prod.yml ps
-docker compose -f docker-compose.prod.yml logs --tail 50 api
+echo 'select type, count(*) from "Entry" group by type;' | pnpm prod:sql
 ```
+
+**เพิ่มรายการ:** เขียนไฟล์ JSON แล้วสั่งตรวจก่อน ถ้าตรวจผ่านจึงสั่ง `--apply` ซึ่งสำรองฐานข้อมูลก่อนบันทึก ทุกแถวผ่านกติกาเดียวกับ API (`api/src/entries/record-entries-from-file.ts`) ถ้าแถวไหนผิด จะไม่บันทึกสักแถว และบอกเลขแถวกับเหตุผล
+
+```sh
+pnpm prod:entries entries.json
+pnpm prod:entries entries.json --apply
+```
+
+```json
+{ "entries": [
+  { "by": "<username>", "date": "2026-11-27", "title": "หมูกระทะ", "category": "อาหารและเครื่องดื่ม", "mealKind": "MAIN_MEAL", "amount": "856", "split": "HALF" },
+  { "by": "<username>", "date": "2026-11-28", "title": "ขนม", "category": "อาหารและเครื่องดื่ม", "mealKind": "SNACK_AND_DRINK", "amount": "77", "split": { "<username>": "27", "<username อีกคน>": "50" } },
+  { "by": "<username>", "date": "2026-11-27", "type": "INCOME", "title": "เงินเดือน", "category": "เงินเดือน", "amount": "27929" },
+  { "by": "<username>", "date": "2026-11-30", "type": "LOAN_OUT", "title": "ให้ยืม", "amount": "1000" }
+] }
+```
+
+`by` คือชื่อผู้ใช้ของสมาชิกที่เป็นคนบันทึกและเป็นเจ้าของรายรับ ให้ยืม และรับคืน ไม่ใส่ `split` = เป็นของ `by` คนเดียว · `category` ใช้ชื่อหมวดในแอป · ไฟล์ข้อมูลจริงห้ามเข้า git
 
 ## เพิ่มโปรเจกต์อื่นบน VPS เดียวกัน
 

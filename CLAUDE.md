@@ -17,3 +17,7 @@ Single-context: one `GLOSSARY.md` and `docs/adr/` at the repo root. See `docs/ag
 ## Database
 
 Create every migration with `pnpm --filter api db:new-migration <name>`. It runs against a scratch database and drops it, so `satung` and `satung_test` stay untouched. See "สร้าง migration" in `README.md`.
+
+## Production
+
+Deploy with `pnpm deploy:vps`. To read or add data on the live site, use `pnpm prod:sql` and `pnpm prod:entries`. See `docs/deploy.md`.

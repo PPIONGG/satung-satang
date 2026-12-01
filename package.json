@@ -8,6 +8,9 @@
     "typecheck": "pnpm -r typecheck",
     "lint": "pnpm -r lint && node scripts/check-pinned-versions.mjs && node scripts/check-no-comments.mjs",
     "test": "pnpm --filter api test && pnpm --filter web test",
-    "test:e2e": "pnpm --filter e2e test"
+    "test:e2e": "pnpm --filter e2e test",
+    "deploy:vps": "node scripts/deploy.mjs",
+    "prod:sql": "node scripts/prod-sql.mjs",
+    "prod:entries": "node scripts/prod-record-entries.mjs"
   }
 }
