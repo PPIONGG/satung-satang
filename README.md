@@ -64,6 +64,18 @@ pnpm --filter web dev    # http://localhost:3000 (อีกหน้าต่า
 
 ถ้า `docker compose up` ยังรันอยู่ ให้หยุด service `api` และ `web` ก่อน เพราะใช้ port เดียวกัน
 
+### สร้าง migration
+
+แก้ `api/prisma/schema.prisma` แล้วสร้าง migration ด้วยคำสั่งนี้:
+
+```sh
+pnpm db:up
+pnpm --filter api db:new-migration add_something   # ชื่อแบบ snake_case
+pnpm --filter api db:generate
+```
+
+คำสั่งสร้างฐานข้อมูลชั่วคราวจาก `DATABASE_URL` ใน `api/.env` ใช้ migration เดิมทั้งหมดกับฐานนั้น เขียน migration ใหม่ลง `api/prisma/migrations/` แล้วลบฐานชั่วคราวทิ้ง ฐานข้อมูล `satung` และ `satung_test` จึงไม่ถูกแตะ ถ้า schema ไม่ได้เปลี่ยน จะได้ migration ว่างไว้เขียน SQL เอง
+
 ## รันเทสต์
 
 เทสต์ของ API ยิงคำขอ HTTP เข้า API ตัวจริงที่ต่อกับ PostgreSQL จริงในฐานข้อมูล `satung_test` ต้องเปิดฐานข้อมูลก่อน:

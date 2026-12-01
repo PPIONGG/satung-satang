@@ -11,6 +11,7 @@
     "test:watch": "vitest",
     "db:generate": "prisma generate",
     "db:migrate": "prisma migrate deploy",
+    "db:new-migration": "node --env-file-if-exists=.env scripts/new-migration.mjs",
     "member:create": "tsc -p tsconfig.build.json && node dist/cli/create-member.js",
     "categories:seed": "tsc -p tsconfig.build.json && node dist/cli/seed-categories.js",
     "postinstall": "prisma generate"
