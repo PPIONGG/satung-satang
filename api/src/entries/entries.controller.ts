@@ -20,7 +20,7 @@ export class EntriesController {
 
   @Get()
   async list(@Query('cycle') dateInCycle: unknown) {
-    const cycle = requestedCycle(dateInCycle, this.clock.now());
+    const { cycle } = requestedCycle(dateInCycle, this.clock.now());
     const entries = await this.prisma.entry.findMany({
       where: { date: datesWithin(cycle) },
       orderBy: [{ date: 'desc' }, { createdAt: 'desc' }],

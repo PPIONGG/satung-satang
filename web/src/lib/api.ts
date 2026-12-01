@@ -77,6 +77,16 @@ export interface CycleSummary {
   entryCount: number;
   loanOutSatang: number;
   loanRepaymentSatang: number;
+  comparedWithPrevious: { income: ChangeSincePrevious; expense: ChangeSincePrevious } | null;
+  expenseByMember: { member: HouseholdMember; expenseSatang: number; partOfExpensesBasisPoints: number | null }[];
+  expenseByCategory: { category: Category; expenseSatang: number; partOfExpensesBasisPoints: number | null }[];
+  largestExpenses: { id: string; title: string; date: CalendarDate; totalSatang: number; category: Category | null }[];
+}
+
+export interface ChangeSincePrevious {
+  previousSatang: number;
+  changeSatang: number;
+  changeBasisPoints: number | null;
 }
 
 export interface SystemStatus {

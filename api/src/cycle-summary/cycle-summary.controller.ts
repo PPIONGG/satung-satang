@@ -1,13 +1,18 @@
 import { Controller, Get, Inject, Query } from '@nestjs/common';
-import type { EntryType } from '@prisma/client';
 import { CLOCK, type Clock } from '../clock';
 import { daysElapsed } from '../cycle';
 import { divideRoundingHalfAwayFromZero } from '../money';
 import { PrismaService } from '../prisma.service';
-import { datesWithin, requestedCycle } from '../requested-cycle';
+import { requestedCycle } from '../requested-cycle';
 import { thaiDate } from '../thai-time';
-
-const BASIS_POINTS_OF_WHOLE = 10_000;
+import {
+  basisPointsOf,
+  comparedWithPrevious,
+  expenseByCategory,
+  expenseByMember,
+  largestExpenses,
+  totalsByType,
+} from './cycle-totals';
 
 @Controller('cycle-summary')
 export class CycleSummaryController {
@@ -19,31 +24,37 @@ export class CycleSummaryController {
   @Get()
   async summary(@Query('cycle') dateInCycle: unknown) {
     const now = this.clock.now();
-    const cycle = requestedCycle(dateInCycle, now);
-    const totals = await this.prisma.entry.groupBy({
-      by: ['type'],
-      where: { date: datesWithin(cycle) },
-      _sum: { totalSatang: true },
-      _count: true,
-    });
-    const totalOf = (type: EntryType) => totals.find((total) => total.type === type)?._sum.totalSatang ?? 0;
+    const { cycle, previous } = requestedCycle(dateInCycle, now);
+    const [totals, previousTotals] = await Promise.all([
+      totalsByType(this.prisma, cycle),
+      totalsByType(this.prisma, previous),
+    ]);
 
-    const incomeSatang = totalOf('INCOME');
-    const expenseSatang = totalOf('EXPENSE');
+    const incomeSatang = totals.totalOf('INCOME');
+    const expenseSatang = totals.totalOf('EXPENSE');
     const balanceSatang = incomeSatang - expenseSatang;
     const daysCounted = daysElapsed(cycle, thaiDate(now));
+    const [byMember, byCategory, largest] = await Promise.all([
+      expenseByMember(this.prisma, cycle, expenseSatang),
+      expenseByCategory(this.prisma, cycle, expenseSatang),
+      largestExpenses(this.prisma, cycle),
+    ]);
     return {
       cycle,
       incomeSatang,
       expenseSatang,
       balanceSatang,
-      savingsRateBasisPoints:
-        incomeSatang === 0 ? null : divideRoundingHalfAwayFromZero(balanceSatang * BASIS_POINTS_OF_WHOLE, incomeSatang),
+      savingsRateBasisPoints: basisPointsOf(balanceSatang, incomeSatang),
       daysCounted,
-      averageDailyExpenseSatang: daysCounted === 0 ? null : divideRoundingHalfAwayFromZero(expenseSatang, daysCounted),
-      entryCount: totals.reduce((count, total) => count + total._count, 0),
-      loanOutSatang: totalOf('LOAN_OUT'),
-      loanRepaymentSatang: totalOf('LOAN_REPAYMENT'),
+      averageDailyExpenseSatang:
+        daysCounted === 0 ? null : divideRoundingHalfAwayFromZero(expenseSatang, daysCounted),
+      entryCount: totals.entryCount,
+      loanOutSatang: totals.totalOf('LOAN_OUT'),
+      loanRepaymentSatang: totals.totalOf('LOAN_REPAYMENT'),
+      comparedWithPrevious: comparedWithPrevious(totals, previousTotals),
+      expenseByMember: byMember,
+      expenseByCategory: byCategory,
+      largestExpenses: largest,
     };
   }
 }

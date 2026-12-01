@@ -6,13 +6,18 @@ export interface CycleWithNeighbours extends Cycle {
   nextStart: string;
 }
 
-export function requestedCycle(rawDateInCycle: unknown, now: Date): CycleWithNeighbours {
+export interface RequestedCycle {
+  cycle: CycleWithNeighbours;
+  previous: Cycle;
+}
+
+export function requestedCycle(rawDateInCycle: unknown, now: Date): RequestedCycle {
   const cycleStartDay = DEFAULT_CYCLE_START_DAY;
   const cycle = cycleOf(rawDateInCycle === undefined ? thaiDate(now) : parseCalendarDate(rawDateInCycle), cycleStartDay);
+  const previous = previousCycle(cycle, cycleStartDay);
   return {
-    ...cycle,
-    previousStart: previousCycle(cycle, cycleStartDay).start,
-    nextStart: nextCycle(cycle, cycleStartDay).start,
+    cycle: { ...cycle, previousStart: previous.start, nextStart: nextCycle(cycle, cycleStartDay).start },
+    previous,
   };
 }
 
