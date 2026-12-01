@@ -1,7 +1,9 @@
-import { appIconResponse, installIconSizes } from '@/lib/app-icon';
+import { appIconResponse, faviconSize, installIconSizes } from '@/lib/app-icon';
+
+const iconSizes = [faviconSize, ...installIconSizes];
 
 export function generateImageMetadata() {
-  return installIconSizes.map((size) => ({
+  return iconSizes.map((size) => ({
     id: String(size),
     size: { width: size, height: size },
     contentType: 'image/png',

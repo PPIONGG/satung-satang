@@ -10,3 +10,15 @@ export const brandColours = {
   primary: '#FF8360',
   dayBar: '#C4B3AA',
 } as const;
+
+export const pigColours = {
+  skin: '#F7A8BC',
+  shade: '#EA8FA9',
+  earInner: '#E7809D',
+  snout: '#F28CA6',
+  nostril: '#9C4A63',
+  outline: '#4A2C36',
+  sticker: '#FFF9F2',
+  eye: '#3B2A33',
+  cheek: '#FF7F9E',
+} as const;
