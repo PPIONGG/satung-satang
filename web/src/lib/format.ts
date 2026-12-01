@@ -53,8 +53,18 @@ export function formatThaiYear(year: number): string {
   return thaiYear.format(new Date(Date.UTC(year, 0, 1))).replace(/[^0-9]/g, '');
 }
 
+function firstDayOfCycleMonth(namedAfter: string): Date {
+  return midnightUtc(namedAfter + '-01');
+}
+
 export function formatCycleName(namedAfter: string): string {
-  return 'รอบเดือน' + thaiMonthAndYear.format(midnightUtc(namedAfter + '-01'));
+  return 'รอบเดือน' + thaiMonthAndYear.format(firstDayOfCycleMonth(namedAfter));
+}
+
+const thaiShortMonthAndYear = new Intl.DateTimeFormat('th-TH', { month: 'short', year: '2-digit', timeZone: 'UTC' });
+
+export function formatShortCycleName(namedAfter: string): string {
+  return thaiShortMonthAndYear.format(firstDayOfCycleMonth(namedAfter));
 }
 
 export function formatDateRange(start: CalendarDate, end: CalendarDate): string {

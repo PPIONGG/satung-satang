@@ -1,9 +1,17 @@
 import type { Metadata } from 'next';
 import Link from 'next/link';
 import { cyclePath } from '@/components/cycle-switcher';
-import { outlinedLinkClass, ScreenTitle } from '@/components/page-parts';
+import { outlinedLinkClass, ScreenTitle, Section } from '@/components/page-parts';
 import { apiGet, type YearSummary, type YearTotals } from '@/lib/api';
-import { formatBaht, formatCycleName, formatDateRange, formatPercent, formatSignedBaht, formatThaiYear } from '@/lib/format';
+import {
+  formatBaht,
+  formatCycleName,
+  formatDateRange,
+  formatPercent,
+  formatShortCycleName,
+  formatSignedBaht,
+  formatThaiYear,
+} from '@/lib/format';
 
 export const metadata: Metadata = { title: 'สรุปทั้งปี' };
 
@@ -32,6 +40,8 @@ export default async function YearPage({ searchParams }: { searchParams: Promise
   );
 }
 
+type YearCycle = YearSummary['cycles'][number];
+
 function Year({ summary }: { summary: YearSummary }) {
   return (
     <>
@@ -47,58 +57,30 @@ function Year({ summary }: { summary: YearSummary }) {
 
       <section aria-label="ยอดรวมทั้งปี" className="flex flex-col gap-3 bg-paper px-4 py-4">
         <h2 className="text-section-title">ยอดรวมทั้งปี</h2>
-        <Totals totals={summary.total} />
+        <YearFigures totals={summary.total} />
       </section>
 
-      <ol aria-label="รอบบัญชีของปี" className="flex flex-col gap-section">
-        {summary.cycles.map((row) => (
-          <li key={row.cycle.namedAfter} className="flex flex-col gap-3">
-            <Link
-              href={cyclePath('/', row.cycle.start)}
-              className="flex flex-col border-t-3 border-ink pt-2 outline-none focus-visible:outline-2 focus-visible:outline-ink"
-            >
-              <span className="text-section-title">{formatCycleName(row.cycle.namedAfter)}</span>
-              <span className="text-caption text-ink-2">{formatDateRange(row.cycle.start, row.cycle.end)}</span>
-            </Link>
-            <Totals totals={row} />
-          </li>
-        ))}
-      </ol>
+      <Section title="รายรอบบัญชี">
+        <CycleTable summary={summary} />
+      </Section>
     </>
   );
 }
 
-function Totals({ totals }: { totals: YearTotals }) {
+function YearFigures({ totals }: { totals: YearTotals }) {
   const overspent = totals.balanceSatang < 0;
 
   return (
-    <>
-      <dl className="grid grid-cols-2 gap-x-4 gap-y-2">
-        <Figure label="รายรับ" value={formatBaht(totals.incomeSatang)} />
-        <Figure label="รายจ่าย" value={formatBaht(totals.expenseSatang)} />
-        <Figure label="คงเหลือ" value={formatSignedBaht(totals.balanceSatang)} over={overspent} />
-        <Figure
-          label="อัตราการออม"
-          value={totals.savingsRateBasisPoints === null ? 'ไม่มีข้อมูล' : formatPercent(totals.savingsRateBasisPoints)}
-          over={overspent}
-        />
-      </dl>
-      {totals.expenseByCategory.length > 0 && (
-        <details>
-          <summary className="flex min-h-11 cursor-pointer items-center text-label outline-none focus-visible:outline-2 focus-visible:outline-ink">
-            รายจ่ายตามหมวด
-          </summary>
-          <dl className="flex flex-col">
-            {totals.expenseByCategory.map((line) => (
-              <div key={line.category.id} className="flex items-baseline justify-between gap-3 border-b border-line py-2">
-                <dt className="min-w-0 text-body wrap-break-word">{line.category.name}</dt>
-                <dd className="shrink-0 text-figure-sm tabular-nums">{formatBaht(line.expenseSatang)}</dd>
-              </div>
-            ))}
-          </dl>
-        </details>
-      )}
-    </>
+    <dl className="grid grid-cols-2 gap-x-4 gap-y-2">
+      <Figure label="รายรับ" value={formatBaht(totals.incomeSatang)} />
+      <Figure label="รายจ่าย" value={formatBaht(totals.expenseSatang)} />
+      <Figure label="คงเหลือ" value={formatSignedBaht(totals.balanceSatang)} over={overspent} />
+      <Figure
+        label="อัตราการออม"
+        value={totals.savingsRateBasisPoints === null ? 'ไม่มีข้อมูล' : formatPercent(totals.savingsRateBasisPoints)}
+        over={overspent}
+      />
+    </dl>
   );
 }
 
@@ -109,4 +91,137 @@ function Figure({ label, value, over }: { label: string; value: string; over?: b
       <dd className={`text-figure-sm tabular-nums wrap-anywhere ${over ? 'text-over' : ''}`}>{value}</dd>
     </div>
   );
+}
+
+const stickyColumnClass = 'sticky left-0 z-10 bg-background';
+const rowHeaderClass = `${stickyColumnClass} py-2 pr-3 text-left text-body font-normal`;
+const amountCellClass = 'px-3 py-2 text-right text-body tabular-nums whitespace-nowrap';
+const yearCellClass = `${amountCellClass} border-l border-line font-semibold`;
+
+function CycleTable({ summary }: { summary: YearSummary }) {
+  const columns: { key: string; totals: YearTotals; isYear: boolean }[] = [
+    ...summary.cycles.map((row) => ({ key: row.cycle.namedAfter, totals: row, isYear: false })),
+    { key: 'year', totals: summary.total, isYear: true },
+  ];
+  const cellClass = (isYear: boolean) => (isYear ? yearCellClass : amountCellClass);
+  const overClass = (totals: YearTotals) => (totals.balanceSatang < 0 ? 'text-over' : '');
+  const figureRows: { label: string; cell: (totals: YearTotals) => React.ReactNode }[] = [
+    { label: 'รายรับ', cell: (totals) => formatBaht(totals.incomeSatang) },
+    { label: 'รายจ่าย', cell: (totals) => formatBaht(totals.expenseSatang) },
+    {
+      label: 'คงเหลือ',
+      cell: (totals) => (
+        <span className={overClass(totals)}>{formatSignedBaht(totals.balanceSatang)}</span>
+      ),
+    },
+    {
+      label: 'อัตราการออม',
+      cell: (totals) =>
+        totals.savingsRateBasisPoints === null ? (
+          <NoFigure spoken="ไม่มีข้อมูล" />
+        ) : (
+          <span className={overClass(totals)}>{formatPercent(totals.savingsRateBasisPoints)}</span>
+        ),
+    },
+  ];
+
+  return (
+    <div
+      role="region"
+      aria-label="ตารางรายรอบบัญชี เลื่อนแนวนอนได้"
+      tabIndex={0}
+      className="overflow-x-auto outline-none focus-visible:outline-2 focus-visible:outline-ink"
+    >
+      <table className="border-collapse">
+        <caption className="sr-only">ยอดของแต่ละรอบบัญชีในปี {formatThaiYear(summary.year)} และรายจ่ายตามหมวด</caption>
+        <thead>
+          <tr className="border-b border-ink">
+            <th scope="col" className={stickyColumnClass}>
+              <span className="sr-only">รายการ</span>
+            </th>
+            {summary.cycles.map((row) => (
+              <CycleHeader key={row.cycle.namedAfter} yearCycle={row} />
+            ))}
+            <th scope="col" className={`${yearCellClass} text-label`}>
+              ทั้งปี
+            </th>
+          </tr>
+        </thead>
+        <tbody>
+          {figureRows.map((figure) => (
+            <tr key={figure.label} className="border-b border-line">
+              <th scope="row" className={`${rowHeaderClass} whitespace-nowrap`}>
+                {figure.label}
+              </th>
+              {columns.map((column) => (
+                <td key={column.key} className={cellClass(column.isYear)}>
+                  {figure.cell(column.totals)}
+                </td>
+              ))}
+            </tr>
+          ))}
+        </tbody>
+        {summary.total.expenseByCategory.length > 0 && (
+          <tbody>
+            <tr>
+              <th
+                scope="rowgroup"
+                colSpan={columns.length + 1}
+                className="pt-5 pb-1 text-left text-label font-normal text-ink-2"
+              >
+                <span className="sticky left-0">รายจ่ายตามหมวด</span>
+              </th>
+            </tr>
+            {summary.total.expenseByCategory.map(({ category }) => (
+              <tr key={category.id} className="border-b border-line">
+                <th scope="row" className={`${rowHeaderClass} min-w-28 max-w-36 wrap-break-word`}>
+                  {category.name}
+                </th>
+                {columns.map((column) => {
+                  const expenseSatang = expenseOf(column.totals, category.id);
+                  return (
+                    <td key={column.key} className={cellClass(column.isYear)}>
+                      {expenseSatang === 0 ? <NoFigure spoken="ไม่มี" /> : formatBaht(expenseSatang)}
+                    </td>
+                  );
+                })}
+              </tr>
+            ))}
+          </tbody>
+        )}
+      </table>
+    </div>
+  );
+}
+
+function CycleHeader({ yearCycle: { cycle } }: { yearCycle: YearCycle }) {
+  return (
+    <th scope="col" className="p-0 text-right">
+      <Link
+        href={cyclePath('/', cycle.start)}
+        className="flex min-h-11 items-center justify-end px-3 text-label whitespace-nowrap underline-offset-4 outline-none hover:underline focus-visible:outline-2 focus-visible:outline-ink"
+      >
+        {formatShortCycleName(cycle.namedAfter)}
+        <span className="sr-only">
+          {' '}
+          {formatCycleName(cycle.namedAfter)} {formatDateRange(cycle.start, cycle.end)}
+        </span>
+      </Link>
+    </th>
+  );
+}
+
+function NoFigure({ spoken }: { spoken: string }) {
+  return (
+    <>
+      <span aria-hidden="true" className="text-ink-2">
+        –
+      </span>
+      <span className="sr-only">{spoken}</span>
+    </>
+  );
+}
+
+function expenseOf(totals: YearTotals, categoryId: string): number {
+  return totals.expenseByCategory.find((line) => line.category.id === categoryId)?.expenseSatang ?? 0;
 }
