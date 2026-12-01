@@ -89,6 +89,23 @@ export interface ChangeSincePrevious {
   changeBasisPoints: number | null;
 }
 
+export interface MemberFoodBudget {
+  member: HouseholdMember;
+  budgetSatang: number | null;
+  spentSatang: number;
+  remainingSatang: number | null;
+  overBudget: boolean;
+  dailyAllowanceSatang: number | null;
+  spentTodaySatang: number | null;
+  todayAgainstDailyAllowanceSatang: number | null;
+  remainingDailyAllowanceSatang: number | null;
+}
+
+export interface FoodBudget {
+  cycle: Cycle;
+  members: MemberFoodBudget[];
+}
+
 export interface SystemStatus {
   database: { status: 'ok'; version: string };
   now: string;

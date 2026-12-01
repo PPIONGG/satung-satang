@@ -1,0 +1,377 @@
+import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
+import { FOOD_AND_DRINKS_KEY } from '../src/categories/default-categories';
+import { seedDefaultCategories } from '../src/categories/seed-default-categories';
+import { householdOfTwo, MEMBER, PARTNER } from './fixtures';
+import { client, resetDatabase, startTestApp, TestClock, type TestApp } from './harness';
+
+const SECOND_OF_DECEMBER_IN_BANGKOK = new Date('2026-12-02T05:00:00.000Z');
+const UNKNOWN_ID = '00000000-0000-4000-8000-000000000000';
+
+const clock = new TestClock(SECOND_OF_DECEMBER_IN_BANGKOK);
+let t: TestApp;
+
+beforeAll(async () => {
+  t = await startTestApp({ clock });
+});
+afterAll(() => t.close());
+beforeEach(async () => {
+  await resetDatabase(t.db);
+  clock.set(SECOND_OF_DECEMBER_IN_BANGKOK);
+});
+
+interface BudgetRow {
+  member: { id: string; displayName: string };
+  budgetSatang: number | null;
+  spentSatang: number;
+  remainingSatang: number | null;
+  overBudget: boolean;
+  dailyAllowanceSatang: number | null;
+  spentTodaySatang: number | null;
+  todayAgainstDailyAllowanceSatang: number | null;
+  remainingDailyAllowanceSatang: number | null;
+}
+
+async function household() {
+  const { api, me, partner } = await householdOfTwo(t);
+  await seedDefaultCategories(t.db);
+  const food = await t.db.category.findUniqueOrThrow({ where: { key: FOOD_AND_DRINKS_KEY } });
+  const travel = await t.db.category.create({ data: { kind: 'EXPENSE', name: 'เดินทาง', sortOrder: 5 } });
+  const partnerApi = client(t.baseUrl);
+  await partnerApi.post('/auth/login', { username: PARTNER.username, password: PARTNER.password });
+  const record = async (fields: Record<string, unknown>) => {
+    const reply = await api.post('/entries', { title: 'รายการทดสอบ', ...fields });
+    expect(reply.status).toBe(201);
+  };
+  const meal = (amount: string, fields: Record<string, unknown> = {}) =>
+    record({ amount, categoryId: food.id, mealKind: 'MAIN_MEAL', ...fields });
+  const setBudget = (memberId: string, amount: unknown, as = api) => as.put(`/food-budget/${memberId}`, { amount });
+  const budgets = async (query = '') => {
+    const reply = await api.get(`/food-budget${query}`);
+    expect(reply.status).toBe(200);
+    const rows = reply.body.members as BudgetRow[];
+    return { body: reply.body, mine: rows.find((row) => row.member.id === me.id)!, theirs: rows.find((row) => row.member.id === partner.id)! };
+  };
+  return { api, partnerApi, me, partner, travel, record, meal, setBudget, budgets };
+}
+
+describe('ตั้งงบค่ากินรายคน', () => {
+  it('answers every member with no budget before one is set', async () => {
+    const { me, partner, budgets } = await household();
+
+    const { body } = await budgets();
+
+    expect(body.cycle).toMatchObject({ start: '2026-11-27', end: '2026-12-24', days: 28 });
+    expect(body.members).toEqual([
+      {
+        member: { id: me.id, displayName: MEMBER.displayName },
+        budgetSatang: null,
+        spentSatang: 0,
+        remainingSatang: null,
+        overBudget: false,
+        dailyAllowanceSatang: null,
+        spentTodaySatang: 0,
+        todayAgainstDailyAllowanceSatang: null,
+        remainingDailyAllowanceSatang: null,
+      },
+      {
+        member: { id: partner.id, displayName: PARTNER.displayName },
+        budgetSatang: null,
+        spentSatang: 0,
+        remainingSatang: null,
+        overBudget: false,
+        dailyAllowanceSatang: null,
+        spentTodaySatang: 0,
+        todayAgainstDailyAllowanceSatang: null,
+        remainingDailyAllowanceSatang: null,
+      },
+    ]);
+  });
+
+  it('sets the budget of one member and leaves the other without one', async () => {
+    const { me, setBudget, budgets } = await household();
+
+    const reply = await setBudget(me.id, '5600');
+
+    expect(reply.status).toBe(200);
+    const { mine, theirs } = await budgets();
+    expect(mine.budgetSatang).toBe(560000);
+    expect(theirs.budgetSatang).toBeNull();
+  });
+
+  it('changes a budget that was set, and lets the other member set it', async () => {
+    const { partnerApi, me, setBudget, budgets } = await household();
+    await setBudget(me.id, '5600');
+
+    const reply = await setBudget(me.id, '4200.50', partnerApi);
+
+    expect(reply.status).toBe(200);
+    expect((await budgets()).mine.budgetSatang).toBe(420050);
+  });
+
+  it.each([
+    ['0', 'AMOUNT_NOT_POSITIVE'],
+    ['-100', 'AMOUNT_NOT_POSITIVE'],
+    ['abc', 'INVALID_AMOUNT'],
+    [5600, 'INVALID_AMOUNT'],
+    ['', 'AMOUNT_REQUIRED'],
+    [undefined, 'AMOUNT_REQUIRED'],
+    ['10000000', 'AMOUNT_TOO_LARGE'],
+  ])('refuses %j as a budget and keeps the budget that was set', async (amount, code) => {
+    const { me, setBudget, budgets } = await household();
+    await setBudget(me.id, '5600');
+
+    const reply = await setBudget(me.id, amount);
+
+    expect(reply.status).toBe(400);
+    expect(reply.body.code).toBe(code);
+    expect((await budgets()).mine.budgetSatang).toBe(560000);
+  });
+
+  it.each([UNKNOWN_ID, 'not-a-uuid'])('answers that member %j was not found', async (memberId) => {
+    const { setBudget } = await household();
+
+    const reply = await setBudget(memberId, '5600');
+
+    expect(reply.status).toBe(404);
+    expect(reply.body).toEqual({ code: 'MEMBER_NOT_FOUND', message: 'ไม่พบสมาชิกคนนี้' });
+  });
+
+  it('is closed to visitors without a session', async () => {
+    const { me, budgets } = await household();
+    const visitor = client(t.baseUrl);
+
+    const read = await visitor.get('/food-budget');
+    const write = await visitor.put(`/food-budget/${me.id}`, { amount: '1' });
+
+    expect([read.status, write.status]).toEqual([401, 401]);
+    expect((await budgets()).mine.budgetSatang).toBeNull();
+  });
+});
+
+describe('ค่ากินที่ใช้ไปและงบที่เหลือ', () => {
+  it('counts what each member spent on food from their own shares in the cycle', async () => {
+    const { me, partner, travel, record, meal, setBudget, budgets } = await household();
+    await setBudget(me.id, '5600');
+    await meal('300', { splitMethod: 'HALF', date: '2026-11-28' });
+    await meal('450', { date: '2026-11-30' });
+    await meal('80', { soloMemberId: partner.id, date: '2026-11-27' });
+    await meal('999', { date: '2026-11-26' });
+    await record({ amount: '700', categoryId: travel.id });
+    await record({ type: 'LOAN_OUT', amount: '2000' });
+    await record({ type: 'LOAN_REPAYMENT', amount: '300' });
+
+    const { mine, theirs } = await budgets();
+
+    expect(mine).toMatchObject({ budgetSatang: 560000, spentSatang: 60000, remainingSatang: 500000, overBudget: false });
+    expect(theirs).toMatchObject({ budgetSatang: null, spentSatang: 23000, remainingSatang: null, overBudget: false });
+  });
+
+  it('says so when a member has spent more than the budget of the cycle', async () => {
+    const { me, meal, setBudget, budgets } = await household();
+    await setBudget(me.id, '500');
+    await meal('500.01', { date: '2026-11-30' });
+
+    expect((await budgets()).mine).toMatchObject({ spentSatang: 50001, remainingSatang: -1, overBudget: true });
+  });
+
+  it('is not over budget when the budget is spent exactly', async () => {
+    const { me, meal, setBudget, budgets } = await household();
+    await setBudget(me.id, '500');
+    await meal('500', { date: '2026-11-30' });
+
+    expect((await budgets()).mine).toMatchObject({ remainingSatang: 0, overBudget: false });
+  });
+});
+
+describe('งบต่อวันและค่ากินของวันนี้', () => {
+  it('divides the budget by the days of the cycle', async () => {
+    const { me, partner, setBudget, budgets } = await household();
+    await setBudget(me.id, '5600');
+    await setBudget(partner.id, '1000');
+
+    const { mine, theirs } = await budgets();
+
+    expect(mine.dailyAllowanceSatang).toBe(20000);
+    expect(theirs.dailyAllowanceSatang).toBe(3571);
+  });
+
+  it('says how far under the daily allowance today is', async () => {
+    const { me, meal, setBudget, budgets } = await household();
+    await setBudget(me.id, '5600');
+    await meal('120');
+    await meal('100', { splitMethod: 'HALF' });
+    await meal('900', { date: '2026-12-01' });
+
+    expect((await budgets()).mine).toMatchObject({ spentTodaySatang: 17000, todayAgainstDailyAllowanceSatang: 3000 });
+  });
+
+  it('says how far over the daily allowance today is', async () => {
+    const { me, meal, setBudget, budgets } = await household();
+    await setBudget(me.id, '5600');
+    await meal('250');
+
+    expect((await budgets()).mine).toMatchObject({ spentTodaySatang: 25000, todayAgainstDailyAllowanceSatang: -5000 });
+  });
+
+  it('counts a meal recorded just after midnight in Thailand as today', async () => {
+    const { me, meal, setBudget, budgets } = await household();
+    await setBudget(me.id, '5600');
+    await meal('90');
+    clock.set(new Date('2026-12-02T17:30:00.000Z'));
+    await meal('60');
+
+    expect((await budgets()).mine).toMatchObject({ spentSatang: 15000, spentTodaySatang: 6000 });
+  });
+});
+
+describe('ใช้ได้วันละ', () => {
+  it('divides what is left, not counting today, by the days left with today', async () => {
+    const { me, meal, setBudget, budgets } = await household();
+    await setBudget(me.id, '5600');
+    await meal('150', { date: '2026-11-28' });
+    await meal('450', { date: '2026-11-30' });
+    await meal('170');
+
+    expect((await budgets()).mine).toMatchObject({
+      spentSatang: 77000,
+      remainingSatang: 483000,
+      remainingDailyAllowanceSatang: 21739,
+    });
+  });
+
+  it('is the whole budget left on the last day of the cycle', async () => {
+    const { me, meal, setBudget, budgets } = await household();
+    await setBudget(me.id, '5600');
+    await meal('600', { date: '2026-11-30' });
+    clock.set(new Date('2026-12-24T05:00:00.000Z'));
+    await meal('40');
+
+    expect((await budgets()).mine.remainingDailyAllowanceSatang).toBe(500000);
+  });
+
+  it('is nothing when the budget was already overspent before today', async () => {
+    const { me, meal, setBudget, budgets } = await household();
+    await setBudget(me.id, '500');
+    await meal('600', { date: '2026-11-30' });
+
+    expect((await budgets()).mine).toMatchObject({ overBudget: true, remainingDailyAllowanceSatang: 0 });
+  });
+});
+
+describe('งบค่ากินของรอบบัญชีอื่น', () => {
+  it('shows a cycle that has ended with what was spent, and nothing about today', async () => {
+    const { me, meal, setBudget, budgets } = await household();
+    await setBudget(me.id, '3100');
+    await meal('999', { date: '2026-11-26' });
+    await meal('70');
+
+    const { body, mine } = await budgets('?cycle=2026-11-01');
+
+    expect(body.cycle).toMatchObject({ start: '2026-10-27', end: '2026-11-26', days: 31 });
+    expect(mine).toMatchObject({
+      budgetSatang: 310000,
+      spentSatang: 99900,
+      remainingSatang: 210100,
+      dailyAllowanceSatang: 10000,
+      spentTodaySatang: null,
+      todayAgainstDailyAllowanceSatang: null,
+      remainingDailyAllowanceSatang: null,
+    });
+  });
+
+  it('refuses a date that is not a date', async () => {
+    const { api } = await household();
+
+    const reply = await api.get('/food-budget?cycle=2026-02-30');
+
+    expect(reply.status).toBe(400);
+    expect(reply.body).toEqual({ code: 'INVALID_DATE', message: 'วันที่ไม่ถูกต้อง' });
+  });
+});
+
+describe('การปัดเศษของงบต่อวัน', () => {
+  it('rounds half a satang a day up', async () => {
+    const { me, setBudget, budgets } = await household();
+    await setBudget(me.id, '100.10');
+
+    expect((await budgets()).mine.dailyAllowanceSatang).toBe(358);
+  });
+
+  it('rounds the remaining daily allowance to the nearest satang', async () => {
+    const { me, meal, setBudget, budgets } = await household();
+    await setBudget(me.id, '5600');
+    await meal('599.90', { date: '2026-11-30' });
+
+    expect((await budgets()).mine.remainingDailyAllowanceSatang).toBe(21740);
+  });
+});
+
+describe('รอบบัญชีที่ยังไม่เริ่ม', () => {
+  it('shows the budget and the daily allowance, and nothing about today', async () => {
+    const { me, meal, setBudget, budgets } = await household();
+    await setBudget(me.id, '3300');
+    await meal('70');
+
+    const { body, mine } = await budgets('?cycle=2026-12-25');
+
+    expect(body.cycle).toMatchObject({ start: '2026-12-25', end: '2027-01-26', days: 33 });
+    expect(mine).toMatchObject({
+      budgetSatang: 330000,
+      spentSatang: 0,
+      remainingSatang: 330000,
+      dailyAllowanceSatang: 10000,
+      spentTodaySatang: null,
+      todayAgainstDailyAllowanceSatang: null,
+      remainingDailyAllowanceSatang: null,
+    });
+  });
+});
+
+describe('งบอื่นที่ไม่ใช่งบค่ากินรายคน', () => {
+  it('does not take a household budget, or a budget of another category, for a personal food budget', async () => {
+    const { me, travel, budgets } = await household();
+    const food = await t.db.category.findUniqueOrThrow({ where: { key: FOOD_AND_DRINKS_KEY } });
+    const stamp = { updatedById: me.id, updatedAt: SECOND_OF_DECEMBER_IN_BANGKOK };
+    await t.db.budget.create({ data: { categoryId: food.id, scope: 'HOUSEHOLD', amountSatang: 900000, ...stamp } });
+    await t.db.budget.create({
+      data: { categoryId: travel.id, scope: 'PERSONAL', memberId: me.id, amountSatang: 200000, ...stamp },
+    });
+
+    const { mine, theirs } = await budgets();
+
+    expect([mine.budgetSatang, theirs.budgetSatang]).toEqual([null, null]);
+  });
+});
+
+describe('คำขอตั้งงบที่ผิดปกติ', () => {
+  it('asks for an amount when the request has no body', async () => {
+    const { api, me } = await household();
+    const cookie = [...api.cookies()].map(([name, value]) => `${name}=${value}`).join('; ');
+
+    const res = await fetch(`${t.baseUrl}/food-budget/${me.id}`, { method: 'PUT', headers: { cookie } });
+
+    expect(res.status).toBe(400);
+    expect(await res.json()).toEqual({ code: 'AMOUNT_REQUIRED', message: 'กรอกจำนวนเงิน' });
+  });
+
+  it('says the food category is missing when the default categories were never created', async () => {
+    const { api, me } = await householdOfTwo(t);
+
+    const reply = await api.put(`/food-budget/${me.id}`, { amount: '5600' });
+
+    expect(reply.status).toBe(409);
+    expect(reply.body.code).toBe('FOOD_CATEGORY_MISSING');
+  });
+
+  it('keeps one budget when both members set it for the first time at once', async () => {
+    const { api, partnerApi, me, budgets } = await household();
+
+    const replies = await Promise.all(
+      Array.from({ length: 8 }, (_, round) => (round % 2 === 0 ? api : partnerApi).put(`/food-budget/${me.id}`, { amount: '5600' })),
+    );
+
+    expect(replies.map((reply) => reply.status)).toEqual(Array.from({ length: 8 }, () => 200));
+    expect((await budgets()).mine.budgetSatang).toBe(560000);
+    expect(await t.db.budget.count()).toBe(1);
+  });
+});

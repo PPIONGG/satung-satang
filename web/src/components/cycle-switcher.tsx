@@ -2,7 +2,7 @@ import Link from 'next/link';
 import type { Cycle } from '@/lib/api';
 import { type CalendarDate, formatCycleName, formatDateRange } from '@/lib/format';
 
-type CyclePage = '/' | '/entries';
+type CyclePage = '/' | '/entries' | '/food-budget';
 
 const cycleLinkClass =
   'flex min-h-11 items-center px-3 text-label ring-1 ring-line ring-inset outline-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink';

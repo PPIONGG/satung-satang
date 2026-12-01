@@ -4,6 +4,7 @@ import { RenewSessionCookieInterceptor } from './auth/renew-session-cookie.inter
 import { DatabaseDownFilter } from './database-down.filter';
 import { AuthController } from './auth/auth.controller';
 import { AuthGuard } from './auth/auth.guard';
+import { FoodBudgetController } from './budgets/food-budget.controller';
 import { CategoriesController } from './categories/categories.controller';
 import { EntriesController } from './entries/entries.controller';
 import { MembersController } from './members/members.controller';
@@ -37,7 +38,7 @@ export class AppModule {
     return {
       module: AppModule,
       imports: [CoreModule.register(clock)],
-      controllers: [StatusController, AuthController, CategoriesController, EntriesController, MembersController, CycleSummaryController],
+      controllers: [StatusController, AuthController, CategoriesController, EntriesController, MembersController, CycleSummaryController, FoodBudgetController],
       providers: [
         SessionsService,
         LoginThrottleService,

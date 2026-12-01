@@ -18,6 +18,8 @@ model Member {
   updatedEntries Entry[]      @relation("EntryUpdatedBy")
   shares         EntryShare[]
   ownedEntries   Entry[]      @relation("EntryOwner")
+  budgets        Budget[]
+  updatedBudgets Budget[]     @relation("BudgetUpdatedBy")
 }
 
 enum CategoryKind {
@@ -34,6 +36,7 @@ model Category {
   key       String?      @unique
   createdAt DateTime     @default(now()) @db.Timestamptz(3)
   entries   Entry[]
+  budgets   Budget[]
 
   @@unique([kind, name])
 }
@@ -91,6 +94,27 @@ model EntryShare {
 
   @@id([entryId, memberId])
   @@index([memberId])
+}
+
+enum BudgetScope {
+  PERSONAL
+  HOUSEHOLD
+}
+
+model Budget {
+  id                    String      @id @default(uuid()) @db.Uuid
+  categoryId            String      @db.Uuid
+  category              Category    @relation(fields: [categoryId], references: [id], onDelete: Restrict)
+  scope                 BudgetScope
+  memberId              String?     @db.Uuid
+  member                Member?     @relation(fields: [memberId], references: [id], onDelete: Restrict)
+  amountSatang          Int
+  dailyAllowanceEnabled Boolean     @default(false)
+  updatedById           String      @db.Uuid
+  updatedBy             Member      @relation("BudgetUpdatedBy", fields: [updatedById], references: [id], onDelete: Restrict)
+  updatedAt             DateTime    @db.Timestamptz(3)
+
+  @@unique([categoryId, memberId])
 }
 
 model Session {

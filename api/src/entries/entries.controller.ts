@@ -3,13 +3,10 @@ import { Member } from '../auth/auth.guard';
 import { CLOCK, type Clock } from '../clock';
 import type { CurrentMember } from '../members/member';
 import { PrismaService } from '../prisma.service';
+import { fieldsOf } from '../request-body';
 import { datesWithin, requestedCycle } from '../requested-cycle';
 import { entryViewInclude, toEntryView } from './entry-view';
 import { deleteEntry, editEntry, findEntry, recordEntry } from './entry-store';
-
-function fieldsOf(body: unknown): Record<string, unknown> {
-  return body !== null && typeof body === 'object' ? (body as Record<string, unknown>) : {};
-}
 
 @Controller('entries')
 export class EntriesController {
