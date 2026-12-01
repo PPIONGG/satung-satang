@@ -6,10 +6,11 @@ import type { ManagedCategory } from '@/lib/api';
 import type { ApiResult } from '@/lib/api-result';
 import { cardClass, confirmDangerButtonClass, dangerButtonClass, fieldClass, secondaryButtonClass, smallPrimaryButtonClass } from '@/components/page-parts';
 import { callApi } from '@/lib/browser-api';
+import { cn } from '@/lib/utils';
 
 const NAME_MAX_LENGTH = 40;
-const smallButtonClass = `${secondaryButtonClass} min-w-11`;
-const nameInputClass = `${fieldClass} flex-1`;
+const smallButtonClass = cn(secondaryButtonClass, 'min-w-11');
+const nameInputClass = cn(fieldClass, 'flex-1');
 
 type CategoryKind = 'EXPENSE' | 'INCOME';
 
@@ -55,7 +56,7 @@ export function CategoryList({
   }
 
   return (
-    <section aria-label={title} className={`${cardClass} flex flex-col gap-3 p-4 sm:p-5`}>
+    <section aria-label={title} className={cn(cardClass, 'flex flex-col gap-3 p-4 sm:p-5')}>
       <h2 className="text-section-title">{title}</h2>
       {error && (
         <p role="alert" className="text-body text-over">
@@ -76,7 +77,7 @@ export function CategoryList({
               />
             ) : (
               <div className="flex items-center justify-between gap-3">
-                <span className={`min-w-0 text-body wrap-break-word ${category.hidden ? 'text-ink-2' : ''}`}>
+                <span className={cn('min-w-0 text-body wrap-break-word', category.hidden ? 'text-ink-2' : '')}>
                   {category.name}
                   {category.hidden && <span className="text-caption"> · ซ่อนอยู่</span>}
                   {category.system && <span className="text-caption text-ink-2"> · หมวดของระบบ</span>}

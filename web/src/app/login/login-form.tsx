@@ -5,6 +5,7 @@ import { type FormEvent, useState } from 'react';
 import { PrimaryButton } from '@/components/primary-button';
 import { fieldClass } from '@/components/page-parts';
 import { callApi } from '@/lib/browser-api';
+import { cn } from '@/lib/utils';
 
 
 export function LoginForm() {
@@ -44,14 +45,14 @@ export function LoginForm() {
           autoCorrect="off"
           spellCheck={false}
           required
-          className={`${fieldClass} w-full`}
+          className={cn(fieldClass, 'w-full')}
         />
       </div>
       <div className="flex flex-col gap-2">
         <label htmlFor="password" className="text-label">
           รหัสผ่าน
         </label>
-        <input id="password" name="password" type="password" autoComplete="current-password" required className={`${fieldClass} w-full`} />
+        <input id="password" name="password" type="password" autoComplete="current-password" required className={cn(fieldClass, 'w-full')} />
       </div>
       {error && (
         <p role="alert" className="text-body text-over">

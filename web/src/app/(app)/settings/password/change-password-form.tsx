@@ -5,6 +5,7 @@ import { type FormEvent, useState } from 'react';
 import { PrimaryButton } from '@/components/primary-button';
 import { fieldClass } from '@/components/page-parts';
 import { callApi } from '@/lib/browser-api';
+import { cn } from '@/lib/utils';
 
 const NEW_PASSWORD_MIN_LENGTH = 8;
 
@@ -66,7 +67,7 @@ export function ChangePasswordForm({ username }: { username: string }) {
           autoComplete="current-password"
           value={draft.currentPassword}
           onChange={(event) => update('currentPassword', event.target.value)}
-          className={`${fieldClass} w-full`}
+          className={cn(fieldClass, 'w-full')}
         />
       </label>
       <label className="flex flex-col gap-2">
@@ -79,7 +80,7 @@ export function ChangePasswordForm({ username }: { username: string }) {
           autoComplete="new-password"
           value={draft.newPassword}
           onChange={(event) => update('newPassword', event.target.value)}
-          className={`${fieldClass} w-full`}
+          className={cn(fieldClass, 'w-full')}
         />
       </label>
       <label className="flex flex-col gap-2">
@@ -90,7 +91,7 @@ export function ChangePasswordForm({ username }: { username: string }) {
           autoComplete="new-password"
           value={draft.repeatedPassword}
           onChange={(event) => update('repeatedPassword', event.target.value)}
-          className={`${fieldClass} w-full`}
+          className={cn(fieldClass, 'w-full')}
         />
       </label>
 

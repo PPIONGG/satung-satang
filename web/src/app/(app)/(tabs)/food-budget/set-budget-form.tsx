@@ -4,6 +4,7 @@ import { useRouter } from 'next/navigation';
 import { type FormEvent, useState } from 'react';
 import { fieldBoxClass, fieldBoxInputClass, smallPrimaryButtonClass } from '@/components/page-parts';
 import { callApi } from '@/lib/browser-api';
+import { cn } from '@/lib/utils';
 
 export function SetBudgetForm({
   memberId,
@@ -40,7 +41,7 @@ export function SetBudgetForm({
       <label className="flex flex-col gap-2">
         <span className="text-label">งบค่ากินต่อรอบบัญชีของ{memberName}</span>
         <span className="flex items-center gap-2">
-          <span className={`${fieldBoxClass} flex-1`}>
+          <span className={cn(fieldBoxClass, 'flex-1')}>
             <span className="text-ink-2">฿</span>
             <input
               inputMode="decimal"
@@ -51,20 +52,20 @@ export function SetBudgetForm({
                 setAmount(event.target.value);
                 setMessage(null);
               }}
-              className={`${fieldBoxInputClass} money text-figure-md`}
+              className={cn(fieldBoxInputClass, 'money text-figure-md')}
             />
           </span>
           <button
             type="submit"
             disabled={busy || unchanged || amount.trim() === ''}
-            className={`${smallPrimaryButtonClass} shrink-0`}
+            className={cn(smallPrimaryButtonClass, 'shrink-0')}
           >
             {busy ? 'กำลังบันทึก…' : 'บันทึกงบ'}
           </button>
         </span>
       </label>
       {message && (
-        <p role={message.failed ? 'alert' : 'status'} className={`text-caption ${message.failed ? 'text-over' : 'text-ink-2'}`}>
+        <p role={message.failed ? 'alert' : 'status'} className={cn('text-caption', message.failed ? 'text-over' : 'text-ink-2')}>
           {message.text}
         </p>
       )}

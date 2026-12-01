@@ -66,6 +66,13 @@ pnpm --filter web dev    # http://localhost:3000 (อีกหน้าต่า
 
 ถ้า `docker compose up` ยังรันอยู่ ให้หยุด service `api` และ `web` ก่อน เพราะใช้ port เดียวกัน
 
+### preview สำหรับ Claude Code
+
+`.claude/launch.json` มี `preview-api` (port 4100) กับ `preview-web` (port 3100) ที่ใช้ฐานข้อมูล `satung_preview` แยกจาก `satung` ในฐานนี้มีสมาชิกสมมุติ `member1` กับ `member2` รหัสผ่านเดียวกับใน `e2e/support/household.ts`
+
+- ถ้าหน้าใดตอบ 500 ด้วย "Element type is invalid" ทั้งที่ typecheck ผ่าน แปลว่า dev server ค้าง cache เก่า ให้หยุดแล้วเปิด `preview-web` ใหม่
+- หน้าทดลองชั่วคราว เช่น หน้าลองกราฟ ให้วางใน `web/src/app/(scratch)/` ซึ่ง git ไม่เก็บ หน้าในโฟลเดอร์นี้ไม่ผ่านการเข้าระบบ
+
 ### สร้าง migration
 
 แก้ `api/prisma/schema.prisma` แล้วสร้าง migration ด้วยคำสั่งนี้:
@@ -89,11 +96,18 @@ pnpm typecheck
 pnpm lint
 ```
 
-รันไฟล์เดียว: `pnpm --filter api exec vitest run test/status.test.ts`
+`pnpm test` รันเทสต์ของ API แล้วตามด้วยเทสต์ของ logic หน้าเว็บใน `web/src/lib` ซึ่งไม่ต้องใช้ฐานข้อมูล
+
+รันไฟล์เดียว:
+
+```sh
+pnpm --filter api exec vitest run test/status.test.ts
+pnpm --filter web exec vitest run src/lib/chart-axis.test.ts
+```
 
 ### เทสต์เบราว์เซอร์
 
-เทสต์ใน `e2e/` ใช้ Playwright บน WebKit ขนาดจอ iPhone ตรวจเส้นทางสำคัญ: เข้าระบบ บันทึกรายจ่ายแบบหารครึ่ง แก้ไข และลบรายการ แล้วดูยอดใน Dashboard กับงบค่ากิน ชุดเทสต์ build API กับหน้าเว็บแล้วเปิดเองที่ port 4300 และ 3300 ใช้ฐานข้อมูล `satung_e2e` ที่สร้างให้เองถ้ายังไม่มี และล้างข้อมูลก่อนทุกเทสต์ ชื่อฐานข้อมูลต้องลงท้ายด้วย `_e2e` ไม่อย่างนั้นชุดเทสต์จะไม่ยอมรัน
+เทสต์ใน `e2e/` ใช้ Playwright บน WebKit ขนาดจอ iPhone ตรวจเส้นทางสำคัญ: เข้าระบบ บันทึกรายจ่ายแบบหารครึ่ง แก้ไข และลบรายการ แล้วดูยอดใน Dashboard กับงบค่ากิน ส่วน `layout.spec.ts` รันบน WebKit ขนาดจอคอม ตรวจทุกจอที่ความกว้าง 390, 768 และ 1440px ว่าไม่เลื่อนแนวนอนและเห็นเมนูถูกแบบ และตรวจ contrast ของตัวหนังสือทั้งโหมดสว่างและโหมดมืด ชุดเทสต์ build API กับหน้าเว็บแล้วเปิดเองที่ port 4300 และ 3300 ใช้ฐานข้อมูล `satung_e2e` ที่สร้างให้เองถ้ายังไม่มี และล้างข้อมูลก่อนทุกเทสต์ ชื่อฐานข้อมูลต้องลงท้ายด้วย `_e2e` ไม่อย่างนั้นชุดเทสต์จะไม่ยอมรัน
 
 ```sh
 pnpm db:up

@@ -12,6 +12,7 @@ import {
   formatSignedBaht,
   formatThaiYear,
 } from '@/lib/format';
+import { cn } from '@/lib/utils';
 
 export const metadata: Metadata = { title: 'สรุปทั้งปี' };
 
@@ -55,7 +56,7 @@ function Year({ summary }: { summary: YearSummary }) {
         </Link>
       </nav>
 
-      <section aria-label="ยอดรวมทั้งปี" className={`${cardClass} flex flex-col gap-3 p-5`}>
+      <section aria-label="ยอดรวมทั้งปี" className={cn(cardClass, 'flex flex-col gap-3 p-5')}>
         <h2 className="text-section-title">ยอดรวมทั้งปี</h2>
         <YearFigures totals={summary.total} />
       </section>
@@ -88,15 +89,15 @@ function Figure({ label, value, over }: { label: string; value: string; over?: b
   return (
     <div className="flex min-w-0 flex-col">
       <dt className="text-caption text-ink-2">{label}</dt>
-      <dd className={`money text-figure-sm wrap-anywhere ${over ? 'text-over' : ''}`}>{value}</dd>
+      <dd className={cn('money text-figure-sm wrap-anywhere', over ? 'text-over' : '')}>{value}</dd>
     </div>
   );
 }
 
 const stickyColumnClass = 'sticky left-0 z-10 bg-card';
-const rowHeaderClass = `${stickyColumnClass} py-2 pr-3 text-left text-body font-normal`;
+const rowHeaderClass = cn(stickyColumnClass, 'py-2 pr-3 text-left text-body font-normal');
 const amountCellClass = 'money px-3 py-2 text-right text-body whitespace-nowrap';
-const yearCellClass = `${amountCellClass} border-l border-line font-semibold`;
+const yearCellClass = cn(amountCellClass, 'border-l border-line font-semibold');
 
 function CycleTable({ summary }: { summary: YearSummary }) {
   const columns: { key: string; totals: YearTotals; isYear: boolean }[] = [
@@ -142,7 +143,7 @@ function CycleTable({ summary }: { summary: YearSummary }) {
             {summary.cycles.map((row) => (
               <CycleHeader key={row.cycle.namedAfter} yearCycle={row} />
             ))}
-            <th scope="col" className={`${yearCellClass} text-label`}>
+            <th scope="col" className={cn(yearCellClass, 'text-label')}>
               ทั้งปี
             </th>
           </tr>
@@ -150,7 +151,7 @@ function CycleTable({ summary }: { summary: YearSummary }) {
         <tbody>
           {figureRows.map((figure) => (
             <tr key={figure.label} className="border-b border-line">
-              <th scope="row" className={`${rowHeaderClass} whitespace-nowrap`}>
+              <th scope="row" className={cn(rowHeaderClass, 'whitespace-nowrap')}>
                 {figure.label}
               </th>
               {columns.map((column) => (
@@ -174,7 +175,7 @@ function CycleTable({ summary }: { summary: YearSummary }) {
             </tr>
             {summary.total.expenseByCategory.map(({ category }) => (
               <tr key={category.id} className="border-b border-line">
-                <th scope="row" className={`${rowHeaderClass} min-w-28 max-w-36 wrap-break-word`}>
+                <th scope="row" className={cn(rowHeaderClass, 'min-w-28 max-w-36 wrap-break-word')}>
                   {category.name}
                 </th>
                 {columns.map((column) => {

@@ -1,34 +1,36 @@
+import { cn } from '@/lib/utils';
+
 export const cardClass = 'rounded-card border-2 border-line bg-card';
 
 export const liftsOnHover = 'motion-safe:transition not-disabled:hover:shadow-lift motion-safe:not-disabled:hover:-translate-y-px';
 
 export const sinksWhenPressed = 'shadow-press motion-safe:transition motion-safe:not-disabled:hover:-translate-y-px motion-safe:not-disabled:active:translate-y-1 active:shadow-none disabled:bg-btn-off disabled:text-ink-2 disabled:shadow-none';
 
-export const primaryButtonClass = `inline-flex min-h-action items-center justify-center gap-2 rounded-full bg-primary px-6 text-figure-sm font-bold text-on-primary ${sinksWhenPressed}`;
+export const primaryButtonClass = cn('inline-flex min-h-action items-center justify-center gap-2 rounded-full bg-primary px-6 text-figure-sm font-bold text-on-primary', sinksWhenPressed);
 
-export const smallPrimaryButtonClass = `inline-flex min-h-11 items-center justify-center gap-2 rounded-full bg-primary px-4 text-label text-on-primary ${sinksWhenPressed}`;
+export const smallPrimaryButtonClass = cn('inline-flex min-h-11 items-center justify-center gap-2 rounded-full bg-primary px-4 text-label text-on-primary', sinksWhenPressed);
 
-const outlinedButton = `inline-flex min-h-11 items-center justify-center gap-2 rounded-full border-2 px-4 text-label ${liftsOnHover} disabled:text-ink-2`;
+const outlinedButtonClass = cn('inline-flex min-h-11 items-center justify-center gap-2 rounded-full border-2 px-4 text-label', liftsOnHover, 'disabled:text-ink-2');
 
-export const secondaryButtonClass = `${outlinedButton} border-line bg-card text-ink`;
+export const secondaryButtonClass = cn(outlinedButtonClass, 'border-line bg-card text-ink');
 
-export const dangerButtonClass = `${outlinedButton} border-line bg-card text-over`;
+export const dangerButtonClass = cn(outlinedButtonClass, 'border-line bg-card text-over');
 
-export const confirmDangerButtonClass = `${outlinedButton} border-over bg-over-soft text-over`;
+export const confirmDangerButtonClass = cn(outlinedButtonClass, 'border-over bg-over-soft text-over');
 
-export const iconButtonClass = `inline-flex size-11 shrink-0 items-center justify-center rounded-full border-2 border-line bg-card text-ink ${liftsOnHover}`;
+export const iconButtonClass = cn('inline-flex size-11 shrink-0 items-center justify-center rounded-full border-2 border-line bg-card text-ink', liftsOnHover);
 
-const chipLookClass = `inline-flex min-h-11 items-center justify-center rounded-full border-2 border-transparent bg-btn-off py-2 text-center text-body text-ink ${liftsOnHover} aria-pressed:border-ink aria-pressed:bg-primary aria-pressed:font-semibold aria-pressed:text-on-primary`;
+const chipLookClass = cn('inline-flex min-h-11 items-center justify-center rounded-full border-2 border-transparent bg-btn-off py-2 text-center text-body text-ink', liftsOnHover, 'aria-pressed:border-ink aria-pressed:bg-primary aria-pressed:font-semibold aria-pressed:text-on-primary');
 
-export const chipClass = `${chipLookClass} px-4`;
+export const chipClass = cn(chipLookClass, 'px-4');
 
-export const compactChipClass = `${chipLookClass} px-1`;
+export const compactChipClass = cn(chipLookClass, 'px-1');
 
 const fieldShape = 'h-field min-w-0 rounded-field border-2 border-edge bg-field px-3 text-ink placeholder:text-ink-2';
 
-export const fieldClass = `${fieldShape} text-body`;
+export const fieldClass = cn(fieldShape, 'text-body');
 
-export const numberFieldClass = `${fieldShape} money text-right text-figure-md`;
+export const numberFieldClass = cn(fieldShape, 'money text-right text-figure-md');
 
 export const fieldBoxClass =
   'flex min-h-field min-w-0 items-baseline gap-1 rounded-field border-2 border-edge bg-field px-3 py-2 focus-within:outline-3 focus-within:outline-offset-2 focus-within:outline-focus';
@@ -41,7 +43,7 @@ export function ScreenTitle({ children }: { children: React.ReactNode }) {
 
 export function Section({ title, children }: { title: string; children: React.ReactNode }) {
   return (
-    <section className={`${cardClass} flex min-w-0 flex-col gap-3 p-4 sm:p-5`}>
+    <section className={cn(cardClass, 'flex min-w-0 flex-col gap-3 p-4 sm:p-5')}>
       <h2 className="text-section-title">{title}</h2>
       {children}
     </section>
@@ -54,14 +56,14 @@ export function Line({ label, value, note, over }: { label: string; value: strin
       <dt className="min-w-0 text-body">{label}</dt>
       <dd className="ml-auto flex flex-col items-end">
         <span className="money text-figure-sm">{value}</span>
-        {note && <span className={`text-caption ${over ? 'text-over' : 'text-ink-2'}`}>{note}</span>}
+        {note && <span className={cn('text-caption', over ? 'text-over' : 'text-ink-2')}>{note}</span>}
       </dd>
     </div>
   );
 }
 
 export function NoContentYet() {
-  return <p className={`${cardClass} p-4 text-body text-ink-2`}>หน้านี้ยังไม่มีเนื้อหา</p>;
+  return <p className={cn(cardClass, 'p-4 text-body text-ink-2')}>หน้านี้ยังไม่มีเนื้อหา</p>;
 }
 
 export function EmptyScreen({ title }: { title: string }) {

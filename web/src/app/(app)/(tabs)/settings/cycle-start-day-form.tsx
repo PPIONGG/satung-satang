@@ -4,6 +4,7 @@ import { useRouter } from 'next/navigation';
 import { type FormEvent, useState } from 'react';
 import { numberFieldClass, secondaryButtonClass, smallPrimaryButtonClass } from '@/components/page-parts';
 import { callApi } from '@/lib/browser-api';
+import { cn } from '@/lib/utils';
 
 const DAY_OF_MONTH = /^(?:[1-9]|[12]\d|3[01])$/;
 
@@ -54,7 +55,7 @@ export function CycleStartDayForm({ currentDay }: { currentDay: number }) {
             setDay(event.target.value);
             setMessage(null);
           }}
-          className={`${numberFieldClass} w-20`}
+          className={cn(numberFieldClass, 'w-20')}
         />
       </label>
       <p className="text-caption text-ink-2">
@@ -72,11 +73,11 @@ export function CycleStartDayForm({ currentDay }: { currentDay: number }) {
               type="button"
               disabled={busy}
               onClick={() => setConfirming(false)}
-              className={`${secondaryButtonClass} flex-1`}
+              className={cn(secondaryButtonClass, 'flex-1')}
             >
               ยกเลิก
             </button>
-            <button type="button" disabled={busy} onClick={save} className={`${smallPrimaryButtonClass} flex-1`}>
+            <button type="button" disabled={busy} onClick={save} className={cn(smallPrimaryButtonClass, 'flex-1')}>
               {busy ? 'กำลังบันทึก…' : 'ยืนยัน'}
             </button>
           </div>
@@ -88,7 +89,7 @@ export function CycleStartDayForm({ currentDay }: { currentDay: number }) {
       )}
 
       {message && (
-        <p role={message.failed ? 'alert' : 'status'} className={`text-caption ${message.failed ? 'text-over' : 'text-ink-2'}`}>
+        <p role={message.failed ? 'alert' : 'status'} className={cn('text-caption', message.failed ? 'text-over' : 'text-ink-2')}>
           {message.text}
         </p>
       )}

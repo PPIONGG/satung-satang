@@ -6,6 +6,7 @@ import { apiGet, type Cycle, type Entry } from '@/lib/api';
 import { ownershipLabel } from '@/lib/entry-ownership';
 import { entryTypeLabel } from '@/lib/entry-types';
 import { formatBaht, formatDayHeading } from '@/lib/format';
+import { cn } from '@/lib/utils';
 
 export const metadata: Metadata = { title: 'รายการ' };
 
@@ -44,12 +45,12 @@ export default async function EntriesPage({
         <>
           <CycleSwitcher cycle={result.data.cycle} page="/entries" />
           {result.data.entries.length === 0 ? (
-            <p className={`${cardClass} p-5 text-body text-ink-2`}>
+            <p className={cn(cardClass, 'p-5 text-body text-ink-2')}>
               รอบบัญชีนี้ยังไม่มีรายการ แตะปุ่ม + เพื่อบันทึกรายการ
             </p>
           ) : (
             groupByDay(result.data.entries).map((day) => (
-              <section key={day.date} className={`${cardClass} flex flex-col p-4 sm:p-5`}>
+              <section key={day.date} className={cn(cardClass, 'flex flex-col p-4 sm:p-5')}>
                 <h2 className="text-section-title">{formatDayHeading(day.date)}</h2>
                 <ul className="flex flex-col">
                   {day.entries.map((entry) => (

@@ -4,6 +4,7 @@ import { useSyncExternalStore } from 'react';
 import { MoonIcon } from '@/components/icons';
 import { iconButtonClass, secondaryButtonClass } from '@/components/page-parts';
 import { THEME_STORAGE_KEY, type Theme } from '@/lib/theme';
+import { cn } from '@/lib/utils';
 
 const DARK_QUERY = '(prefers-color-scheme: dark)';
 const THEME_CHANGED = 'theme-changed';
@@ -42,7 +43,10 @@ export function ThemeToggle({ compact = false }: { compact?: boolean }) {
       aria-pressed={theme === null ? undefined : dark}
       aria-label={compact ? 'โหมดมืด' : undefined}
       onClick={() => chooseTheme(dark ? 'light' : 'dark')}
-      className={`${compact ? iconButtonClass : `${secondaryButtonClass} shrink-0 whitespace-nowrap`} aria-pressed:border-ink aria-pressed:bg-primary-soft`}
+      className={cn(
+        compact ? iconButtonClass : cn(secondaryButtonClass, 'shrink-0 whitespace-nowrap'),
+        'aria-pressed:border-ink aria-pressed:bg-primary-soft',
+      )}
     >
       <MoonIcon />
       {!compact && 'โหมดมืด'}

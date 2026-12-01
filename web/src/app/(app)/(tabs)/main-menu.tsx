@@ -7,6 +7,7 @@ import { sinksWhenPressed, smallPrimaryButtonClass } from '@/components/page-par
 import { ThemeToggle } from '@/components/theme-toggle';
 import { appName } from '@/lib/brand';
 import { type MainPagePath, mainPagePaths, recordEntryPath } from '@/lib/main-pages';
+import { cn } from '@/lib/utils';
 
 type Tab = { label: string; Icon: (props: { className?: string }) => React.ReactNode };
 
@@ -49,7 +50,7 @@ export function TopBar() {
             ))}
           </ul>
         </nav>
-        <Link href={recordEntryPath(pathname)} aria-label={RECORD_LABEL} className={`${smallPrimaryButtonClass} shrink-0`}>
+        <Link href={recordEntryPath(pathname)} aria-label={RECORD_LABEL} className={cn(smallPrimaryButtonClass, 'shrink-0')}>
           <PlusIcon className="size-5" />
           บันทึก
         </Link>
@@ -67,7 +68,7 @@ export function BottomNav() {
       <Link
         href={recordEntryPath(pathname)}
         aria-label={RECORD_LABEL}
-        className={`fixed right-gutter bottom-[calc(var(--spacing-nav)+var(--spacing-safe-bottom)+var(--spacing-gutter))] z-20 flex size-fab items-center justify-center rounded-full bg-primary text-on-primary ${sinksWhenPressed} sm:hidden`}
+        className={cn('fixed right-gutter bottom-[calc(var(--spacing-nav)+var(--spacing-safe-bottom)+var(--spacing-gutter))] z-20 flex size-fab items-center justify-center rounded-full bg-primary text-on-primary', sinksWhenPressed, 'sm:hidden')}
       >
         <PlusIcon />
       </Link>

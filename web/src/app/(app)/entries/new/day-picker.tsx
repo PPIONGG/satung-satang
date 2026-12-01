@@ -2,6 +2,7 @@
 
 import { fieldClass, liftsOnHover } from '@/components/page-parts';
 import { type CalendarDate, dayOfMonth, daysBefore, formatShortThaiDate, weekdayAbbreviation } from '@/lib/format';
+import { cn } from '@/lib/utils';
 
 const RECENT_DAYS = 7;
 
@@ -33,7 +34,7 @@ export function DayPicker({
             aria-pressed={day === selected}
             aria-label={formatShortThaiDate(day)}
             onClick={() => onSelect(day)}
-            className={`flex h-15.5 flex-col items-center justify-center rounded-tile border-2 border-transparent bg-btn-off text-ink ${liftsOnHover} aria-pressed:border-ink aria-pressed:bg-primary aria-pressed:text-on-primary`}
+            className={cn('flex h-15.5 flex-col items-center justify-center rounded-tile border-2 border-transparent bg-btn-off text-ink', liftsOnHover, 'aria-pressed:border-ink aria-pressed:bg-primary aria-pressed:text-on-primary')}
           >
             <span className="text-caption font-semibold">{weekdayAbbreviation(day)}</span>
             <span className="text-figure-lg tabular-nums">{dayOfMonth(day)}</span>

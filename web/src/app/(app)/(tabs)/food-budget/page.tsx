@@ -5,6 +5,7 @@ import { apiGet, type FoodBudget, type MemberFoodBudget } from '@/lib/api';
 import { formatBaht, formatSignedBaht } from '@/lib/format';
 import { satangToBahtText } from '@/lib/money';
 import { SetBudgetForm } from './set-budget-form';
+import { cn } from '@/lib/utils';
 
 export const metadata: Metadata = { title: 'งบค่ากิน' };
 
@@ -42,7 +43,7 @@ function MemberBudget({ row }: { row: MemberFoodBudget }) {
   const today = todayLabel(row);
 
   return (
-    <section aria-label={`งบค่ากินของ${row.member.displayName}`} className={`${cardClass} flex flex-col gap-3 p-4 sm:p-5`}>
+    <section aria-label={`งบค่ากินของ${row.member.displayName}`} className={cn(cardClass, 'flex flex-col gap-3 p-4 sm:p-5')}>
       <h2 className="text-section-title">{row.member.displayName}</h2>
 
       {row.budgetSatang === null ? (
@@ -52,9 +53,9 @@ function MemberBudget({ row }: { row: MemberFoodBudget }) {
         </p>
       ) : (
         <>
-          <div className={`flex flex-col gap-1 rounded-tile px-4 py-3 ${row.overBudget ? 'bg-over-soft' : 'bg-paper'}`}>
+          <div className={cn('flex flex-col gap-1 rounded-tile px-4 py-3', row.overBudget ? 'bg-over-soft' : 'bg-paper')}>
             <span className="text-label">{row.overBudget ? 'ใช้เกินงบของรอบบัญชีนี้แล้ว' : 'งบที่เหลือ'}</span>
-            <span className={`money text-input-amount wrap-anywhere ${row.overBudget ? 'text-over' : ''}`}>
+            <span className={cn('money text-input-amount wrap-anywhere', row.overBudget ? 'text-over' : '')}>
               {formatSignedBaht(row.remainingSatang ?? 0)}
             </span>
             <span className="text-caption text-ink-2">

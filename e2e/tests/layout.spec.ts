@@ -1,0 +1,57 @@
+import { expect, test } from '@playwright/test';
+import { freshHousehold, MEMBER_1 } from '../support/household';
+import { horizontalOverflow, lowContrastText } from '../support/page-checks';
+
+const SCREENS = ['/', '/entries', '/food-budget', '/year', '/settings', '/entries/new', '/settings/categories', '/settings/password'];
+const MAIN_MENU_SCREENS = ['/', '/entries', '/food-budget', '/year', '/settings'];
+const WIDTHS = [
+  { width: 390, menu: 'bottom' },
+  { width: 768, menu: 'top' },
+  { width: 1440, menu: 'top' },
+] as const;
+
+test.beforeEach(async ({ page }) => {
+  const household = await freshHousehold();
+  const login = await page.request.post('/api/auth/login', {
+    data: { username: MEMBER_1.username, password: MEMBER_1.password },
+  });
+  expect(login.ok()).toBe(true);
+  const entry = await page.request.post('/api/entries', {
+    data: {
+      amount: '1250.50',
+      categoryId: household.foodCategoryId,
+      mealKind: 'MAIN_MEAL',
+      title: 'ข้าวเย็นสมมุติชื่อยาวพอให้ตัดบรรทัดบนจอเล็ก',
+      splitMethod: 'HALF',
+    },
+  });
+  expect(entry.ok()).toBe(true);
+});
+
+for (const { width, menu } of WIDTHS) {
+  test(`at ${width}px no screen scrolls sideways and only the ${menu} menu shows`, async ({ page }) => {
+    await page.setViewportSize({ width, height: 900 });
+    for (const screen of SCREENS) {
+      await page.goto(screen);
+      expect(await horizontalOverflow(page), `${screen} at ${width}px`).toBe(0);
+    }
+
+    for (const screen of MAIN_MENU_SCREENS) {
+      await page.goto(screen);
+      const menus = page.getByRole('navigation', { name: 'เมนูหลัก' });
+      await expect(menus).toHaveCount(1);
+      await expect(menus.locator(menu === 'top' ? 'xpath=ancestor::header' : 'xpath=self::nav[not(ancestor::header)]')).toHaveCount(1);
+      await expect(menus.locator('[aria-current="page"]')).toHaveCount(1);
+    }
+  });
+}
+
+for (const colorScheme of ['light', 'dark'] as const) {
+  test(`text on every screen meets WCAG AA contrast in ${colorScheme} mode`, async ({ page }) => {
+    await page.emulateMedia({ colorScheme, reducedMotion: 'reduce' });
+    for (const screen of SCREENS) {
+      await page.goto(screen);
+      expect(await lowContrastText(page), `${screen} in ${colorScheme} mode`).toEqual([]);
+    }
+  });
+}

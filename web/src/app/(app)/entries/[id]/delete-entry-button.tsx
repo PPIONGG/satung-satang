@@ -5,6 +5,7 @@ import { useState } from 'react';
 import { confirmDangerButtonClass, dangerButtonClass, secondaryButtonClass } from '@/components/page-parts';
 import { callApi } from '@/lib/browser-api';
 import type { CalendarDate } from '@/lib/format';
+import { cn } from '@/lib/utils';
 
 const ALREADY_DELETED = 404;
 
@@ -50,10 +51,10 @@ export function DeleteEntryButton({ entryId, entryDate }: { entryId: string; ent
         </p>
       )}
       <div className="flex gap-2">
-        <button type="button" disabled={busy} onClick={cancel} className={`${secondaryButtonClass} flex-1`}>
+        <button type="button" disabled={busy} onClick={cancel} className={cn(secondaryButtonClass, 'flex-1')}>
           ยกเลิก
         </button>
-        <button type="button" disabled={busy} onClick={deleteEntry} className={`${confirmDangerButtonClass} flex-1`}>
+        <button type="button" disabled={busy} onClick={deleteEntry} className={cn(confirmDangerButtonClass, 'flex-1')}>
           {busy ? 'กำลังลบ…' : 'ยืนยันลบ'}
         </button>
       </div>

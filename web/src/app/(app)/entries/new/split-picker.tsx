@@ -4,6 +4,7 @@ import type { HouseholdMember, SplitMethod } from '@/lib/api';
 import { chipClass, fieldBoxClass, fieldBoxInputClass } from '@/components/page-parts';
 import { formatBaht } from '@/lib/format';
 import { customSharesGap, type SharePreview, type SplitDraft } from './split-preview';
+import { cn } from '@/lib/utils';
 
 const SPLIT_METHODS: { value: SplitMethod; label: string }[] = [
   { value: 'SOLO', label: 'คนเดียว' },
@@ -67,7 +68,7 @@ export function SplitPicker({
           {members.map((member) => (
             <label key={member.id} className="flex items-center justify-between gap-3 text-body">
               <span className="min-w-0 truncate">{member.displayName}</span>
-              <span className={`${fieldBoxClass} w-40 shrink-0`}>
+              <span className={cn(fieldBoxClass, 'w-40 shrink-0')}>
                 <span className="text-ink-2">฿</span>
                 <input
                   inputMode="decimal"
@@ -77,7 +78,7 @@ export function SplitPicker({
                   onChange={(event) =>
                     onChange({ ...split, customShares: { ...split.customShares, [member.id]: event.target.value } })
                   }
-                  className={`${fieldBoxInputClass} money text-right text-figure-sm`}
+                  className={cn(fieldBoxInputClass, 'money text-right text-figure-sm')}
                 />
               </span>
             </label>

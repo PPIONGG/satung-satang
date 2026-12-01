@@ -13,6 +13,7 @@ import type { CalendarDate } from '@/lib/format';
 import { DayPicker } from './day-picker';
 import { SplitPicker } from './split-picker';
 import { missingSplitStep, previewShares, type SharePreview, type SplitDraft } from './split-preview';
+import { cn } from '@/lib/utils';
 
 const TITLE_MAX_LENGTH = 100;
 const NOTE_MAX_LENGTH = 500;
@@ -195,7 +196,7 @@ export function RecordEntryForm({
             placeholder="0"
             value={draft.amount}
             onChange={(event) => update('amount', event.target.value)}
-            className={`${fieldBoxInputClass} money text-input-amount`}
+            className={cn(fieldBoxInputClass, 'money text-input-amount')}
           />
         </span>
       </label>
@@ -250,7 +251,7 @@ export function RecordEntryForm({
           maxLength={TITLE_MAX_LENGTH}
           value={draft.title}
           onChange={(event) => update('title', event.target.value)}
-          className={`${fieldClass} w-full`}
+          className={cn(fieldClass, 'w-full')}
         />
       </label>
 
@@ -277,7 +278,7 @@ export function RecordEntryForm({
           maxLength={NOTE_MAX_LENGTH}
           value={draft.note}
           onChange={(event) => update('note', event.target.value)}
-          className={`${fieldClass} w-full`}
+          className={cn(fieldClass, 'w-full')}
         />
       </label>
 

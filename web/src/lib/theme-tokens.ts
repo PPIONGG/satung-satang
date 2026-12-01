@@ -1,0 +1,21 @@
+export const themeTokenNames = {
+  text: [
+    'hero',
+    'input-amount',
+    'display',
+    'figure-lg',
+    'figure-md',
+    'figure-sm',
+    'screen-title',
+    'section-title',
+    'label-lg',
+    'body',
+    'label',
+    'caption',
+  ],
+  shadow: ['press', 'lift'],
+  spacing: ['gutter', 'section', 'nav', 'top-bar', 'fab', 'action', 'field', 'safe-top', 'safe-bottom'],
+  container: ['page', 'form'],
+  font: ['sans', 'heading', 'money'],
+  radius: ['card', 'field', 'tile'],
+} as const;

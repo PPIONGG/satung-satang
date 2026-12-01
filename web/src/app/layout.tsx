@@ -3,6 +3,7 @@ import { IBM_Plex_Mono, Mali, Sarabun } from 'next/font/google';
 import { appDescription, appName, brandColours } from '@/lib/brand';
 import { ThemeScript } from '@/components/theme-script';
 import './globals.css';
+import { cn } from '@/lib/utils';
 
 const sarabun = Sarabun({
   subsets: ['thai', 'latin'],
@@ -44,7 +45,7 @@ export const viewport: Viewport = {
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
-    <html lang="th" className={`${sarabun.variable} ${mali.variable} ${plexMono.variable}`} suppressHydrationWarning>
+    <html lang="th" className={cn(sarabun.variable, mali.variable, plexMono.variable)} suppressHydrationWarning>
       <body className="min-h-dvh antialiased">
         <ThemeScript />
         {children}

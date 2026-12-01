@@ -4,6 +4,7 @@ import { CycleSwitcher, cyclePath, cycleQuery } from '@/components/cycle-switche
 import { cardClass, Line, ScreenTitle, secondaryButtonClass, Section } from '@/components/page-parts';
 import { apiGet, type ChangeSincePrevious, type CycleSummary } from '@/lib/api';
 import { formatBaht, formatPercent, formatShortThaiDate, formatSignedBaht } from '@/lib/format';
+import { cn } from '@/lib/utils';
 
 export const metadata: Metadata = { title: 'หน้าหลัก' };
 
@@ -32,9 +33,9 @@ function Summary({ summary }: { summary: CycleSummary }) {
     <>
       <CycleSwitcher cycle={summary.cycle} page="/" />
 
-      <section aria-label="คงเหลือ" className={`${cardClass} flex flex-col gap-1 p-5`}>
+      <section aria-label="คงเหลือ" className={cn(cardClass, 'flex flex-col gap-1 p-5')}>
         <span className="text-label">คงเหลือ</span>
-        <span className={`money text-hero wrap-anywhere ${overspent ? 'text-over' : ''}`}>
+        <span className={cn('money text-hero wrap-anywhere', overspent ? 'text-over' : '')}>
           {formatSignedBaht(summary.balanceSatang)}
         </span>
         <span className="text-caption text-ink-2">
@@ -145,7 +146,7 @@ function Summary({ summary }: { summary: CycleSummary }) {
 
 function Figure({ label, value, note }: { label: string; value: string; note?: string }) {
   return (
-    <div className={`${cardClass} flex min-w-0 flex-col gap-1 p-4`}>
+    <div className={cn(cardClass, 'flex min-w-0 flex-col gap-1 p-4')}>
       <dt className="text-caption text-ink-2">{label}</dt>
       <dd className="money text-figure-sm wrap-break-word">{value}</dd>
       {note && <dd className="text-caption text-ink-2">{note}</dd>}

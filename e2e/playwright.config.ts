@@ -13,7 +13,10 @@ export default defineConfig({
     baseURL: `http://localhost:${WEB_PORT}`,
     trace: 'retain-on-failure',
   },
-  projects: [{ name: 'iphone-webkit', use: { ...devices['iPhone 13'] } }],
+  projects: [
+    { name: 'iphone-webkit', use: { ...devices['iPhone 13'] }, testIgnore: 'layout.spec.ts' },
+    { name: 'desktop-webkit', use: { ...devices['Desktop Safari'] }, testMatch: 'layout.spec.ts' },
+  ],
   webServer: [
     {
       command: 'node support/prepare-database.mjs && pnpm --dir ../api build && node ../api/dist/main.js',

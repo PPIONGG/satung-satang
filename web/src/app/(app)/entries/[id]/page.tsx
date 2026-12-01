@@ -8,6 +8,7 @@ import { mealKindLabel } from '@/lib/meal-kinds';
 import { ClosableScreen, ScreenError } from '@/components/closable-screen';
 import { cardClass, primaryButtonClass } from '@/components/page-parts';
 import { DeleteEntryButton } from './delete-entry-button';
+import { cn } from '@/lib/utils';
 
 export const metadata: Metadata = { title: 'รายละเอียดรายการ' };
 
@@ -37,11 +38,11 @@ function EntryDetails({ entry }: { entry: Entry }) {
 
   return (
     <>
-      <div className={`${cardClass} flex flex-col gap-1 p-5`}>
+      <div className={cn(cardClass, 'flex flex-col gap-1 p-5')}>
         <span className="text-body">{entry.title}</span>
         <span className="money text-figure-lg">{formatBaht(entry.totalSatang)}</span>
       </div>
-      <dl className={`${cardClass} flex flex-col px-5 py-1`}>
+      <dl className={cn(cardClass, 'flex flex-col px-5 py-1')}>
         {facts.map(
           ([label, value]) =>
             value && (
