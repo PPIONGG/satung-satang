@@ -1,6 +1,7 @@
 packages:
   - api
   - web
+  - e2e
 allowBuilds:
   '@prisma/client': true
   '@prisma/engines': true

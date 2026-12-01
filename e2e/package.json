@@ -1,0 +1,20 @@
+{
+  "name": "e2e",
+  "private": true,
+  "scripts": {
+    "test": "playwright test",
+    "typecheck": "tsc --noEmit",
+    "lint": "eslint .",
+    "postinstall": "prisma generate --schema ../api/prisma/schema.prisma"
+  },
+  "devDependencies": {
+    "@eslint/js": "9.39.5",
+    "@playwright/test": "1.65.1",
+    "@prisma/client": "6.19.3",
+    "@types/node": "24.19.2",
+    "eslint": "9.39.5",
+    "prisma": "6.19.3",
+    "typescript": "5.9.3",
+    "typescript-eslint": "8.73.0"
+  }
+}

@@ -91,6 +91,16 @@ pnpm lint
 
 รันไฟล์เดียว: `pnpm --filter api exec vitest run test/status.test.ts`
 
+### เทสต์เบราว์เซอร์
+
+เทสต์ใน `e2e/` ใช้ Playwright บน WebKit ขนาดจอ iPhone ตรวจเส้นทางสำคัญ: เข้าระบบ บันทึกรายจ่ายแบบหารครึ่ง แก้ไข และลบรายการ แล้วดูยอดใน Dashboard กับงบค่ากิน ชุดเทสต์ build API กับหน้าเว็บแล้วเปิดเองที่ port 4300 และ 3300 ใช้ฐานข้อมูล `satung_e2e` ที่สร้างให้เองถ้ายังไม่มี และล้างข้อมูลก่อนทุกเทสต์ ชื่อฐานข้อมูลต้องลงท้ายด้วย `_e2e` ไม่อย่างนั้นชุดเทสต์จะไม่ยอมรัน
+
+```sh
+pnpm db:up
+pnpm --filter e2e exec playwright install webkit   # ครั้งแรกครั้งเดียว
+pnpm test:e2e
+```
+
 ### เวลาในเทสต์
 
 API อ่านเวลาปัจจุบันจาก Clock (`api/src/clock.ts`) ที่เดียว ห้ามเรียก `new Date()` หรือ `Date.now()` ตรง ๆ ในกติกา เทสต์ส่ง `TestClock` เข้าไปเพื่อกำหนดเวลาเอง:
@@ -108,6 +118,7 @@ clock.set(new Date('2027-01-01T16:59:59.000Z'));
 | ตัวแปร | ใช้ที่ | ความหมาย |
 | --- | --- | --- |
 | `DATABASE_URL` | api | ที่อยู่ PostgreSQL (บังคับ) |
+| `E2E_DATABASE_URL` | เทสต์เบราว์เซอร์ | ฐานข้อมูลของเทสต์เบราว์เซอร์ ค่าตั้งต้นคือ `satung_e2e` บน `localhost:5434` ชื่อต้องลงท้ายด้วย `_e2e` |
 | `PORT` | api | port ของ API ค่าตั้งต้น 4000 |
 | `API_URL` | web | ที่อยู่ API ที่ server ของ Next.js เรียก ค่าตั้งต้น `http://localhost:4000` |
 | `TEST_DATABASE_URL` | เทสต์ | ฐานข้อมูลของเทสต์ ค่าตั้งต้นคือ `satung_test` บน `localhost:5434` |

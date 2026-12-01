@@ -1,7 +1,7 @@
 import { readFileSync } from 'node:fs';
 
 const files = process.argv.slice(2);
-if (files.length === 0) files.push('package.json', 'api/package.json', 'web/package.json');
+if (files.length === 0) files.push('package.json', 'api/package.json', 'web/package.json', 'e2e/package.json');
 
 const EXACT = /^\d+\.\d+\.\d+(?:-[0-9A-Za-z.-]+)?$/;
 const problems = [];

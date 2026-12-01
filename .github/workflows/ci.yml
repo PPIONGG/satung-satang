@@ -35,6 +35,42 @@ jobs:
       - run: pnpm lint
       - run: pnpm test
 
+  browser:
+    name: Browser tests
+    runs-on: ubuntu-latest
+    services:
+      db:
+        image: postgres:17-alpine
+        env:
+          POSTGRES_USER: satung
+          POSTGRES_PASSWORD: satung-ci
+          POSTGRES_DB: satung_e2e
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U satung -d satung_e2e"
+          --health-interval 2s
+          --health-timeout 3s
+          --health-retries 30
+    env:
+      E2E_DATABASE_URL: postgresql://satung:satung-ci@localhost:5432/satung_e2e
+    steps:
+      - uses: actions/checkout@v7
+      - uses: pnpm/action-setup@v6
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm --filter e2e exec playwright install --with-deps webkit
+      - run: pnpm test:e2e
+      - if: failure()
+        uses: actions/upload-artifact@v7
+        with:
+          name: playwright-traces
+          path: e2e/test-results
+          retention-days: 7
+
   images:
     name: Build the Docker images
     runs-on: ubuntu-latest
