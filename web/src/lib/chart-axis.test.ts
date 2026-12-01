@@ -1,0 +1,79 @@
+import { describe, expect, it } from 'vitest';
+import { axisPosition, barExtent, cappedAxis, fullRangeAxis } from './chart-axis';
+
+const BAHT = 100;
+const PERCENT = 100;
+
+describe('cappedAxis for daily spending', () => {
+  it('leaves headroom above days that all spend the same', () => {
+    const axis = cappedAxis([100 * BAHT, 100 * BAHT, 100 * BAHT, 100 * BAHT], { minimumStep: BAHT });
+
+    expect(axis.ceiling).toBe(150 * BAHT);
+    expect(axis.ticks).toEqual([0, 50 * BAHT, 100 * BAHT, 150 * BAHT]);
+  });
+
+  it('sets the ceiling from ordinary days when one day spends far more than three times the average', () => {
+    const ordinaryDays = Array.from({ length: 29 }, () => 100 * BAHT);
+    const rentDay = 10_000 * BAHT;
+
+    const axis = cappedAxis([...ordinaryDays, rentDay], { minimumStep: BAHT });
+
+    expect(axis.ceiling).toBe(800 * BAHT);
+    expect(axis.ticks).toEqual([0, 200 * BAHT, 400 * BAHT, 600 * BAHT, 800 * BAHT]);
+  });
+
+  it('counts days without spending in the average and skips days that have not come yet', () => {
+    const quietDays = Array.from({ length: 10 }, () => 0);
+    const spendingDays = Array.from({ length: 20 }, () => 200 * BAHT);
+    const daysToCome = [null, null];
+
+    const axis = cappedAxis([...quietDays, ...spendingDays, ...daysToCome], { minimumStep: BAHT });
+
+    expect(axis.ceiling).toBe(200 * BAHT);
+    expect(axis.ticks).toEqual([0, 50 * BAHT, 100 * BAHT, 150 * BAHT, 200 * BAHT]);
+  });
+
+  it('gives a flat axis to a cycle with no entries yet', () => {
+    const axis = cappedAxis([0, 0, null, null], { minimumStep: BAHT });
+
+    expect(axis).toEqual({ floor: 0, ceiling: 0, ticks: [0] });
+    expect(barExtent(0, axis)).toEqual({ start: 0, end: 0, clipped: false });
+  });
+});
+
+describe('barExtent', () => {
+  const axis = { floor: 0, ceiling: 800 * BAHT, ticks: [0, 200 * BAHT, 400 * BAHT, 600 * BAHT, 800 * BAHT] };
+
+  it('draws a bar below the ceiling to scale', () => {
+    expect(barExtent(100 * BAHT, axis)).toEqual({ start: 0, end: 0.125, clipped: false });
+  });
+
+  it('cuts a bar above the ceiling at the ceiling', () => {
+    expect(barExtent(10_000 * BAHT, axis)).toEqual({ start: 0, end: 1, clipped: true });
+  });
+
+  it('does not cut a bar that reaches the ceiling exactly', () => {
+    expect(barExtent(800 * BAHT, axis)).toEqual({ start: 0, end: 1, clipped: false });
+  });
+});
+
+describe('fullRangeAxis for savings rates', () => {
+  it('goes below zero when a cycle saved less than nothing, and skips cycles without income', () => {
+    const rates = [25 * PERCENT, -12 * PERCENT, 40 * PERCENT, null];
+
+    const axis = fullRangeAxis(rates, { minimumStep: PERCENT });
+
+    expect(axis).toEqual({ floor: -20 * PERCENT, ceiling: 40 * PERCENT, ticks: [-20 * PERCENT, 0, 20 * PERCENT, 40 * PERCENT] });
+    expect(axisPosition(0, axis)).toBeCloseTo(1 / 3);
+  });
+
+  it('draws a negative bar down from zero', () => {
+    const axis = { floor: -20 * PERCENT, ceiling: 40 * PERCENT, ticks: [-20 * PERCENT, 0, 20 * PERCENT, 40 * PERCENT] };
+
+    const bar = barExtent(-12 * PERCENT, axis);
+
+    expect(bar.start).toBeCloseTo(1 / 3);
+    expect(bar.end).toBeCloseTo(8 / 60);
+    expect(bar.clipped).toBe(false);
+  });
+});

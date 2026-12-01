@@ -7,7 +7,7 @@
     "db:up": "docker compose up -d --wait db",
     "typecheck": "pnpm -r typecheck",
     "lint": "pnpm -r lint && node scripts/check-pinned-versions.mjs && node scripts/check-no-comments.mjs",
-    "test": "pnpm --filter api test",
+    "test": "pnpm --filter api test && pnpm --filter web test",
     "test:e2e": "pnpm --filter e2e test"
   }
 }

@@ -1,0 +1,14 @@
+const NARROWEST_LABELLED_PERCENT = 14;
+
+export interface SegmentPart {
+  share: number;
+  labelInside: boolean;
+}
+
+export function segmentLayout(values: readonly number[]): SegmentPart[] {
+  const total = values.reduce((sum, value) => sum + value, 0);
+  return values.map((value) => ({
+    share: total > 0 ? value / total : 0,
+    labelInside: total > 0 && value * 100 >= NARROWEST_LABELLED_PERCENT * total,
+  }));
+}
