@@ -1,9 +1,8 @@
 import { type Category, type CategoryKind, MealKind, type PrismaClient } from '@prisma/client';
 import { ApiError } from '../api-error';
 import { isFoodAndDrinks } from '../categories/default-categories';
-import { calendarDateOf, storedDateOf } from '../thai-time';
+import { parseCalendarDate } from '../thai-time';
 
-const CALENDAR_DATE = /^\d{4}-\d{2}-\d{2}$/;
 export const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 const MAX_TITLE_LENGTH = 100;
 const MAX_NOTE_LENGTH = 500;
@@ -13,22 +12,11 @@ function isStorableText(text: string): boolean {
   return !text.includes('\u0000') && !BROKEN_SURROGATE.test(text);
 }
 
-export function parseCalendarDate(raw: unknown): string {
-  if (typeof raw !== 'string' || !isRealCalendarDate(raw)) throw new ApiError(400, 'INVALID_DATE', 'วันที่ไม่ถูกต้อง');
-  return raw;
-}
-
 export function parseEntryDate(raw: unknown, today: string): string {
   if (raw === undefined) return today;
   const date = parseCalendarDate(raw);
   if (date > today) throw new ApiError(400, 'DATE_IN_FUTURE', 'วันที่ต้องไม่เกินวันนี้');
   return date;
-}
-
-function isRealCalendarDate(text: string): boolean {
-  if (!CALENDAR_DATE.test(text)) return false;
-  const stored = storedDateOf(text);
-  return !Number.isNaN(stored.getTime()) && calendarDateOf(stored) === text;
 }
 
 export function parseTitle(raw: unknown): string {

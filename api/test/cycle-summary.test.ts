@@ -1,0 +1,228 @@
+import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
+import { householdOfTwo } from './fixtures';
+import { client, resetDatabase, startTestApp, TestClock, type TestApp } from './harness';
+
+const SECOND_OF_DECEMBER_IN_BANGKOK = new Date('2026-12-02T05:00:00.000Z');
+const DAYS_FROM_27_NOV_TO_2_DEC = 6;
+
+const clock = new TestClock(SECOND_OF_DECEMBER_IN_BANGKOK);
+let t: TestApp;
+
+beforeAll(async () => {
+  t = await startTestApp({ clock });
+});
+afterAll(() => t.close());
+beforeEach(async () => {
+  await resetDatabase(t.db);
+  clock.set(SECOND_OF_DECEMBER_IN_BANGKOK);
+});
+
+async function household() {
+  const { api } = await householdOfTwo(t);
+  const travel = await t.db.category.create({ data: { kind: 'EXPENSE', name: 'เดินทาง', sortOrder: 0 } });
+  const salary = await t.db.category.create({ data: { kind: 'INCOME', name: 'เงินเดือน', sortOrder: 0 } });
+  const record = async (fields: Record<string, unknown>) => {
+    const reply = await api.post('/entries', { title: 'รายการทดสอบ', ...fields });
+    expect(reply.status).toBe(201);
+  };
+  const expense = (amount: string, fields: Record<string, unknown> = {}) =>
+    record({ amount, categoryId: travel.id, ...fields });
+  const income = (amount: string, fields: Record<string, unknown> = {}) =>
+    record({ type: 'INCOME', amount, categoryId: salary.id, ...fields });
+  const loanOut = (amount: string, fields: Record<string, unknown> = {}) => record({ type: 'LOAN_OUT', amount, ...fields });
+  const loanRepayment = (amount: string, fields: Record<string, unknown> = {}) =>
+    record({ type: 'LOAN_REPAYMENT', amount, ...fields });
+  const summary = async (query = '') => (await api.get(`/cycle-summary${query}`)).body;
+  return { api, expense, income, loanOut, loanRepayment, summary };
+}
+
+describe('ยอดหลักของรอบบัญชีปัจจุบัน', () => {
+  it('answers the current cycle with its dates and neighbours', async () => {
+    const { api } = await household();
+
+    const reply = await api.get('/cycle-summary');
+
+    expect(reply.status).toBe(200);
+    expect(reply.body.cycle).toEqual({
+      start: '2026-11-27',
+      end: '2026-12-24',
+      days: 28,
+      namedAfter: '2026-12',
+      previousStart: '2026-10-27',
+      nextStart: '2026-12-25',
+    });
+  });
+
+  it('adds up income and expenses dated in the cycle, and the balance and savings rate that follow', async () => {
+    const { income, expense, summary } = await household();
+    await income('32000', { date: '2026-11-27' });
+    await income('8000');
+    await expense('9000.50', { splitMethod: 'HALF' });
+    await expense('999.50', { date: '2026-11-30' });
+    await expense('80', { date: '2026-11-26' });
+    await income('700', { date: '2026-11-26' });
+
+    expect(await summary()).toMatchObject({
+      incomeSatang: 4000000,
+      expenseSatang: 1000000,
+      balanceSatang: 3000000,
+      savingsRateBasisPoints: 7500,
+      entryCount: 4,
+    });
+  });
+
+  it('leaves loans out and loan repayments out of every total above, and reports each on its own', async () => {
+    const { income, expense, loanOut, loanRepayment, summary } = await household();
+    await income('1000');
+    await expense('400');
+    await loanOut('1500');
+    await loanOut('250.25', { date: '2026-11-28' });
+    await loanRepayment('500');
+    await loanOut('90', { date: '2026-11-26' });
+
+    expect(await summary()).toMatchObject({
+      incomeSatang: 100000,
+      expenseSatang: 40000,
+      balanceSatang: 60000,
+      savingsRateBasisPoints: 6000,
+      entryCount: 2,
+      loanOutSatang: 175025,
+      loanRepaymentSatang: 50000,
+    });
+  });
+
+  it('answers zeroes, and no savings rate, for a cycle with no entries', async () => {
+    const { summary } = await household();
+
+    expect(await summary()).toMatchObject({
+      incomeSatang: 0,
+      expenseSatang: 0,
+      balanceSatang: 0,
+      savingsRateBasisPoints: null,
+      averageDailyExpenseSatang: 0,
+      entryCount: 0,
+      loanOutSatang: 0,
+      loanRepaymentSatang: 0,
+    });
+  });
+});
+
+describe('ยอดรวมก้อนใหญ่', () => {
+  it('adds up three expenses of the largest amount an entry can hold', async () => {
+    const { expense, income, summary } = await household();
+    await expense('9999999.99');
+    await expense('9999999.99');
+    await expense('9999999.99');
+    await income('9999999.99');
+
+    expect(await summary()).toMatchObject({
+      incomeSatang: 999999999,
+      expenseSatang: 2999999997,
+      balanceSatang: -1999999998,
+      savingsRateBasisPoints: -20000,
+    });
+  });
+});
+
+describe('อัตราการออม', () => {
+  it('has no savings rate when there is no income, even with expenses', async () => {
+    const { expense, summary } = await household();
+    await expense('400');
+
+    expect(await summary()).toMatchObject({ balanceSatang: -40000, savingsRateBasisPoints: null });
+  });
+
+  it('rounds two thirds to 66.67 percent', async () => {
+    const { income, expense, summary } = await household();
+    await income('3');
+    await expense('1');
+
+    expect((await summary()).savingsRateBasisPoints).toBe(6667);
+  });
+
+  it('rounds minus two thirds to minus 66.67 percent', async () => {
+    const { income, expense, summary } = await household();
+    await income('3');
+    await expense('5');
+
+    expect((await summary()).savingsRateBasisPoints).toBe(-6667);
+  });
+
+  it('is negative when the household spent more than it earned', async () => {
+    const { income, expense, summary } = await household();
+    await income('100');
+    await expense('150');
+
+    expect(await summary()).toMatchObject({ balanceSatang: -5000, savingsRateBasisPoints: -5000 });
+  });
+});
+
+describe('รายจ่ายเฉลี่ยต่อวัน', () => {
+  it('divides the expenses of the current cycle by the days so far, today included', async () => {
+    const { expense, summary } = await household();
+    await expense('10000');
+
+    expect(await summary()).toMatchObject({
+      daysCounted: DAYS_FROM_27_NOV_TO_2_DEC,
+      averageDailyExpenseSatang: 166667,
+    });
+  });
+
+  it('rounds half a satang a day up to one satang', async () => {
+    const { expense, summary } = await household();
+    await expense('0.03');
+
+    expect(await summary()).toMatchObject({ daysCounted: DAYS_FROM_27_NOV_TO_2_DEC, averageDailyExpenseSatang: 1 });
+  });
+
+  it('counts one day on the first day of the cycle, even just after midnight in Thailand', async () => {
+    const { expense, summary } = await household();
+    clock.set(new Date('2026-12-24T17:30:00.000Z'));
+    await expense('120');
+
+    expect(await summary()).toMatchObject({
+      cycle: { start: '2026-12-25' },
+      daysCounted: 1,
+      averageDailyExpenseSatang: 12000,
+    });
+  });
+
+  it('divides the expenses of a cycle that has ended by every day of that cycle', async () => {
+    const { expense, summary } = await household();
+    await expense('80', { date: '2026-11-26' });
+
+    expect(await summary('?cycle=2026-11-01')).toMatchObject({
+      cycle: { start: '2026-10-27', end: '2026-11-26', days: 31 },
+      expenseSatang: 8000,
+      daysCounted: 31,
+      averageDailyExpenseSatang: 258,
+    });
+  });
+
+  it('has no average for a cycle that has not started', async () => {
+    const { summary } = await household();
+
+    expect(await summary('?cycle=2026-12-25')).toMatchObject({
+      cycle: { start: '2026-12-25', end: '2027-01-26' },
+      daysCounted: 0,
+      averageDailyExpenseSatang: null,
+    });
+  });
+});
+
+describe('คำขอที่ไม่ถูกต้อง', () => {
+  it.each(['2026-02-30', 'december', ''])('refuses %j as the date of a cycle', async (cycle) => {
+    const { api } = await household();
+
+    const reply = await api.get(`/cycle-summary?cycle=${cycle}`);
+
+    expect(reply.status).toBe(400);
+    expect(reply.body).toEqual({ code: 'INVALID_DATE', message: 'วันที่ไม่ถูกต้อง' });
+  });
+
+  it('is closed to visitors without a session', async () => {
+    const reply = await client(t.baseUrl).get('/cycle-summary');
+
+    expect(reply.status).toBe(401);
+  });
+});

@@ -19,6 +19,17 @@ export function formatBaht(satang: number): string {
   return remainder === 0 ? whole : `${whole}.${String(remainder).padStart(2, '0')}`;
 }
 
+export function formatSignedBaht(satang: number): string {
+  return satang < 0 ? '-' + formatBaht(-satang) : formatBaht(satang);
+}
+
+export function formatPercent(basisPoints: number): string {
+  const hundredths = Math.abs(basisPoints) % 100;
+  const whole = (Math.abs(basisPoints) - hundredths) / 100;
+  const sign = basisPoints < 0 ? '-' : '';
+  return sign + whole + (hundredths === 0 ? '' : '.' + String(hundredths).padStart(2, '0')) + '%';
+}
+
 function midnightUtc(date: CalendarDate): Date {
   return new Date(`${date}T00:00:00.000Z`);
 }

@@ -54,6 +54,12 @@ function startMonthIndexOf(date: string, cycleStartDay: number): number {
   return monthIndex;
 }
 
+export function daysElapsed(cycle: Cycle, today: string): number {
+  if (today < cycle.start) return 0;
+  if (today > cycle.end) return cycle.days;
+  return (storedDateOf(today).getTime() - storedDateOf(cycle.start).getTime()) / DAY_MS + 1;
+}
+
 export function cycleOf(date: string, cycleStartDay: number): Cycle {
   return cycleStartingIn(startMonthIndexOf(date, cycleStartDay), cycleStartDay);
 }

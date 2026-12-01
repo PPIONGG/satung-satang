@@ -1,11 +1,9 @@
 import { Body, Controller, Delete, Get, HttpCode, HttpStatus, Inject, Param, Post, Put, Query } from '@nestjs/common';
 import { Member } from '../auth/auth.guard';
 import { CLOCK, type Clock } from '../clock';
-import { cycleOf, DEFAULT_CYCLE_START_DAY, nextCycle, previousCycle } from '../cycle';
 import type { CurrentMember } from '../members/member';
 import { PrismaService } from '../prisma.service';
-import { storedDateOf, thaiDate } from '../thai-time';
-import { parseCalendarDate } from './entry-fields';
+import { datesWithin, requestedCycle } from '../requested-cycle';
 import { entryViewInclude, toEntryView } from './entry-view';
 import { deleteEntry, editEntry, findEntry, recordEntry } from './entry-store';
 
@@ -22,24 +20,13 @@ export class EntriesController {
 
   @Get()
   async list(@Query('cycle') dateInCycle: unknown) {
-    const startDay = DEFAULT_CYCLE_START_DAY;
-    const cycle = cycleOf(
-      dateInCycle === undefined ? thaiDate(this.clock.now()) : parseCalendarDate(dateInCycle),
-      startDay,
-    );
+    const cycle = requestedCycle(dateInCycle, this.clock.now());
     const entries = await this.prisma.entry.findMany({
-      where: { date: { gte: storedDateOf(cycle.start), lte: storedDateOf(cycle.end) } },
+      where: { date: datesWithin(cycle) },
       orderBy: [{ date: 'desc' }, { createdAt: 'desc' }],
       include: entryViewInclude,
     });
-    return {
-      cycle: {
-        ...cycle,
-        previousStart: previousCycle(cycle, startDay).start,
-        nextStart: nextCycle(cycle, startDay).start,
-      },
-      entries: entries.map(toEntryView),
-    };
+    return { cycle, entries: entries.map(toEntryView) };
   }
 
   @Post()

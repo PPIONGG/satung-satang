@@ -9,6 +9,7 @@ import { EntriesController } from './entries/entries.controller';
 import { MembersController } from './members/members.controller';
 import { LoginThrottleService } from './auth/login-throttle.service';
 import { SessionsService } from './auth/sessions.service';
+import { CycleSummaryController } from './cycle-summary/cycle-summary.controller';
 import { CLOCK, type Clock } from './clock';
 import { AppConfig } from './config';
 import { PrismaService } from './prisma.service';
@@ -36,7 +37,7 @@ export class AppModule {
     return {
       module: AppModule,
       imports: [CoreModule.register(clock)],
-      controllers: [StatusController, AuthController, CategoriesController, EntriesController, MembersController],
+      controllers: [StatusController, AuthController, CategoriesController, EntriesController, MembersController, CycleSummaryController],
       providers: [
         SessionsService,
         LoginThrottleService,

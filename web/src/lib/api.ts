@@ -66,6 +66,19 @@ export interface Cycle {
   nextStart: CalendarDate;
 }
 
+export interface CycleSummary {
+  cycle: Cycle;
+  incomeSatang: number;
+  expenseSatang: number;
+  balanceSatang: number;
+  savingsRateBasisPoints: number | null;
+  daysCounted: number;
+  averageDailyExpenseSatang: number | null;
+  entryCount: number;
+  loanOutSatang: number;
+  loanRepaymentSatang: number;
+}
+
 export interface SystemStatus {
   database: { status: 'ok'; version: string };
   now: string;
