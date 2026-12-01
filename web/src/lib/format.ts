@@ -47,6 +47,12 @@ const thaiWeekdayAndDate = new Intl.DateTimeFormat('th-TH', {
   timeZone: 'UTC',
 });
 
+const thaiYear = new Intl.DateTimeFormat('th-TH', { year: 'numeric', timeZone: 'UTC' });
+
+export function formatThaiYear(year: number): string {
+  return thaiYear.format(new Date(Date.UTC(year, 0, 1))).replace(/[^0-9]/g, '');
+}
+
 export function formatCycleName(namedAfter: string): string {
   return 'รอบเดือน' + thaiMonthAndYear.format(midnightUtc(namedAfter + '-01'));
 }

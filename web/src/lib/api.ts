@@ -108,6 +108,20 @@ export interface FoodBudget {
   members: MemberFoodBudget[];
 }
 
+export interface YearTotals {
+  incomeSatang: number;
+  expenseSatang: number;
+  balanceSatang: number;
+  savingsRateBasisPoints: number | null;
+  expenseByCategory: { category: Category; expenseSatang: number }[];
+}
+
+export interface YearSummary {
+  year: number;
+  cycles: (YearTotals & { cycle: Pick<Cycle, 'start' | 'end' | 'days' | 'namedAfter'> })[];
+  total: YearTotals;
+}
+
 export interface SystemStatus {
   database: { status: 'ok'; version: string };
   now: string;

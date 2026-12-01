@@ -10,6 +10,7 @@ export interface Cycle {
 }
 
 const DAY_MS = 24 * 60 * 60 * 1000;
+const MONTHS_IN_YEAR = 12;
 const SATURDAY = 6;
 const SUNDAY = 0;
 
@@ -70,4 +71,13 @@ export function previousCycle(cycle: Cycle, cycleStartDay: number): Cycle {
 
 export function nextCycle(cycle: Cycle, cycleStartDay: number): Cycle {
   return cycleStartingIn(startMonthIndexOf(cycle.start, cycleStartDay) + 1, cycleStartDay);
+}
+
+export function cyclesNamedInYear(year: number, cycleStartDay: number): Cycle[] {
+  const january = `${year}-01`;
+  let cycle = cycleOf(`${year}-01-15`, cycleStartDay);
+  while (cycle.namedAfter > january) cycle = previousCycle(cycle, cycleStartDay);
+  const cycles = [cycle];
+  while (cycles.length < MONTHS_IN_YEAR) cycles.push(nextCycle(cycles[cycles.length - 1], cycleStartDay));
+  return cycles;
 }

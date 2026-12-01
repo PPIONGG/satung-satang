@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { cycleOf, nextCycle, previousCycle } from '../src/cycle';
+import { cycleOf, cyclesNamedInYear, nextCycle, previousCycle } from '../src/cycle';
 
 describe('รอบบัญชีจากวันเริ่มรอบ 27', () => {
   it('starts on the 27th when that is a weekday and ends the day before the next start', () => {
@@ -59,5 +59,16 @@ describe('ชื่อรอบเมื่อวันเริ่มรอบ�
     expect(cycleOf('2019-12-20', 2)).toEqual({ start: '2019-12-02', end: '2020-01-01', days: 31, namedAfter: '2020-01' });
     expect(cycleOf('2020-01-15', 2)).toEqual({ start: '2020-01-02', end: '2020-01-30', days: 29, namedAfter: '2020-02' });
     expect(cycleOf('2020-02-10', 2)).toEqual({ start: '2020-01-31', end: '2020-03-01', days: 31, namedAfter: '2020-03' });
+  });
+});
+
+describe('รอบบัญชีของปีเมื่อวันเริ่มรอบถูกเลื่อนข้ามเดือน', () => {
+  it('starts the year with the cycle named after January, whichever cycle holds mid January', () => {
+    const cycles = cyclesNamedInYear(2020, 2);
+
+    expect(cycles).toHaveLength(12);
+    expect(cycles[0]).toEqual({ start: '2019-12-02', end: '2020-01-01', days: 31, namedAfter: '2020-01' });
+    expect(cycles[1]).toEqual({ start: '2020-01-02', end: '2020-01-30', days: 29, namedAfter: '2020-02' });
+    expect(cycles[11].namedAfter).toBe('2020-12');
   });
 });
