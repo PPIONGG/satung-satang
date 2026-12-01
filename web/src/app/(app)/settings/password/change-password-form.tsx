@@ -3,11 +3,10 @@
 import { useRouter } from 'next/navigation';
 import { type FormEvent, useState } from 'react';
 import { PrimaryButton } from '@/components/primary-button';
-import { Input } from '@/components/ui/input';
+import { fieldClass } from '@/components/page-parts';
 import { callApi } from '@/lib/browser-api';
 
 const NEW_PASSWORD_MIN_LENGTH = 8;
-const fieldClass = 'h-12 bg-paper px-3 shadow-none md:text-base';
 
 interface Draft {
   currentPassword: string;
@@ -61,41 +60,41 @@ export function ChangePasswordForm({ username }: { username: string }) {
       <input type="text" name="username" autoComplete="username" value={username} readOnly hidden />
       <label className="flex flex-col gap-2">
         <span className="text-label">รหัสผ่านเดิม</span>
-        <Input
+        <input
           name="currentPassword"
           type="password"
           autoComplete="current-password"
           value={draft.currentPassword}
           onChange={(event) => update('currentPassword', event.target.value)}
-          className={fieldClass}
+          className={`${fieldClass} w-full`}
         />
       </label>
       <label className="flex flex-col gap-2">
         <span className="text-label">
           รหัสผ่านใหม่ <span className="font-normal text-ink-2">อย่างน้อย {NEW_PASSWORD_MIN_LENGTH} ตัวอักษร</span>
         </span>
-        <Input
+        <input
           name="newPassword"
           type="password"
           autoComplete="new-password"
           value={draft.newPassword}
           onChange={(event) => update('newPassword', event.target.value)}
-          className={fieldClass}
+          className={`${fieldClass} w-full`}
         />
       </label>
       <label className="flex flex-col gap-2">
         <span className="text-label">รหัสผ่านใหม่อีกครั้ง</span>
-        <Input
+        <input
           name="repeatedPassword"
           type="password"
           autoComplete="new-password"
           value={draft.repeatedPassword}
           onChange={(event) => update('repeatedPassword', event.target.value)}
-          className={fieldClass}
+          className={`${fieldClass} w-full`}
         />
       </label>
 
-      <div className="sticky bottom-0 -mx-gutter mt-auto flex flex-col gap-2 border-t border-line bg-background px-gutter pt-3 pb-[calc(var(--spacing-safe-bottom)+var(--spacing)*3)]">
+      <div className="sticky bottom-0 -mx-gutter mt-auto flex flex-col gap-2 border-t-2 border-line bg-bg px-gutter pt-3 pb-[calc(var(--spacing-safe-bottom)+var(--spacing)*3)]">
         {error ? (
           <p role="alert" className="text-body text-over">
             {error}

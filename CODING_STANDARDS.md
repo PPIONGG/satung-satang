@@ -1,6 +1,6 @@
 # มาตรฐานโค้ด
 
-ไฟล์นี้ให้ผู้ตรวจโค้ด (`/code-review`) ใช้ เก็บเฉพาะเรื่องที่ต้องใช้ดุลยพินิจ เรื่องที่ตรวจด้วยเครื่องได้อยู่ใน `pnpm lint` แล้ว ได้แก่ เวลาปัจจุบันต้องอ่านจาก Clock, หน้าจอใช้สีจาก theme token เท่านั้น (ADR 0007) และ dependency ต้อง pin เวอร์ชันตายตัว กฎกลางของเจ้าของโปรเจกต์อยู่ใน `Dev/core-rules.md` ของ repo `PPIONGG/second-brain` ซึ่ง clone ไว้ข้าง repo นี้ที่ `../second-brain/Dev/core-rules.md`
+ไฟล์นี้ให้ผู้ตรวจโค้ด (`/code-review`) ใช้ เก็บเฉพาะเรื่องที่ต้องใช้ดุลยพินิจ เรื่องที่ตรวจด้วยเครื่องได้อยู่ใน `pnpm lint` แล้ว ได้แก่ เวลาปัจจุบันต้องอ่านจาก Clock, หน้าจอใช้สีจาก theme token เท่านั้น (ADR 0018) และ dependency ต้อง pin เวอร์ชันตายตัว กฎกลางของเจ้าของโปรเจกต์อยู่ใน `Dev/core-rules.md` ของ repo `PPIONGG/second-brain` ซึ่ง clone ไว้ข้าง repo นี้ที่ `../second-brain/Dev/core-rules.md`
 
 ## ตรงตามใบงาน
 

@@ -2,6 +2,7 @@
 
 import { useRouter } from 'next/navigation';
 import { type FormEvent, useState } from 'react';
+import { fieldBoxClass, fieldBoxInputClass, smallPrimaryButtonClass } from '@/components/page-parts';
 import { callApi } from '@/lib/browser-api';
 
 export function SetBudgetForm({
@@ -39,7 +40,7 @@ export function SetBudgetForm({
       <label className="flex flex-col gap-2">
         <span className="text-label">งบค่ากินต่อรอบบัญชีของ{memberName}</span>
         <span className="flex items-center gap-2">
-          <span className="flex min-w-0 flex-1 items-baseline gap-1 bg-paper px-3 py-2">
+          <span className={`${fieldBoxClass} flex-1`}>
             <span className="text-ink-2">฿</span>
             <input
               inputMode="decimal"
@@ -50,13 +51,13 @@ export function SetBudgetForm({
                 setAmount(event.target.value);
                 setMessage(null);
               }}
-              className="w-full min-w-0 bg-transparent text-figure-md tabular-nums outline-none placeholder:text-disabled"
+              className={`${fieldBoxInputClass} money text-figure-md`}
             />
           </span>
           <button
             type="submit"
             disabled={busy || unchanged || amount.trim() === ''}
-            className="min-h-11 shrink-0 bg-primary px-4 text-label outline-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink disabled:bg-paper disabled:text-disabled"
+            className={`${smallPrimaryButtonClass} shrink-0`}
           >
             {busy ? 'กำลังบันทึก…' : 'บันทึกงบ'}
           </button>

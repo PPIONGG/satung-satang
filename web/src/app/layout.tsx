@@ -1,12 +1,27 @@
 import type { Metadata, Viewport } from 'next';
-import { Bai_Jamjuree } from 'next/font/google';
+import { IBM_Plex_Mono, Mali, Sarabun } from 'next/font/google';
 import { appDescription, appName, brandColours } from '@/lib/brand';
+import { ThemeScript } from '@/components/theme-script';
 import './globals.css';
 
-const baiJamjuree = Bai_Jamjuree({
+const sarabun = Sarabun({
   subsets: ['thai', 'latin'],
   weight: ['400', '500', '600', '700'],
-  variable: '--font-bai-jamjuree',
+  variable: '--font-sarabun',
+  display: 'swap',
+});
+
+const mali = Mali({
+  subsets: ['thai', 'latin'],
+  weight: ['600', '700'],
+  variable: '--font-mali',
+  display: 'swap',
+});
+
+const plexMono = IBM_Plex_Mono({
+  subsets: ['latin'],
+  weight: ['500', '600', '700'],
+  variable: '--font-plex-mono',
   display: 'swap',
 });
 
@@ -21,13 +36,19 @@ export const viewport: Viewport = {
   width: 'device-width',
   initialScale: 1,
   viewportFit: 'cover',
-  themeColor: brandColours.background,
+  themeColor: [
+    { media: '(prefers-color-scheme: light)', color: brandColours.bg },
+    { media: '(prefers-color-scheme: dark)', color: brandColours.bgDark },
+  ],
 };
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
-    <html lang="th" className={baiJamjuree.variable}>
-      <body className="min-h-dvh antialiased">{children}</body>
+    <html lang="th" className={`${sarabun.variable} ${mali.variable} ${plexMono.variable}`} suppressHydrationWarning>
+      <body className="min-h-dvh antialiased">
+        <ThemeScript />
+        {children}
+      </body>
     </html>
   );
 }

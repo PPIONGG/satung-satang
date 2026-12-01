@@ -1,6 +1,7 @@
 import type { Metadata } from 'next';
 import Link from 'next/link';
 import { ScreenTitle, Section } from '@/components/page-parts';
+import { ThemeToggle } from '@/components/theme-toggle';
 import { apiGet, type Member, type SystemStatus } from '@/lib/api';
 import { CycleStartDayForm } from './cycle-start-day-form';
 import { LogoutButton } from './logout-button';
@@ -23,7 +24,7 @@ export default async function SettingsPage({
     <>
       <ScreenTitle>ตั้งค่า</ScreenTitle>
       {passwordChanged && (
-        <p role="status" className="bg-primary-soft px-4 py-3 text-body">
+        <p role="status" className="rounded-card bg-primary-soft px-5 py-3 text-body">
           เปลี่ยนรหัสผ่านแล้ว อุปกรณ์อื่นถูกออกจากระบบแล้ว
         </p>
       )}
@@ -34,7 +35,7 @@ export default async function SettingsPage({
         </div>
         <Link
           href="/settings/password"
-          className="mt-3 flex min-h-11.5 items-center justify-between border-t border-line pt-3 text-body outline-none focus-visible:outline-2 focus-visible:outline-ink"
+          className="mt-1 flex min-h-11.5 items-center justify-between border-t border-line pt-3 text-body underline-offset-4 hover:underline"
         >
           เปลี่ยนรหัสผ่าน
           <span aria-hidden="true" className="text-ink-2">
@@ -42,10 +43,16 @@ export default async function SettingsPage({
           </span>
         </Link>
       </Section>
+      <Section title="การแสดงผล">
+        <div className="flex items-center justify-between gap-3">
+          <span className="text-body">ตั้งต้นตามเครื่อง กดเพื่อเลือกเอง เครื่องนี้จะจำไว้</span>
+          <ThemeToggle />
+        </div>
+      </Section>
       <Section title="หมวด">
         <Link
           href="/settings/categories"
-          className="flex min-h-11.5 items-center justify-between text-body outline-none focus-visible:outline-2 focus-visible:outline-ink"
+          className="flex min-h-11.5 items-center justify-between text-body underline-offset-4 hover:underline"
         >
           จัดการหมวดรายจ่ายและหมวดรายรับ
           <span aria-hidden="true" className="text-ink-2">

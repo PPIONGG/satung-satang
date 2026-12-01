@@ -6,6 +6,7 @@ import { entryTypeLabel } from '@/lib/entry-types';
 import { formatBaht, formatDayHeading, formatThaiDateTime } from '@/lib/format';
 import { mealKindLabel } from '@/lib/meal-kinds';
 import { ClosableScreen, ScreenError } from '@/components/closable-screen';
+import { cardClass, primaryButtonClass } from '@/components/page-parts';
 import { DeleteEntryButton } from './delete-entry-button';
 
 export const metadata: Metadata = { title: 'รายละเอียดรายการ' };
@@ -36,15 +37,15 @@ function EntryDetails({ entry }: { entry: Entry }) {
 
   return (
     <>
-      <div className="flex flex-col gap-1 bg-paper px-4 py-3">
+      <div className={`${cardClass} flex flex-col gap-1 p-5`}>
         <span className="text-body">{entry.title}</span>
-        <span className="text-figure-lg tabular-nums">{formatBaht(entry.totalSatang)}</span>
+        <span className="money text-figure-lg">{formatBaht(entry.totalSatang)}</span>
       </div>
-      <dl className="flex flex-col border-t-3 border-ink">
+      <dl className={`${cardClass} flex flex-col px-5 py-1`}>
         {facts.map(
           ([label, value]) =>
             value && (
-              <div key={label} className="flex items-baseline justify-between gap-3 border-b border-line py-3">
+              <div key={label} className="flex items-baseline justify-between gap-3 border-b border-line py-3 last:border-b-0">
                 <dt className="shrink-0 text-caption text-ink-2">{label}</dt>
                 <dd className="min-w-0 text-right text-body wrap-break-word">{value}</dd>
               </div>
@@ -54,7 +55,7 @@ function EntryDetails({ entry }: { entry: Entry }) {
       <div className="mt-auto flex flex-col gap-3 pb-[calc(var(--spacing-safe-bottom)+var(--spacing)*3)]">
         <Link
           href={`/entries/${entry.id}/edit`}
-          className="flex min-h-12 items-center justify-center bg-primary text-label-lg outline-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink"
+          className={primaryButtonClass}
         >
           แก้ไข
         </Link>

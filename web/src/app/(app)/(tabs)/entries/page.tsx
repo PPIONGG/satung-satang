@@ -1,7 +1,7 @@
 import type { Metadata } from 'next';
 import Link from 'next/link';
 import { CycleSwitcher, cycleQuery } from '@/components/cycle-switcher';
-import { ScreenTitle } from '@/components/page-parts';
+import { cardClass, ScreenTitle } from '@/components/page-parts';
 import { apiGet, type Cycle, type Entry } from '@/lib/api';
 import { ownershipLabel } from '@/lib/entry-ownership';
 import { entryTypeLabel } from '@/lib/entry-types';
@@ -32,7 +32,7 @@ export default async function EntriesPage({
     <>
       <ScreenTitle>รายการ</ScreenTitle>
       {recordedEntry && (
-        <p role="status" className="bg-primary-soft px-4 py-3 text-body">
+        <p role="status" className="rounded-card bg-primary-soft px-5 py-3 text-body">
           บันทึก “{recordedEntry.title}” {formatBaht(recordedEntry.totalSatang)} แล้ว
         </p>
       )}
@@ -44,13 +44,13 @@ export default async function EntriesPage({
         <>
           <CycleSwitcher cycle={result.data.cycle} page="/entries" />
           {result.data.entries.length === 0 ? (
-            <p className="border-t-3 border-ink pt-2 text-body text-ink-2">
+            <p className={`${cardClass} p-5 text-body text-ink-2`}>
               รอบบัญชีนี้ยังไม่มีรายการ แตะปุ่ม + เพื่อบันทึกรายการ
             </p>
           ) : (
             groupByDay(result.data.entries).map((day) => (
-              <section key={day.date} className="flex flex-col">
-                <h2 className="border-t-3 border-ink pt-2 text-section-title">{formatDayHeading(day.date)}</h2>
+              <section key={day.date} className={`${cardClass} flex flex-col p-4 sm:p-5`}>
+                <h2 className="text-section-title">{formatDayHeading(day.date)}</h2>
                 <ul className="flex flex-col">
                   {day.entries.map((entry) => (
                     <EntryRow key={entry.id} entry={entry} />
@@ -67,10 +67,10 @@ export default async function EntriesPage({
 
 function EntryRow({ entry }: { entry: Entry }) {
   return (
-    <li className="border-b border-line">
+    <li className="border-b border-line last:border-b-0">
       <Link
         href={`/entries/${entry.id}`}
-        className="flex items-start justify-between gap-3 py-3 outline-none focus-visible:outline-2 focus-visible:outline-ink"
+        className="flex items-start justify-between gap-3 py-3 hover:bg-paper"
       >
         <div className="flex min-w-0 flex-col">
           <span className="truncate text-body">{entry.title}</span>
@@ -80,7 +80,7 @@ function EntryRow({ entry }: { entry: Entry }) {
           <span className="text-caption text-ink-2">{ownershipLabel(entry)}</span>
           {entry.note && <span className="text-caption wrap-break-word text-ink-2">{entry.note}</span>}
         </div>
-        <span className="shrink-0 text-figure-sm tabular-nums">{formatBaht(entry.totalSatang)}</span>
+        <span className="money shrink-0 text-figure-sm">{formatBaht(entry.totalSatang)}</span>
       </Link>
     </li>
   );

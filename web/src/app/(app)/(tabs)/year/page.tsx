@@ -1,7 +1,7 @@
 import type { Metadata } from 'next';
 import Link from 'next/link';
 import { cyclePath } from '@/components/cycle-switcher';
-import { outlinedLinkClass, ScreenTitle, Section } from '@/components/page-parts';
+import { cardClass, ScreenTitle, secondaryButtonClass, Section } from '@/components/page-parts';
 import { apiGet, type YearSummary, type YearTotals } from '@/lib/api';
 import {
   formatBaht,
@@ -31,7 +31,7 @@ export default async function YearPage({ searchParams }: { searchParams: Promise
           <p role="alert" className="text-body text-over">
             {result.message}
           </p>
-          <Link href="/year" className={outlinedLinkClass}>
+          <Link href="/year" className={secondaryButtonClass}>
             กลับไปปีปัจจุบัน
           </Link>
         </>
@@ -46,16 +46,16 @@ function Year({ summary }: { summary: YearSummary }) {
   return (
     <>
       <nav aria-label="ปี" className="flex items-center justify-between gap-2">
-        <Link href={`/year?year=${summary.year - 1}`} aria-label="ปีก่อนหน้า" className={outlinedLinkClass}>
+        <Link href={`/year?year=${summary.year - 1}`} aria-label="ปีก่อนหน้า" className={secondaryButtonClass}>
           ก่อนหน้า
         </Link>
         <span className="text-label-lg">ปี {formatThaiYear(summary.year)}</span>
-        <Link href={`/year?year=${summary.year + 1}`} aria-label="ปีถัดไป" className={outlinedLinkClass}>
+        <Link href={`/year?year=${summary.year + 1}`} aria-label="ปีถัดไป" className={secondaryButtonClass}>
           ถัดไป
         </Link>
       </nav>
 
-      <section aria-label="ยอดรวมทั้งปี" className="flex flex-col gap-3 bg-paper px-4 py-4">
+      <section aria-label="ยอดรวมทั้งปี" className={`${cardClass} flex flex-col gap-3 p-5`}>
         <h2 className="text-section-title">ยอดรวมทั้งปี</h2>
         <YearFigures totals={summary.total} />
       </section>
@@ -88,14 +88,14 @@ function Figure({ label, value, over }: { label: string; value: string; over?: b
   return (
     <div className="flex min-w-0 flex-col">
       <dt className="text-caption text-ink-2">{label}</dt>
-      <dd className={`text-figure-sm tabular-nums wrap-anywhere ${over ? 'text-over' : ''}`}>{value}</dd>
+      <dd className={`money text-figure-sm wrap-anywhere ${over ? 'text-over' : ''}`}>{value}</dd>
     </div>
   );
 }
 
-const stickyColumnClass = 'sticky left-0 z-10 bg-background';
+const stickyColumnClass = 'sticky left-0 z-10 bg-card';
 const rowHeaderClass = `${stickyColumnClass} py-2 pr-3 text-left text-body font-normal`;
-const amountCellClass = 'px-3 py-2 text-right text-body tabular-nums whitespace-nowrap';
+const amountCellClass = 'money px-3 py-2 text-right text-body whitespace-nowrap';
 const yearCellClass = `${amountCellClass} border-l border-line font-semibold`;
 
 function CycleTable({ summary }: { summary: YearSummary }) {
@@ -130,12 +130,12 @@ function CycleTable({ summary }: { summary: YearSummary }) {
       role="region"
       aria-label="ตารางรายรอบบัญชี เลื่อนแนวนอนได้"
       tabIndex={0}
-      className="overflow-x-auto outline-none focus-visible:outline-2 focus-visible:outline-ink"
+      className="overflow-x-auto"
     >
       <table className="border-collapse">
         <caption className="sr-only">ยอดของแต่ละรอบบัญชีในปี {formatThaiYear(summary.year)} และรายจ่ายตามหมวด</caption>
         <thead>
-          <tr className="border-b border-ink">
+          <tr className="border-b-2 border-line">
             <th scope="col" className={stickyColumnClass}>
               <span className="sr-only">รายการ</span>
             </th>
@@ -199,7 +199,7 @@ function CycleHeader({ yearCycle: { cycle } }: { yearCycle: YearCycle }) {
     <th scope="col" className="p-0 text-right">
       <Link
         href={cyclePath('/', cycle.start)}
-        className="flex min-h-11 items-center justify-end px-3 text-label whitespace-nowrap underline-offset-4 outline-none hover:underline focus-visible:outline-2 focus-visible:outline-ink"
+        className="flex min-h-11 items-center justify-end px-3 text-label whitespace-nowrap underline-offset-4 hover:underline"
       >
         {formatShortCycleName(cycle.namedAfter)}
         <span className="sr-only">

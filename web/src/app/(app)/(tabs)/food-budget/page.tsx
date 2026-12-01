@@ -1,6 +1,6 @@
 import type { Metadata } from 'next';
 import { CycleSwitcher, cycleQuery } from '@/components/cycle-switcher';
-import { Line, ScreenTitle } from '@/components/page-parts';
+import { cardClass, Line, ScreenTitle } from '@/components/page-parts';
 import { apiGet, type FoodBudget, type MemberFoodBudget } from '@/lib/api';
 import { formatBaht, formatSignedBaht } from '@/lib/format';
 import { satangToBahtText } from '@/lib/money';
@@ -42,8 +42,8 @@ function MemberBudget({ row }: { row: MemberFoodBudget }) {
   const today = todayLabel(row);
 
   return (
-    <section aria-label={`งบค่ากินของ${row.member.displayName}`} className="flex flex-col gap-3">
-      <h2 className="border-t-3 border-ink pt-2 text-section-title">{row.member.displayName}</h2>
+    <section aria-label={`งบค่ากินของ${row.member.displayName}`} className={`${cardClass} flex flex-col gap-3 p-4 sm:p-5`}>
+      <h2 className="text-section-title">{row.member.displayName}</h2>
 
       {row.budgetSatang === null ? (
         <p className="text-body text-ink-2">
@@ -52,9 +52,9 @@ function MemberBudget({ row }: { row: MemberFoodBudget }) {
         </p>
       ) : (
         <>
-          <div className={`flex flex-col gap-1 px-4 py-3 ${row.overBudget ? 'bg-over-soft' : 'bg-paper'}`}>
+          <div className={`flex flex-col gap-1 rounded-tile px-4 py-3 ${row.overBudget ? 'bg-over-soft' : 'bg-paper'}`}>
             <span className="text-label">{row.overBudget ? 'ใช้เกินงบของรอบบัญชีนี้แล้ว' : 'งบที่เหลือ'}</span>
-            <span className={`text-input-amount tabular-nums wrap-anywhere ${row.overBudget ? 'text-over' : ''}`}>
+            <span className={`money text-input-amount wrap-anywhere ${row.overBudget ? 'text-over' : ''}`}>
               {formatSignedBaht(row.remainingSatang ?? 0)}
             </span>
             <span className="text-caption text-ink-2">

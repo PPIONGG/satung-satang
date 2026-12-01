@@ -12,9 +12,9 @@ const calendarRows: DayCell[][] = [
 ];
 
 const cellColour: Record<DayCell, string> = {
-  past: brandColours.tickPast,
+  past: brandColours.dayBar,
   today: brandColours.primary,
-  future: brandColours.background,
+  future: brandColours.card,
 };
 
 export function appIconResponse(size: number): ImageResponse {

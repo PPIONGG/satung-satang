@@ -4,7 +4,7 @@ import noComments from '../scripts/eslint-no-comments.mjs';
 
 const FIXED_COLOUR =
   '/\\b(?:text|bg|border|ring|outline|fill|stroke|from|via|to|decoration|divide|placeholder|caret|accent|shadow)-(?:(?:slate|gray|zinc|neutral|stone|red|orange|amber|yellow|lime|green|emerald|teal|cyan|sky|blue|indigo|violet|purple|fuchsia|pink|rose)-\\d{2,3}|black|white|\\[#)/';
-const COLOUR_MESSAGE = 'Use a theme token from globals.css (ADR 0007) instead of a fixed colour class.';
+const COLOUR_MESSAGE = 'Use a theme token from globals.css (ADR 0018) instead of a fixed colour class.';
 
 const config = [
   ...nextVitals,

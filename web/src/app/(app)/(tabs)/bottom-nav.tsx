@@ -29,7 +29,7 @@ function TabLink({ tab, current }: { tab: Tab; current: boolean }) {
       <Link
         href={tab.href}
         aria-current={current ? 'page' : undefined}
-        className="flex h-full flex-col items-center justify-center gap-0.5 text-caption text-ink-2 outline-none focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ink aria-[current=page]:font-bold aria-[current=page]:text-ink"
+        className="flex h-full flex-col items-center justify-center gap-0.5 text-caption text-ink-2 aria-[current=page]:font-bold aria-[current=page]:text-ink"
       >
         <tab.Icon />
         {tab.label}
@@ -51,7 +51,7 @@ export function BottomNav() {
           <Link
             href={recordEntryPath(pathname)}
             aria-label="บันทึกรายการใหม่"
-            className="-mt-fab-lift flex size-fab items-center justify-center rounded-full border-4 border-background bg-primary text-primary-foreground outline-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink"
+            className="-mt-fab-lift flex size-fab items-center justify-center rounded-full border-4 border-background bg-primary text-primary-foreground"
           >
             <PlusIcon />
           </Link>

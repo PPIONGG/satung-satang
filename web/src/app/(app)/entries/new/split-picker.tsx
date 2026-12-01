@@ -1,6 +1,7 @@
 'use client';
 
 import type { HouseholdMember, SplitMethod } from '@/lib/api';
+import { chipClass, fieldBoxClass, fieldBoxInputClass } from '@/components/page-parts';
 import { formatBaht } from '@/lib/format';
 import { customSharesGap, type SharePreview, type SplitDraft } from './split-preview';
 
@@ -10,8 +11,6 @@ const SPLIT_METHODS: { value: SplitMethod; label: string }[] = [
   { value: 'CUSTOM', label: 'กำหนดเอง' },
 ];
 
-const choiceClass =
-  'min-h-11.5 bg-background px-3 py-2 text-center text-body ring-1 ring-line ring-inset outline-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink aria-pressed:bg-primary aria-pressed:ring-0';
 
 export function SplitPicker({
   split,
@@ -33,14 +32,14 @@ export function SplitPicker({
   return (
     <fieldset className="flex flex-col gap-2">
       <legend className="mb-2 text-label">วิธีแบ่ง</legend>
-      <div className="grid grid-cols-3 gap-1">
+      <div className="grid grid-cols-3 gap-2">
         {SPLIT_METHODS.map((method) => (
           <button
             key={method.value}
             type="button"
             aria-pressed={split.splitMethod === method.value}
             onClick={() => onChange({ ...split, splitMethod: method.value })}
-            className={choiceClass}
+            className={chipClass}
           >
             {method.label}
           </button>
@@ -48,14 +47,14 @@ export function SplitPicker({
       </div>
 
       {split.splitMethod === 'SOLO' && (
-        <div className="grid grid-cols-2 gap-1">
+        <div className="grid grid-cols-2 gap-2">
           {members.map((member) => (
             <button
               key={member.id}
               type="button"
               aria-pressed={split.soloMemberId === member.id}
               onClick={() => onChange({ ...split, soloMemberId: member.id })}
-              className={choiceClass}
+              className={chipClass}
             >
               {member.id === viewerId ? `ของฉัน (${member.displayName})` : `ของ${member.displayName}`}
             </button>
@@ -64,11 +63,11 @@ export function SplitPicker({
       )}
 
       {split.splitMethod === 'CUSTOM' ? (
-        <div className="flex flex-col gap-1">
+        <div className="flex flex-col gap-2">
           {members.map((member) => (
             <label key={member.id} className="flex items-center justify-between gap-3 text-body">
               <span className="min-w-0 truncate">{member.displayName}</span>
-              <span className="flex w-40 shrink-0 items-baseline gap-1 bg-paper px-3 py-2">
+              <span className={`${fieldBoxClass} w-40 shrink-0`}>
                 <span className="text-ink-2">฿</span>
                 <input
                   inputMode="decimal"
@@ -78,7 +77,7 @@ export function SplitPicker({
                   onChange={(event) =>
                     onChange({ ...split, customShares: { ...split.customShares, [member.id]: event.target.value } })
                   }
-                  className="w-full min-w-0 bg-transparent text-right text-figure-sm tabular-nums outline-none placeholder:text-disabled"
+                  className={`${fieldBoxInputClass} money text-right text-figure-sm`}
                 />
               </span>
             </label>
@@ -94,7 +93,7 @@ export function SplitPicker({
           {shares.map((share) => (
             <li key={share.member.id} className="flex items-baseline justify-between gap-3 border-b border-line py-2 text-body">
               <span className="min-w-0 truncate">{share.member.displayName}</span>
-              <span className="shrink-0 text-figure-sm tabular-nums">
+              <span className="money shrink-0 text-figure-sm">
                 {share.satang === null ? '฿–' : formatBaht(share.satang)}
               </span>
             </li>

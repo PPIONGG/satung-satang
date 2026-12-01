@@ -2,7 +2,7 @@
 
 import { useRouter } from 'next/navigation';
 import { useState } from 'react';
-import { Button } from '@/components/ui/button';
+import { secondaryButtonClass } from '@/components/page-parts';
 import { callApi } from '@/lib/browser-api';
 
 export function LogoutButton() {
@@ -26,13 +26,13 @@ export function LogoutButton() {
   return (
     <div className="flex items-center gap-2">
       {error && (
-        <span role="alert" className="text-xs text-destructive">
+        <span role="alert" className="text-caption text-over">
           {error}
         </span>
       )}
-      <Button variant="outline" size="sm" onClick={logout} disabled={busy}>
+      <button type="button" onClick={logout} disabled={busy} className={secondaryButtonClass}>
         ออกจากระบบ
-      </Button>
+      </button>
     </div>
   );
 }

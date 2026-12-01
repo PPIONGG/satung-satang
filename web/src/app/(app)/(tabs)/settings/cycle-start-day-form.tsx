@@ -2,11 +2,10 @@
 
 import { useRouter } from 'next/navigation';
 import { type FormEvent, useState } from 'react';
+import { numberFieldClass, secondaryButtonClass, smallPrimaryButtonClass } from '@/components/page-parts';
 import { callApi } from '@/lib/browser-api';
 
 const DAY_OF_MONTH = /^(?:[1-9]|[12]\d|3[01])$/;
-const buttonClass =
-  'flex min-h-11 flex-1 items-center justify-center px-4 text-label outline-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink disabled:bg-paper disabled:text-disabled';
 
 export function CycleStartDayForm({ currentDay }: { currentDay: number }) {
   const router = useRouter();
@@ -55,7 +54,7 @@ export function CycleStartDayForm({ currentDay }: { currentDay: number }) {
             setDay(event.target.value);
             setMessage(null);
           }}
-          className="h-11 w-20 bg-paper px-3 text-right text-figure-md tabular-nums outline-none focus-visible:outline-2 focus-visible:outline-ink"
+          className={`${numberFieldClass} w-20`}
         />
       </label>
       <p className="text-caption text-ink-2">
@@ -64,7 +63,7 @@ export function CycleStartDayForm({ currentDay }: { currentDay: number }) {
       {!isDayOfMonth && typedDay !== '' && <p className="text-caption text-over">ใส่เลขวันของเดือน ตั้งแต่ 1 ถึง 31</p>}
 
       {confirming ? (
-        <div role="group" aria-label="ยืนยันการแก้วันเริ่มรอบ" className="flex flex-col gap-2 bg-over-soft px-4 py-3">
+        <div role="group" aria-label="ยืนยันการแก้วันเริ่มรอบ" className="flex flex-col gap-3 rounded-tile bg-over-soft px-4 py-3">
           <p role="alert" className="text-body">
             การแก้วันเริ่มรอบเป็นวันที่ {typedDay} มีผลกับทุกรอบบัญชีรวมรอบเก่า ยอดสรุปและงบของรอบเก่าจะเปลี่ยนตาม
           </p>
@@ -73,17 +72,17 @@ export function CycleStartDayForm({ currentDay }: { currentDay: number }) {
               type="button"
               disabled={busy}
               onClick={() => setConfirming(false)}
-              className={`${buttonClass} ring-1 ring-line ring-inset`}
+              className={`${secondaryButtonClass} flex-1`}
             >
               ยกเลิก
             </button>
-            <button type="button" disabled={busy} onClick={save} className={`${buttonClass} bg-primary`}>
+            <button type="button" disabled={busy} onClick={save} className={`${smallPrimaryButtonClass} flex-1`}>
               {busy ? 'กำลังบันทึก…' : 'ยืนยัน'}
             </button>
           </div>
         </div>
       ) : (
-        <button type="submit" disabled={!isDayOfMonth || unchanged} className={`${buttonClass} bg-primary`}>
+        <button type="submit" disabled={!isDayOfMonth || unchanged} className={smallPrimaryButtonClass}>
           แก้วันเริ่มรอบ
         </button>
       )}

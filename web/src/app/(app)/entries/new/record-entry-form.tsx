@@ -2,8 +2,8 @@
 
 import { useRouter } from 'next/navigation';
 import { type FormEvent, useState } from 'react';
+import { chipClass, compactChipClass, fieldBoxClass, fieldBoxInputClass, fieldClass } from '@/components/page-parts';
 import { PrimaryButton } from '@/components/primary-button';
-import { Input } from '@/components/ui/input';
 import type { CategoryChoice, Entry, EntryType, HouseholdMember, MealKind } from '@/lib/api';
 import { callApi } from '@/lib/browser-api';
 import { ENTRY_TYPES } from '@/lib/entry-types';
@@ -43,10 +43,6 @@ function missingStep(
   return missingSplitStep(draft.split, shares, draft.amount);
 }
 
-const choiceClass =
-  'min-h-11.5 bg-background px-3 py-2 text-left text-body ring-1 ring-line ring-inset outline-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink aria-pressed:bg-primary aria-pressed:ring-0';
-const typeChoiceClass = `${choiceClass} px-1 text-center`;
-const fieldClass = 'h-12 bg-paper px-3 shadow-none md:text-base';
 
 function splitFields(split: SplitDraft, shares: SharePreview[]) {
   if (split.splitMethod === 'SOLO') return { splitMethod: split.splitMethod, soloMemberId: split.soloMemberId };
@@ -173,14 +169,14 @@ export function RecordEntryForm({
     <form onSubmit={submit} className="flex flex-1 flex-col gap-section">
       <fieldset>
         <legend className="mb-2 text-label">ประเภทรายการ</legend>
-        <div className="grid grid-cols-4 gap-1">
+        <div className="grid grid-cols-4 gap-2">
           {ENTRY_TYPES.map((type) => (
             <button
               key={type.value}
               type="button"
               aria-pressed={draft.type === type.value}
               onClick={() => changeType(type.value)}
-              className={typeChoiceClass}
+              className={compactChipClass}
             >
               {type.label}
             </button>
@@ -190,7 +186,7 @@ export function RecordEntryForm({
 
       <label className="flex flex-col gap-2">
         <span className="text-label">จำนวนเงิน</span>
-        <span className="flex items-baseline gap-1 bg-paper px-4 py-2">
+        <span className={fieldBoxClass}>
           <span className="text-figure-lg text-ink-2">฿</span>
           <input
             name="amount"
@@ -199,7 +195,7 @@ export function RecordEntryForm({
             placeholder="0"
             value={draft.amount}
             onChange={(event) => update('amount', event.target.value)}
-            className="w-full min-w-0 bg-transparent text-input-amount tabular-nums outline-none placeholder:text-disabled"
+            className={`${fieldBoxInputClass} money text-input-amount`}
           />
         </span>
       </label>
@@ -210,14 +206,14 @@ export function RecordEntryForm({
           {categories.length === 0 ? (
             <p className="text-body text-ink-2">{isExpense ? 'ยังไม่มีหมวดรายจ่าย' : 'ยังไม่มีหมวดรายรับ'}</p>
           ) : (
-            <div className="grid grid-cols-2 gap-1">
+            <div className="grid grid-cols-2 gap-2">
               {categories.map((category) => (
                 <button
                   key={category.id}
                   type="button"
                   aria-pressed={draft.categoryId === category.id}
                   onClick={() => update('categoryId', category.id)}
-                  className={choiceClass}
+                  className={chipClass}
                 >
                   {category.name}
                 </button>
@@ -230,14 +226,14 @@ export function RecordEntryForm({
       {requiresMealKind && (
         <fieldset>
           <legend className="mb-2 text-label">ชนิดค่ากิน</legend>
-          <div className="grid grid-cols-2 gap-1">
+          <div className="grid grid-cols-2 gap-2">
             {MEAL_KINDS.map((kind) => (
               <button
                 key={kind.value}
                 type="button"
                 aria-pressed={draft.mealKind === kind.value}
                 onClick={() => update('mealKind', kind.value)}
-                className={choiceClass}
+                className={chipClass}
               >
                 {kind.label}
               </button>
@@ -248,13 +244,13 @@ export function RecordEntryForm({
 
       <label className="flex flex-col gap-2">
         <span className="text-label">ชื่อรายการ</span>
-        <Input
+        <input
           name="title"
           autoComplete="off"
           maxLength={TITLE_MAX_LENGTH}
           value={draft.title}
           onChange={(event) => update('title', event.target.value)}
-          className={fieldClass}
+          className={`${fieldClass} w-full`}
         />
       </label>
 
@@ -275,17 +271,17 @@ export function RecordEntryForm({
         <span className="text-label">
           หมายเหตุ <span className="font-normal text-ink-2">ไม่บังคับ</span>
         </span>
-        <Input
+        <input
           name="note"
           autoComplete="off"
           maxLength={NOTE_MAX_LENGTH}
           value={draft.note}
           onChange={(event) => update('note', event.target.value)}
-          className={fieldClass}
+          className={`${fieldClass} w-full`}
         />
       </label>
 
-      <div className="sticky bottom-0 -mx-gutter mt-auto flex flex-col gap-2 border-t border-line bg-background px-gutter pt-3 pb-[calc(var(--spacing-safe-bottom)+var(--spacing)*3)]">
+      <div className="sticky bottom-0 -mx-gutter mt-auto flex flex-col gap-2 border-t-2 border-line bg-bg px-gutter pt-3 pb-[calc(var(--spacing-safe-bottom)+var(--spacing)*3)]">
         {error ? (
           <p role="alert" className="text-body text-over">
             {error}

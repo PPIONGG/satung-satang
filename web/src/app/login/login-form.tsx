@@ -3,12 +3,9 @@
 import { useRouter } from 'next/navigation';
 import { type FormEvent, useState } from 'react';
 import { PrimaryButton } from '@/components/primary-button';
-import { Input } from '@/components/ui/input';
-import { Label } from '@/components/ui/label';
+import { fieldClass } from '@/components/page-parts';
 import { callApi } from '@/lib/browser-api';
 
-const labelClass = 'font-semibold';
-const inputClass = 'h-12 bg-paper px-3 shadow-none md:text-base';
 
 export function LoginForm() {
   const router = useRouter();
@@ -36,10 +33,10 @@ export function LoginForm() {
   return (
     <form onSubmit={submit} className="flex flex-col gap-4">
       <div className="flex flex-col gap-2">
-        <Label htmlFor="username" className={labelClass}>
+        <label htmlFor="username" className="text-label">
           ชื่อผู้ใช้
-        </Label>
-        <Input
+        </label>
+        <input
           id="username"
           name="username"
           autoComplete="username"
@@ -47,14 +44,14 @@ export function LoginForm() {
           autoCorrect="off"
           spellCheck={false}
           required
-          className={inputClass}
+          className={`${fieldClass} w-full`}
         />
       </div>
       <div className="flex flex-col gap-2">
-        <Label htmlFor="password" className={labelClass}>
+        <label htmlFor="password" className="text-label">
           รหัสผ่าน
-        </Label>
-        <Input id="password" name="password" type="password" autoComplete="current-password" required className={inputClass} />
+        </label>
+        <input id="password" name="password" type="password" autoComplete="current-password" required className={`${fieldClass} w-full`} />
       </div>
       {error && (
         <p role="alert" className="text-body text-over">

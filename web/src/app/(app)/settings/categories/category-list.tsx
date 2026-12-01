@@ -4,13 +4,12 @@ import { useRouter } from 'next/navigation';
 import { type FormEvent, useState } from 'react';
 import type { ManagedCategory } from '@/lib/api';
 import type { ApiResult } from '@/lib/api-result';
+import { cardClass, confirmDangerButtonClass, dangerButtonClass, fieldClass, secondaryButtonClass, smallPrimaryButtonClass } from '@/components/page-parts';
 import { callApi } from '@/lib/browser-api';
 
 const NAME_MAX_LENGTH = 40;
-const smallButtonClass =
-  'flex min-h-11 min-w-11 items-center justify-center px-3 text-label ring-1 ring-line ring-inset outline-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink disabled:text-disabled';
-const nameInputClass =
-  'h-11 min-w-0 flex-1 bg-paper px-3 text-body outline-none focus-visible:outline-2 focus-visible:outline-ink';
+const smallButtonClass = `${secondaryButtonClass} min-w-11`;
+const nameInputClass = `${fieldClass} flex-1`;
 
 type CategoryKind = 'EXPENSE' | 'INCOME';
 
@@ -56,8 +55,8 @@ export function CategoryList({
   }
 
   return (
-    <section aria-label={title} className="flex flex-col gap-3">
-      <h2 className="border-t-3 border-ink pt-2 text-section-title">{title}</h2>
+    <section aria-label={title} className={`${cardClass} flex flex-col gap-3 p-4 sm:p-5`}>
+      <h2 className="text-section-title">{title}</h2>
       {error && (
         <p role="alert" className="text-body text-over">
           {error}
@@ -65,7 +64,7 @@ export function CategoryList({
       )}
       <ul className="flex flex-col">
         {categories.map((category, index) => (
-          <li key={category.id} className="flex flex-col gap-2 border-b border-line py-3">
+          <li key={category.id} className="flex flex-col gap-2 border-b border-line py-3 last:border-b-0">
             {renamingId === category.id ? (
               <RenameForm
                 category={category}
@@ -133,7 +132,7 @@ export function CategoryList({
                     type="button"
                     disabled={busy}
                     onClick={() => setDeletingId(category.id)}
-                    className={`${smallButtonClass} text-over`}
+                    className={dangerButtonClass}
                   >
                     ลบ
                   </button>
@@ -155,7 +154,7 @@ export function CategoryList({
                       await run(callApi('DELETE', `/categories/${category.id}`));
                       setDeletingId(null);
                     }}
-                    className={`${smallButtonClass} bg-over-soft text-over`}
+                    className={confirmDangerButtonClass}
                   >
                     ยืนยันลบ
                   </button>
@@ -179,7 +178,7 @@ export function CategoryList({
           }}
           className={nameInputClass}
         />
-        <button type="submit" disabled={busy || !newName.trim()} className={`${smallButtonClass} bg-primary ring-0 disabled:bg-paper`}>
+        <button type="submit" disabled={busy || !newName.trim()} className={smallPrimaryButtonClass}>
           เพิ่ม
         </button>
       </form>
@@ -220,7 +219,7 @@ function RenameForm({
       <button type="button" disabled={busy} onClick={onCancel} className={smallButtonClass}>
         ยกเลิก
       </button>
-      <button type="submit" disabled={busy || unchanged || !name.trim()} className={`${smallButtonClass} bg-primary ring-0 disabled:bg-paper`}>
+      <button type="submit" disabled={busy || unchanged || !name.trim()} className={smallPrimaryButtonClass}>
         บันทึก
       </button>
     </form>

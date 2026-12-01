@@ -1,5 +1,6 @@
 'use client';
 
+import { fieldClass } from '@/components/page-parts';
 import { type CalendarDate, dayOfMonth, daysBefore, formatShortThaiDate, weekdayAbbreviation } from '@/lib/format';
 
 const RECENT_DAYS = 7;
@@ -24,7 +25,7 @@ export function DayPicker({
           {selected === today && ' · วันนี้'}
         </span>
       </legend>
-      <div className="grid grid-cols-7 gap-0.75">
+      <div className="grid grid-cols-7 gap-1.5">
         {recentDays.map((day) => (
           <button
             key={day}
@@ -32,7 +33,7 @@ export function DayPicker({
             aria-pressed={day === selected}
             aria-label={formatShortThaiDate(day)}
             onClick={() => onSelect(day)}
-            className="flex h-15.5 flex-col items-center justify-center border-t-5 border-primary bg-background ring-1 ring-line ring-inset outline-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink aria-pressed:bg-primary aria-pressed:ring-0"
+            className="flex h-15.5 flex-col items-center justify-center rounded-tile border-2 border-transparent bg-btn-off text-ink motion-safe:transition hover:shadow-lift motion-safe:hover:-translate-y-px aria-pressed:border-ink aria-pressed:bg-primary aria-pressed:text-on-primary"
           >
             <span className="text-caption font-semibold">{weekdayAbbreviation(day)}</span>
             <span className="text-figure-lg tabular-nums">{dayOfMonth(day)}</span>
@@ -46,7 +47,7 @@ export function DayPicker({
           max={today}
           value={selected}
           onChange={(event) => event.target.value && onSelect(event.target.value)}
-          className="h-11 bg-paper px-3 text-label-lg text-ink outline-none focus-visible:outline-2 focus-visible:outline-ink"
+          className={fieldClass}
         />
       </label>
     </fieldset>

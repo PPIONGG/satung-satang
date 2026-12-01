@@ -1,7 +1,7 @@
 import type { Metadata } from 'next';
 import Link from 'next/link';
 import { CycleSwitcher, cyclePath, cycleQuery } from '@/components/cycle-switcher';
-import { Line, ScreenTitle, Section } from '@/components/page-parts';
+import { cardClass, Line, ScreenTitle, secondaryButtonClass, Section } from '@/components/page-parts';
 import { apiGet, type ChangeSincePrevious, type CycleSummary } from '@/lib/api';
 import { formatBaht, formatPercent, formatShortThaiDate, formatSignedBaht } from '@/lib/format';
 
@@ -32,9 +32,9 @@ function Summary({ summary }: { summary: CycleSummary }) {
     <>
       <CycleSwitcher cycle={summary.cycle} page="/" />
 
-      <section aria-label="คงเหลือ" className="flex flex-col gap-1 bg-paper px-4 py-4">
+      <section aria-label="คงเหลือ" className={`${cardClass} flex flex-col gap-1 p-5`}>
         <span className="text-label">คงเหลือ</span>
-        <span className={`text-hero tabular-nums wrap-anywhere ${overspent ? 'text-over' : ''}`}>
+        <span className={`money text-hero wrap-anywhere ${overspent ? 'text-over' : ''}`}>
           {formatSignedBaht(summary.balanceSatang)}
         </span>
         <span className="text-caption text-ink-2">
@@ -44,7 +44,7 @@ function Summary({ summary }: { summary: CycleSummary }) {
         </span>
       </section>
 
-      <dl className="grid grid-cols-2 gap-1">
+      <dl className="grid grid-cols-2 gap-2">
         <Figure label="รายรับ" value={formatBaht(summary.incomeSatang)} />
         <Figure label="รายจ่าย" value={formatBaht(summary.expenseSatang)} />
         <Figure
@@ -104,10 +104,10 @@ function Summary({ summary }: { summary: CycleSummary }) {
         ) : (
           <ol className="flex flex-col">
             {summary.largestExpenses.map((entry, index) => (
-              <li key={entry.id} className="border-b border-line">
+              <li key={entry.id} className="border-b border-line last:border-b-0">
                 <Link
                   href={`/entries/${entry.id}`}
-                  className="flex items-baseline justify-between gap-3 py-3 outline-none focus-visible:outline-2 focus-visible:outline-ink"
+                  className="flex items-baseline justify-between gap-3 py-3 hover:bg-paper"
                 >
                   <span className="flex min-w-0 flex-col">
                     <span className="truncate text-body">
@@ -117,7 +117,7 @@ function Summary({ summary }: { summary: CycleSummary }) {
                       {[entry.category?.name, formatShortThaiDate(entry.date)].filter(Boolean).join(' · ')}
                     </span>
                   </span>
-                  <span className="shrink-0 text-figure-sm tabular-nums">{formatBaht(entry.totalSatang)}</span>
+                  <span className="money shrink-0 text-figure-sm">{formatBaht(entry.totalSatang)}</span>
                 </Link>
               </li>
             ))}
@@ -135,7 +135,7 @@ function Summary({ summary }: { summary: CycleSummary }) {
 
       <Link
         href={cyclePath('/entries', summary.cycle.start)}
-        className="flex min-h-11 items-center justify-center text-label ring-1 ring-line ring-inset outline-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink"
+        className={secondaryButtonClass}
       >
         ดูรายการของรอบนี้
       </Link>
@@ -145,9 +145,9 @@ function Summary({ summary }: { summary: CycleSummary }) {
 
 function Figure({ label, value, note }: { label: string; value: string; note?: string }) {
   return (
-    <div className="flex min-w-0 flex-col gap-1 px-3 py-3 ring-1 ring-line ring-inset">
+    <div className={`${cardClass} flex min-w-0 flex-col gap-1 p-4`}>
       <dt className="text-caption text-ink-2">{label}</dt>
-      <dd className="text-figure-sm tabular-nums wrap-break-word">{value}</dd>
+      <dd className="money text-figure-sm wrap-break-word">{value}</dd>
       {note && <dd className="text-caption text-ink-2">{note}</dd>}
     </div>
   );

@@ -18,7 +18,7 @@ export function ClosableScreen({
         <Link
           href={closeHref}
           aria-label="ปิด"
-          className="-mr-2 flex size-11 items-center justify-center text-ink outline-none focus-visible:outline-2 focus-visible:outline-ink"
+          className="-mr-2 flex size-11 items-center justify-center rounded-full text-ink hover:bg-btn-off"
         >
           <CloseIcon />
         </Link>

@@ -12,8 +12,8 @@ export default function manifest(): MetadataRoute.Manifest {
     start_url: '/',
     scope: '/',
     display: 'standalone',
-    background_color: brandColours.background,
-    theme_color: brandColours.background,
+    background_color: brandColours.bg,
+    theme_color: brandColours.bg,
     icons: installIconSizes.flatMap((size) => {
       const icon = { src: `/icon/${size}`, sizes: `${size}x${size}`, type: 'image/png' };
       return [

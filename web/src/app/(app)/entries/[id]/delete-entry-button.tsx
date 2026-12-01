@@ -2,12 +2,11 @@
 
 import { useRouter } from 'next/navigation';
 import { useState } from 'react';
+import { confirmDangerButtonClass, dangerButtonClass, secondaryButtonClass } from '@/components/page-parts';
 import { callApi } from '@/lib/browser-api';
 import type { CalendarDate } from '@/lib/format';
 
 const ALREADY_DELETED = 404;
-const buttonClass =
-  'flex min-h-12 flex-1 items-center justify-center px-3 text-label-lg ring-1 ring-line ring-inset outline-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink disabled:text-disabled';
 
 export function DeleteEntryButton({ entryId, entryDate }: { entryId: string; entryDate: CalendarDate }) {
   const router = useRouter();
@@ -36,7 +35,7 @@ export function DeleteEntryButton({ entryId, entryDate }: { entryId: string; ent
 
   if (!confirming) {
     return (
-      <button type="button" onClick={() => setConfirming(true)} className={`${buttonClass} text-over`}>
+      <button type="button" onClick={() => setConfirming(true)} className={dangerButtonClass}>
         ลบรายการ
       </button>
     );
@@ -51,10 +50,10 @@ export function DeleteEntryButton({ entryId, entryDate }: { entryId: string; ent
         </p>
       )}
       <div className="flex gap-2">
-        <button type="button" disabled={busy} onClick={cancel} className={buttonClass}>
+        <button type="button" disabled={busy} onClick={cancel} className={`${secondaryButtonClass} flex-1`}>
           ยกเลิก
         </button>
-        <button type="button" disabled={busy} onClick={deleteEntry} className={`${buttonClass} bg-over-soft text-over`}>
+        <button type="button" disabled={busy} onClick={deleteEntry} className={`${confirmDangerButtonClass} flex-1`}>
           {busy ? 'กำลังลบ…' : 'ยืนยันลบ'}
         </button>
       </div>
