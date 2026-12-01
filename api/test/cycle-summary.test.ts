@@ -85,7 +85,7 @@ describe('ยอดหลักของรอบบัญชีปัจจุ�
       expenseSatang: 40000,
       balanceSatang: 60000,
       savingsRateBasisPoints: 6000,
-      entryCount: 2,
+      entryCount: 5,
       loanOutSatang: 175025,
       loanRepaymentSatang: 50000,
     });

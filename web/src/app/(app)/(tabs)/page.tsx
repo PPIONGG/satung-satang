@@ -54,7 +54,7 @@ function Summary({ summary }: { summary: CycleSummary }) {
           }
           note={summary.daysCounted > 0 ? `จาก ${summary.daysCounted} วัน` : 'รอบนี้ยังไม่เริ่ม'}
         />
-        <Figure label="จำนวนรายการ" value={`${summary.entryCount} รายการ`} note="รายรับและรายจ่าย" />
+        <Figure label="จำนวนรายการ" value={`${summary.entryCount} รายการ`} note="ทุกประเภทรายการ" />
       </dl>
 
       <Section title="ให้ยืมและรับคืน">

@@ -27,7 +27,6 @@ export class CycleSummaryController {
       _count: true,
     });
     const totalOf = (type: EntryType) => totals.find((total) => total.type === type)?._sum.totalSatang ?? 0;
-    const countOf = (type: EntryType) => totals.find((total) => total.type === type)?._count ?? 0;
 
     const incomeSatang = totalOf('INCOME');
     const expenseSatang = totalOf('EXPENSE');
@@ -42,7 +41,7 @@ export class CycleSummaryController {
         incomeSatang === 0 ? null : divideRoundingHalfAwayFromZero(balanceSatang * BASIS_POINTS_OF_WHOLE, incomeSatang),
       daysCounted,
       averageDailyExpenseSatang: daysCounted === 0 ? null : divideRoundingHalfAwayFromZero(expenseSatang, daysCounted),
-      entryCount: countOf('INCOME') + countOf('EXPENSE'),
+      entryCount: totals.reduce((count, total) => count + total._count, 0),
       loanOutSatang: totalOf('LOAN_OUT'),
       loanRepaymentSatang: totalOf('LOAN_REPAYMENT'),
     };
