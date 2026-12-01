@@ -4,8 +4,9 @@ import { useRouter } from 'next/navigation';
 import { type FormEvent, useState } from 'react';
 import { PrimaryButton } from '@/components/primary-button';
 import { Input } from '@/components/ui/input';
-import type { CategoryChoice, Entry, HouseholdMember, MealKind } from '@/lib/api';
+import type { CategoryChoice, Entry, EntryType, HouseholdMember, MealKind } from '@/lib/api';
 import { callApi } from '@/lib/browser-api';
+import { ENTRY_TYPES } from '@/lib/entry-types';
 import type { CalendarDate } from '@/lib/format';
 import { DayPicker } from './day-picker';
 import { SplitPicker } from './split-picker';
@@ -16,6 +17,7 @@ const NOTE_MAX_LENGTH = 500;
 const KEPT_WHEN_OFFLINE = 'ข้อมูลที่กรอกยังอยู่ กดบันทึกอีกครั้งเมื่อต่อเน็ตได้';
 
 interface Draft {
+  type: EntryType;
   amount: string;
   categoryId: string;
   mealKind: MealKind | null;
@@ -30,11 +32,17 @@ const MEAL_KINDS: { value: MealKind; label: string }[] = [
   { value: 'SNACK_AND_DRINK', label: 'ขนมและเครื่องดื่ม' },
 ];
 
-function missingStep(draft: Draft, shares: SharePreview[], requiresMealKind: boolean): string | null {
+function missingStep(
+  draft: Draft,
+  shares: SharePreview[],
+  requiresCategory: boolean,
+  requiresMealKind: boolean,
+): string | null {
   if (!draft.amount.trim()) return 'ใส่จำนวนเงินก่อน';
-  if (!draft.categoryId) return 'เลือกหมวดก่อน';
+  if (requiresCategory && !draft.categoryId) return 'เลือกหมวดก่อน';
   if (requiresMealKind && !draft.mealKind) return 'เลือกชนิดค่ากินก่อน';
   if (!draft.title.trim()) return 'ใส่ชื่อรายการก่อน';
+  if (draft.type !== 'EXPENSE') return null;
   if (draft.split.splitMethod === 'CUSTOM') {
     if (shares.some((share) => !draft.split.customShares[share.member.id]?.trim())) return 'ใส่ส่วนแบ่งของแต่ละคนก่อน';
     if (shares.some((share) => !share.satang)) return 'ส่วนแบ่งของแต่ละคนต้องเป็นจำนวนเงินที่มากกว่าศูนย์';
@@ -48,6 +56,7 @@ function missingStep(draft: Draft, shares: SharePreview[], requiresMealKind: boo
 
 const choiceClass =
   'min-h-11.5 bg-background px-3 py-2 text-left text-body ring-1 ring-line ring-inset outline-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink aria-pressed:bg-primary aria-pressed:ring-0';
+const typeChoiceClass = `${choiceClass} px-1 text-center`;
 const fieldClass = 'h-12 bg-paper px-3 shadow-none md:text-base';
 
 function splitFields(split: SplitDraft, shares: SharePreview[]) {
@@ -59,19 +68,22 @@ function splitFields(split: SplitDraft, shares: SharePreview[]) {
   };
 }
 
-export function RecordExpenseForm({
-  categories,
+export function RecordEntryForm({
+  expenseCategories,
+  incomeCategories,
   today,
   members,
   recorderId,
 }: {
-  categories: CategoryChoice[];
+  expenseCategories: CategoryChoice[];
+  incomeCategories: CategoryChoice[];
   today: CalendarDate;
   members: HouseholdMember[];
   recorderId: string;
 }) {
   const router = useRouter();
   const [draft, setDraft] = useState<Draft>({
+    type: 'EXPENSE',
     amount: '',
     categoryId: '',
     mealKind: null,
@@ -82,13 +94,27 @@ export function RecordExpenseForm({
   });
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  const canSplit = members.length === 2;
+  const isExpense = draft.type === 'EXPENSE';
+  const requiresCategory = isExpense || draft.type === 'INCOME';
+  const categories = isExpense ? expenseCategories : incomeCategories;
+  const canSplit = isExpense && members.length === 2;
   const shares = previewShares(draft.split, draft.amount, members, recorderId);
-  const requiresMealKind = categories.some((category) => category.id === draft.categoryId && category.requiresMealKind);
-  const missing = missingStep(draft, shares, requiresMealKind);
+  const requiresMealKind =
+    isExpense && categories.some((category) => category.id === draft.categoryId && category.requiresMealKind);
+  const missing = missingStep(draft, shares, requiresCategory, requiresMealKind);
+  const readyHint = !isExpense
+    ? 'รายการนี้เป็นของฉันคนเดียว'
+    : canSplit
+      ? 'ตรวจส่วนแบ่งของแต่ละคนแล้วกดบันทึก'
+      : 'วิธีแบ่ง: ของฉันคนเดียว';
 
   function update<K extends keyof Draft>(field: K, value: Draft[K]) {
     setDraft((current) => ({ ...current, [field]: value }));
+    setError(null);
+  }
+
+  function changeType(type: EntryType) {
+    setDraft((current) => (current.type === type ? current : { ...current, type, categoryId: '', mealKind: null }));
     setError(null);
   }
 
@@ -98,13 +124,14 @@ export function RecordExpenseForm({
     setBusy(true);
     setError(null);
     const result = await callApi<{ entry: Entry }>('POST', '/entries', {
+      type: draft.type,
       amount: draft.amount,
-      categoryId: draft.categoryId,
+      categoryId: requiresCategory ? draft.categoryId : undefined,
       mealKind: requiresMealKind ? draft.mealKind : undefined,
       title: draft.title,
       date: draft.pickedDate ?? undefined,
       note: draft.note,
-      ...splitFields(draft.split, shares),
+      ...(isExpense ? splitFields(draft.split, shares) : {}),
     });
     if (result.ok) {
       router.push(`/entries?recorded=${result.data.entry.id}`);
@@ -116,6 +143,23 @@ export function RecordExpenseForm({
 
   return (
     <form onSubmit={submit} className="flex flex-1 flex-col gap-section">
+      <fieldset>
+        <legend className="mb-2 text-label">ประเภทรายการ</legend>
+        <div className="grid grid-cols-4 gap-1">
+          {ENTRY_TYPES.map((type) => (
+            <button
+              key={type.value}
+              type="button"
+              aria-pressed={draft.type === type.value}
+              onClick={() => changeType(type.value)}
+              className={typeChoiceClass}
+            >
+              {type.label}
+            </button>
+          ))}
+        </div>
+      </fieldset>
+
       <label className="flex flex-col gap-2">
         <span className="text-label">จำนวนเงิน</span>
         <span className="flex items-baseline gap-1 bg-paper px-4 py-2">
@@ -132,26 +176,28 @@ export function RecordExpenseForm({
         </span>
       </label>
 
-      <fieldset>
-        <legend className="mb-2 text-label">หมวด</legend>
-        {categories.length === 0 ? (
-          <p className="text-body text-ink-2">ยังไม่มีหมวดรายจ่าย</p>
-        ) : (
-          <div className="grid grid-cols-2 gap-1">
-            {categories.map((category) => (
-              <button
-                key={category.id}
-                type="button"
-                aria-pressed={draft.categoryId === category.id}
-                onClick={() => update('categoryId', category.id)}
-                className={choiceClass}
-              >
-                {category.name}
-              </button>
-            ))}
-          </div>
-        )}
-      </fieldset>
+      {requiresCategory && (
+        <fieldset>
+          <legend className="mb-2 text-label">หมวด</legend>
+          {categories.length === 0 ? (
+            <p className="text-body text-ink-2">{isExpense ? 'ยังไม่มีหมวดรายจ่าย' : 'ยังไม่มีหมวดรายรับ'}</p>
+          ) : (
+            <div className="grid grid-cols-2 gap-1">
+              {categories.map((category) => (
+                <button
+                  key={category.id}
+                  type="button"
+                  aria-pressed={draft.categoryId === category.id}
+                  onClick={() => update('categoryId', category.id)}
+                  className={choiceClass}
+                >
+                  {category.name}
+                </button>
+              ))}
+            </div>
+          )}
+        </fieldset>
+      )}
 
       {requiresMealKind && (
         <fieldset>
@@ -217,7 +263,7 @@ export function RecordExpenseForm({
             {error}
           </p>
         ) : (
-          <p className="text-caption text-ink-2">{missing ?? (canSplit ? 'ตรวจส่วนแบ่งของแต่ละคนแล้วกดบันทึก' : 'วิธีแบ่ง: ของฉันคนเดียว')}</p>
+          <p className="text-caption text-ink-2">{missing ?? readyHint}</p>
         )}
         <PrimaryButton type="submit" disabled={missing !== null || busy}>
           {busy ? 'กำลังบันทึก…' : 'บันทึก'}

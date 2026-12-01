@@ -1,6 +1,7 @@
 import type { Metadata } from 'next';
 import { ScreenTitle } from '@/components/page-parts';
 import { apiGet, type Entry } from '@/lib/api';
+import { entryTypeLabel } from '@/lib/entry-types';
 import { formatBaht, formatShortThaiDate } from '@/lib/format';
 
 export const metadata: Metadata = { title: 'รายการ' };
@@ -41,7 +42,7 @@ function EntryRow({ entry }: { entry: Entry }) {
       <div className="flex min-w-0 flex-col">
         <span className="truncate text-body">{entry.title}</span>
         <span className="text-caption text-ink-2">
-          {entry.category?.name} · {formatShortThaiDate(entry.date)}
+          {[entryTypeLabel(entry.type), entry.category?.name, formatShortThaiDate(entry.date)].filter(Boolean).join(' · ')}
         </span>
         {entry.note && <span className="text-caption break-words text-ink-2">{entry.note}</span>}
       </div>

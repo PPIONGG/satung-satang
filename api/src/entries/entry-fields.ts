@@ -1,4 +1,4 @@
-import { type Category, MealKind, type PrismaClient } from '@prisma/client';
+import { type Category, type CategoryKind, MealKind, type PrismaClient } from '@prisma/client';
 import { ApiError } from '../api-error';
 import { isFoodAndDrinks } from '../categories/default-categories';
 import { calendarDateOf, storedDateOf } from '../thai-time';
@@ -46,20 +46,33 @@ export function parseNote(raw: unknown): string | null {
   return note || null;
 }
 
-export async function findExpenseCategory(db: Pick<PrismaClient, 'category'>, raw: unknown): Promise<Category> {
+const WRONG_CATEGORY_KIND: Record<CategoryKind, { code: string; message: string }> = {
+  EXPENSE: { code: 'CATEGORY_NOT_EXPENSE', message: 'เลือกหมวดของรายจ่าย' },
+  INCOME: { code: 'CATEGORY_NOT_INCOME', message: 'เลือกหมวดของรายรับ' },
+};
+
+export async function findCategory(
+  db: Pick<PrismaClient, 'category'>,
+  kind: CategoryKind,
+  raw: unknown,
+): Promise<Category> {
   if (raw === undefined || raw === null || raw === '') throw new ApiError(400, 'CATEGORY_REQUIRED', 'เลือกหมวด');
   const category = typeof raw === 'string' && UUID.test(raw) ? await db.category.findUnique({ where: { id: raw } }) : null;
   if (!category) throw new ApiError(400, 'CATEGORY_NOT_FOUND', 'ไม่พบหมวดนี้ เลือกหมวดใหม่');
-  if (category.kind !== 'EXPENSE') throw new ApiError(400, 'CATEGORY_NOT_EXPENSE', 'เลือกหมวดของรายจ่าย');
+  if (category.kind !== kind) {
+    throw new ApiError(400, WRONG_CATEGORY_KIND[kind].code, WRONG_CATEGORY_KIND[kind].message);
+  }
   if (category.hidden) throw new ApiError(400, 'CATEGORY_HIDDEN', 'หมวดนี้ถูกซ่อนแล้ว เลือกหมวดอื่น');
   return category;
 }
 
+export function refuseMealKind(raw: unknown): null {
+  if (raw === undefined || raw === null) return null;
+  throw new ApiError(400, 'MEAL_KIND_NOT_ALLOWED', 'ชนิดค่ากินใช้ได้กับหมวดอาหารและเครื่องดื่มเท่านั้น');
+}
+
 export function parseMealKind(raw: unknown, category: Category): MealKind | null {
-  if (!isFoodAndDrinks(category)) {
-    if (raw === undefined || raw === null) return null;
-    throw new ApiError(400, 'MEAL_KIND_NOT_ALLOWED', 'ชนิดค่ากินใช้ได้กับหมวดอาหารและเครื่องดื่มเท่านั้น');
-  }
+  if (!isFoodAndDrinks(category)) return refuseMealKind(raw);
   if (raw === undefined || raw === null || raw === '') throw new ApiError(400, 'MEAL_KIND_REQUIRED', 'เลือกชนิดค่ากิน');
   const mealKind = Object.values(MealKind).find((kind) => kind === raw);
   if (mealKind === undefined) throw new ApiError(400, 'INVALID_MEAL_KIND', 'ไม่รู้จักชนิดค่ากินนี้');

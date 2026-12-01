@@ -4,7 +4,7 @@ import { CLOCK, type Clock } from '../clock';
 import type { CurrentMember } from '../members/member';
 import { PrismaService } from '../prisma.service';
 import { entryViewInclude, toEntryView } from './entry-view';
-import { recordExpense } from './record-expense';
+import { recordEntry } from './record-entry';
 
 @Controller('entries')
 export class EntriesController {
@@ -25,6 +25,6 @@ export class EntriesController {
   @Post()
   async record(@Member() member: CurrentMember, @Body() body: unknown) {
     const fields = body !== null && typeof body === 'object' ? (body as Record<string, unknown>) : {};
-    return { entry: await recordExpense(this.prisma, member, fields, this.clock.now()) };
+    return { entry: await recordEntry(this.prisma, member, fields, this.clock.now()) };
   }
 }

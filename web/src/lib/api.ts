@@ -36,9 +36,11 @@ export interface CategoryChoice extends Category {
   requiresMealKind: boolean;
 }
 
+export type EntryType = 'INCOME' | 'EXPENSE' | 'LOAN_OUT' | 'LOAN_REPAYMENT';
+
 export interface Entry {
   id: string;
-  type: 'INCOME' | 'EXPENSE' | 'LOAN_OUT' | 'LOAN_REPAYMENT';
+  type: EntryType;
   date: string;
   title: string;
   note: string | null;
@@ -47,6 +49,7 @@ export interface Entry {
   splitMethod: SplitMethod | null;
   mealKind: MealKind | null;
   shares: { member: HouseholdMember; amountSatang: number }[];
+  owner: HouseholdMember | null;
   createdBy: HouseholdMember;
   createdAt: string;
 }

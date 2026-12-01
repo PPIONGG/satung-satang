@@ -17,6 +17,7 @@ model Member {
   createdEntries Entry[]      @relation("EntryCreatedBy")
   updatedEntries Entry[]      @relation("EntryUpdatedBy")
   shares         EntryShare[]
+  ownedEntries   Entry[]      @relation("EntryOwner")
 }
 
 enum CategoryKind {
@@ -66,6 +67,8 @@ model Entry {
   category    Category?    @relation(fields: [categoryId], references: [id], onDelete: Restrict)
   splitMethod SplitMethod?
   mealKind    MealKind?
+  ownerId     String?      @db.Uuid
+  owner       Member?      @relation("EntryOwner", fields: [ownerId], references: [id], onDelete: Restrict)
   createdById String       @db.Uuid
   createdBy   Member       @relation("EntryCreatedBy", fields: [createdById], references: [id], onDelete: Restrict)
   createdAt   DateTime     @db.Timestamptz(3)
@@ -76,6 +79,7 @@ model Entry {
 
   @@index([date])
   @@index([categoryId])
+  @@index([ownerId])
 }
 
 model EntryShare {

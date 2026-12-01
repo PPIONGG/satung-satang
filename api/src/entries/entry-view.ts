@@ -6,6 +6,7 @@ const memberSummary = { select: { id: true, displayName: true } } as const;
 export const entryViewInclude = {
   category: { select: { id: true, name: true } },
   shares: { select: { member: memberSummary, amountSatang: true }, orderBy: { member: { username: 'asc' } } },
+  owner: memberSummary,
   createdBy: memberSummary,
 } satisfies Prisma.EntryInclude;
 
@@ -23,6 +24,7 @@ export function toEntryView(entry: EntryWithView) {
     splitMethod: entry.splitMethod,
     mealKind: entry.mealKind,
     shares: entry.shares,
+    owner: entry.owner,
     createdBy: entry.createdBy,
     createdAt: entry.createdAt.toISOString(),
   };
