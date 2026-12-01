@@ -1,0 +1,4 @@
+{$SATUNG_DOMAIN} {
+	encode zstd gzip
+	reverse_proxy satung-web:3000
+}
