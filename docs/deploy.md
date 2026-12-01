@@ -46,6 +46,10 @@ docker compose -f docker-compose.prod.yml exec api node dist/cli/create-member.j
 
 `create-member.js` ถามรหัสผ่านทีละข้อ สมาชิกแต่ละคนควรพิมพ์รหัสผ่านของตัวเอง
 
+### 4. ตั้งการสำรองข้อมูล
+
+ทำตาม [`docs/backup.md`](backup.md)
+
 ## Deploy เวอร์ชันใหม่
 
 ```sh

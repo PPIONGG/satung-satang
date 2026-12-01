@@ -1,0 +1,8 @@
+[Unit]
+Description=Back up the satung-satang database
+Requires=docker.service
+After=docker.service
+
+[Service]
+Type=oneshot
+ExecStart=/srv/satung-satang/deploy/backup/backup-db.sh

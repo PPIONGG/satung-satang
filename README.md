@@ -29,7 +29,7 @@ docker compose up --build
 
 API ใช้ migration ล่าสุดกับฐานข้อมูลเองทุกครั้งที่เริ่ม
 
-ขั้นตอนขึ้น VPS อยู่ใน [`docs/deploy.md`](docs/deploy.md)
+ขั้นตอนขึ้น VPS อยู่ใน [`docs/deploy.md`](docs/deploy.md) และการสำรองกับกู้คืนข้อมูลอยู่ใน [`docs/backup.md`](docs/backup.md)
 
 ### สร้างบัญชีสมาชิก
 
