@@ -5,19 +5,16 @@ export const SESSION_COOKIE = 'satung_session';
 export const SESSION_IDLE_DAYS = 30;
 export const SESSION_IDLE_MS = SESSION_IDLE_DAYS * 24 * 60 * 60 * 1000;
 
-const SESSION_COOKIE_OPTIONS: CookieOptions = {
-  httpOnly: true,
-  secure: true,
-  sameSite: 'lax',
-  path: '/',
-};
-
-export function setSessionCookie(res: Response, token: string): void {
-  res.cookie(SESSION_COOKIE, token, { ...SESSION_COOKIE_OPTIONS, maxAge: SESSION_IDLE_MS });
+function sessionCookieOptions(secure: boolean): CookieOptions {
+  return { httpOnly: true, secure, sameSite: 'lax', path: '/' };
 }
 
-export function clearSessionCookie(res: Response): void {
-  res.clearCookie(SESSION_COOKIE, SESSION_COOKIE_OPTIONS);
+export function setSessionCookie(res: Response, token: string, secure: boolean): void {
+  res.cookie(SESSION_COOKIE, token, { ...sessionCookieOptions(secure), maxAge: SESSION_IDLE_MS });
+}
+
+export function clearSessionCookie(res: Response, secure: boolean): void {
+  res.clearCookie(SESSION_COOKIE, sessionCookieOptions(secure));
 }
 
 export function readCookie(header: string | undefined, name: string): string | undefined {

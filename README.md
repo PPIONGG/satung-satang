@@ -134,6 +134,7 @@ clock.set(new Date('2027-01-01T16:59:59.000Z'));
 | `DATABASE_URL` | api | ที่อยู่ PostgreSQL (บังคับ) |
 | `E2E_DATABASE_URL` | เทสต์เบราว์เซอร์ | ฐานข้อมูลของเทสต์เบราว์เซอร์ ค่าตั้งต้นคือ `satung_e2e` บน `localhost:5434` ชื่อต้องลงท้ายด้วย `_e2e` |
 | `PORT` | api | port ของ API ค่าตั้งต้น 4000 |
+| `SESSION_COOKIE_SECURE` | api | `false` ปิด `Secure` ของ cookie session ใช้เฉพาะเทสต์เบราว์เซอร์บน http ไม่ตั้ง = `Secure` ห้ามตั้งบน VPS (ADR 0008) |
 | `API_URL` | web | ที่อยู่ API ที่ server ของ Next.js เรียก ค่าตั้งต้น `http://localhost:4000` |
 | `TEST_DATABASE_URL` | เทสต์ | ฐานข้อมูลของเทสต์ ค่าตั้งต้นคือ `satung_test` บน `localhost:5434` |
 | `POSTGRES_USER`, `POSTGRES_PASSWORD` | docker compose | บัญชี PostgreSQL ใน Docker ค่าตั้งต้นเป็นค่าสำหรับพัฒนา |

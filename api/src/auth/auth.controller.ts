@@ -1,6 +1,7 @@
 import { Body, Controller, Get, HttpCode, HttpStatus, Post, Req, Res } from '@nestjs/common';
 import type { Response } from 'express';
 import { ApiError } from '../api-error';
+import { AppConfig } from '../config';
 import { authenticate } from '../members/authenticate';
 import type { CurrentMember } from '../members/member';
 import { requireAcceptableNewPassword } from '../members/new-password';
@@ -17,6 +18,7 @@ export class AuthController {
     private readonly prisma: PrismaService,
     private readonly sessions: SessionsService,
     private readonly loginThrottle: LoginThrottleService,
+    private readonly config: AppConfig,
   ) {}
 
   @Get('me')
@@ -39,7 +41,7 @@ export class AuthController {
     );
     if (!member) throw new ApiError(401, 'INVALID_CREDENTIALS', 'ชื่อผู้ใช้หรือรหัสผ่านไม่ถูกต้อง');
 
-    setSessionCookie(res, await this.sessions.start(member.id));
+    setSessionCookie(res, await this.sessions.start(member.id), this.config.sessionCookieSecure);
     return { member };
   }
 
@@ -64,6 +66,6 @@ export class AuthController {
   @HttpCode(HttpStatus.NO_CONTENT)
   async logout(@Req() req: AuthenticatedRequest, @Res({ passthrough: true }) res: Response) {
     await this.sessions.end(req.sessionToken);
-    clearSessionCookie(res);
+    clearSessionCookie(res, this.config.sessionCookieSecure);
   }
 }

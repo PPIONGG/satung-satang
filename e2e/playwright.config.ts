@@ -21,7 +21,7 @@ export default defineConfig({
     {
       command: 'node support/prepare-database.mjs && pnpm --dir ../api build && node ../api/dist/main.js',
       port: API_PORT,
-      env: { DATABASE_URL: E2E_DATABASE_URL, PORT: String(API_PORT) },
+      env: { DATABASE_URL: E2E_DATABASE_URL, PORT: String(API_PORT), SESSION_COOKIE_SECURE: 'false' },
       reuseExistingServer: false,
       timeout: 120_000,
     },
