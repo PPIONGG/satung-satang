@@ -25,9 +25,15 @@ export type HouseholdMember = Pick<Member, 'id' | 'displayName'>;
 
 export type SplitMethod = 'SOLO' | 'HALF' | 'CUSTOM';
 
+export type MealKind = 'MAIN_MEAL' | 'SNACK_AND_DRINK';
+
 export interface Category {
   id: string;
   name: string;
+}
+
+export interface CategoryChoice extends Category {
+  requiresMealKind: boolean;
 }
 
 export interface Entry {
@@ -39,6 +45,7 @@ export interface Entry {
   totalSatang: number;
   category: Category | null;
   splitMethod: SplitMethod | null;
+  mealKind: MealKind | null;
   shares: { member: HouseholdMember; amountSatang: number }[];
   createdBy: HouseholdMember;
   createdAt: string;

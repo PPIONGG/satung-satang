@@ -21,6 +21,7 @@ export function toEntryView(entry: EntryWithView) {
     totalSatang: entry.totalSatang,
     category: entry.category,
     splitMethod: entry.splitMethod,
+    mealKind: entry.mealKind,
     shares: entry.shares,
     createdBy: entry.createdBy,
     createdAt: entry.createdAt.toISOString(),

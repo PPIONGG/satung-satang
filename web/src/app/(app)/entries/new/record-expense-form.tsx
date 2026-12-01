@@ -4,7 +4,7 @@ import { useRouter } from 'next/navigation';
 import { type FormEvent, useState } from 'react';
 import { PrimaryButton } from '@/components/primary-button';
 import { Input } from '@/components/ui/input';
-import type { Category, Entry, HouseholdMember } from '@/lib/api';
+import type { CategoryChoice, Entry, HouseholdMember, MealKind } from '@/lib/api';
 import { callApi } from '@/lib/browser-api';
 import type { CalendarDate } from '@/lib/format';
 import { DayPicker } from './day-picker';
@@ -18,15 +18,22 @@ const KEPT_WHEN_OFFLINE = 'ข้อมูลที่กรอกยังอ�
 interface Draft {
   amount: string;
   categoryId: string;
+  mealKind: MealKind | null;
   title: string;
   pickedDate: CalendarDate | null;
   note: string;
   split: SplitDraft;
 }
 
-function missingStep(draft: Draft, shares: SharePreview[]): string | null {
+const MEAL_KINDS: { value: MealKind; label: string }[] = [
+  { value: 'MAIN_MEAL', label: 'มื้อหลัก' },
+  { value: 'SNACK_AND_DRINK', label: 'ขนมและเครื่องดื่ม' },
+];
+
+function missingStep(draft: Draft, shares: SharePreview[], requiresMealKind: boolean): string | null {
   if (!draft.amount.trim()) return 'ใส่จำนวนเงินก่อน';
   if (!draft.categoryId) return 'เลือกหมวดก่อน';
+  if (requiresMealKind && !draft.mealKind) return 'เลือกชนิดค่ากินก่อน';
   if (!draft.title.trim()) return 'ใส่ชื่อรายการก่อน';
   if (draft.split.splitMethod === 'CUSTOM') {
     if (shares.some((share) => !draft.split.customShares[share.member.id]?.trim())) return 'ใส่ส่วนแบ่งของแต่ละคนก่อน';
@@ -39,6 +46,8 @@ function missingStep(draft: Draft, shares: SharePreview[]): string | null {
   return null;
 }
 
+const choiceClass =
+  'min-h-11.5 bg-background px-3 py-2 text-left text-body ring-1 ring-line ring-inset outline-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink aria-pressed:bg-primary aria-pressed:ring-0';
 const fieldClass = 'h-12 bg-paper px-3 shadow-none md:text-base';
 
 function splitFields(split: SplitDraft, shares: SharePreview[]) {
@@ -56,7 +65,7 @@ export function RecordExpenseForm({
   members,
   recorderId,
 }: {
-  categories: Category[];
+  categories: CategoryChoice[];
   today: CalendarDate;
   members: HouseholdMember[];
   recorderId: string;
@@ -65,6 +74,7 @@ export function RecordExpenseForm({
   const [draft, setDraft] = useState<Draft>({
     amount: '',
     categoryId: '',
+    mealKind: null,
     title: '',
     pickedDate: null,
     note: '',
@@ -74,7 +84,8 @@ export function RecordExpenseForm({
   const [error, setError] = useState<string | null>(null);
   const canSplit = members.length === 2;
   const shares = previewShares(draft.split, draft.amount, members, recorderId);
-  const missing = missingStep(draft, shares);
+  const requiresMealKind = categories.some((category) => category.id === draft.categoryId && category.requiresMealKind);
+  const missing = missingStep(draft, shares, requiresMealKind);
 
   function update<K extends keyof Draft>(field: K, value: Draft[K]) {
     setDraft((current) => ({ ...current, [field]: value }));
@@ -89,6 +100,7 @@ export function RecordExpenseForm({
     const result = await callApi<{ entry: Entry }>('POST', '/entries', {
       amount: draft.amount,
       categoryId: draft.categoryId,
+      mealKind: requiresMealKind ? draft.mealKind : undefined,
       title: draft.title,
       date: draft.pickedDate ?? undefined,
       note: draft.note,
@@ -132,7 +144,7 @@ export function RecordExpenseForm({
                 type="button"
                 aria-pressed={draft.categoryId === category.id}
                 onClick={() => update('categoryId', category.id)}
-                className="min-h-11.5 bg-background px-3 py-2 text-left text-body ring-1 ring-line ring-inset outline-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink aria-pressed:bg-primary aria-pressed:ring-0"
+                className={choiceClass}
               >
                 {category.name}
               </button>
@@ -140,6 +152,25 @@ export function RecordExpenseForm({
           </div>
         )}
       </fieldset>
+
+      {requiresMealKind && (
+        <fieldset>
+          <legend className="mb-2 text-label">ชนิดค่ากิน</legend>
+          <div className="grid grid-cols-2 gap-1">
+            {MEAL_KINDS.map((kind) => (
+              <button
+                key={kind.value}
+                type="button"
+                aria-pressed={draft.mealKind === kind.value}
+                onClick={() => update('mealKind', kind.value)}
+                className={choiceClass}
+              >
+                {kind.label}
+              </button>
+            ))}
+          </div>
+        </fieldset>
+      )}
 
       <label className="flex flex-col gap-2">
         <span className="text-label">ชื่อรายการ</span>

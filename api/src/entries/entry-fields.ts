@@ -1,5 +1,6 @@
-import type { PrismaClient } from '@prisma/client';
+import { type Category, MealKind, type PrismaClient } from '@prisma/client';
 import { ApiError } from '../api-error';
+import { isFoodAndDrinks } from '../categories/default-categories';
 import { calendarDateOf, storedDateOf } from '../thai-time';
 
 const CALENDAR_DATE = /^\d{4}-\d{2}-\d{2}$/;
@@ -45,11 +46,22 @@ export function parseNote(raw: unknown): string | null {
   return note || null;
 }
 
-export async function findExpenseCategory(db: Pick<PrismaClient, 'category'>, raw: unknown): Promise<string> {
+export async function findExpenseCategory(db: Pick<PrismaClient, 'category'>, raw: unknown): Promise<Category> {
   if (raw === undefined || raw === null || raw === '') throw new ApiError(400, 'CATEGORY_REQUIRED', 'เลือกหมวด');
   const category = typeof raw === 'string' && UUID.test(raw) ? await db.category.findUnique({ where: { id: raw } }) : null;
   if (!category) throw new ApiError(400, 'CATEGORY_NOT_FOUND', 'ไม่พบหมวดนี้ เลือกหมวดใหม่');
   if (category.kind !== 'EXPENSE') throw new ApiError(400, 'CATEGORY_NOT_EXPENSE', 'เลือกหมวดของรายจ่าย');
   if (category.hidden) throw new ApiError(400, 'CATEGORY_HIDDEN', 'หมวดนี้ถูกซ่อนแล้ว เลือกหมวดอื่น');
-  return category.id;
+  return category;
+}
+
+export function parseMealKind(raw: unknown, category: Category): MealKind | null {
+  if (!isFoodAndDrinks(category)) {
+    if (raw === undefined || raw === null) return null;
+    throw new ApiError(400, 'MEAL_KIND_NOT_ALLOWED', 'ชนิดค่ากินใช้ได้กับหมวดอาหารและเครื่องดื่มเท่านั้น');
+  }
+  if (raw === undefined || raw === null || raw === '') throw new ApiError(400, 'MEAL_KIND_REQUIRED', 'เลือกชนิดค่ากิน');
+  const mealKind = Object.values(MealKind).find((kind) => kind === raw);
+  if (mealKind === undefined) throw new ApiError(400, 'INVALID_MEAL_KIND', 'ไม่รู้จักชนิดค่ากินนี้');
+  return mealKind;
 }

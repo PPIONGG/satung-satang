@@ -11,3 +11,7 @@ export interface DefaultCategory {
 export const DEFAULT_CATEGORIES: readonly DefaultCategory[] = [
   { key: FOOD_AND_DRINKS_KEY, kind: 'EXPENSE', name: 'อาหารและเครื่องดื่ม' },
 ];
+
+export function isFoodAndDrinks(category: { key: string | null }): boolean {
+  return category.key === FOOD_AND_DRINKS_KEY;
+}

@@ -2,7 +2,7 @@ import type { Metadata } from 'next';
 import Link from 'next/link';
 import { CloseIcon } from '@/components/icons';
 import { ScreenTitle } from '@/components/page-parts';
-import { apiGet, type Category, type HouseholdMember, type Member, type SystemStatus } from '@/lib/api';
+import { apiGet, type CategoryChoice, type HouseholdMember, type Member, type SystemStatus } from '@/lib/api';
 import { asMainPagePath } from '@/lib/main-pages';
 import { RecordExpenseForm } from './record-expense-form';
 
@@ -11,7 +11,7 @@ export const metadata: Metadata = { title: 'บันทึกรายการ
 export default async function RecordEntryPage({ searchParams }: { searchParams: Promise<{ back?: string }> }) {
   const back = asMainPagePath((await searchParams).back);
   const [categories, status, members, me] = await Promise.all([
-    apiGet<{ categories: Category[] }>('/categories?kind=EXPENSE'),
+    apiGet<{ categories: CategoryChoice[] }>('/categories?kind=EXPENSE'),
     apiGet<SystemStatus>('/status'),
     apiGet<{ members: HouseholdMember[] }>('/members'),
     apiGet<{ member: Member }>('/auth/me'),

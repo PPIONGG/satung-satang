@@ -74,7 +74,21 @@ describe('รายการหมวดสำหรับฟอร์มบั�
 
     const reply = await api.get('/categories?kind=EXPENSE');
 
-    expect(reply.body.categories).toEqual([{ id: travel.id, name: 'เดินทาง' }]);
+    expect(reply.body.categories).toEqual([{ id: travel.id, name: 'เดินทาง', requiresMealKind: false }]);
+  });
+
+  it('marks food and drinks as the only category that needs a meal kind, even after it was renamed', async () => {
+    const api = await loggedInClient(t);
+    await seedDefaultCategories(t.db);
+    await t.db.category.updateMany({ where: { name: FOOD_AND_DRINKS }, data: { name: 'กับข้าวและขนม' } });
+    await t.db.category.create({ data: { kind: 'EXPENSE', name: 'เดินทาง', sortOrder: 5 } });
+
+    const reply = await api.get('/categories?kind=EXPENSE');
+
+    expect(reply.body.categories.map((c: { name: string; requiresMealKind: boolean }) => [c.name, c.requiresMealKind])).toEqual([
+      ['กับข้าวและขนม', true],
+      ['เดินทาง', false],
+    ]);
   });
 
   it('refuses a kind that is not income or expense, in Thai', async () => {

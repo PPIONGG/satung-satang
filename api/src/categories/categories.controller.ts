@@ -2,6 +2,7 @@ import { Controller, Get, Query } from '@nestjs/common';
 import { CategoryKind } from '@prisma/client';
 import { ApiError } from '../api-error';
 import { PrismaService } from '../prisma.service';
+import { isFoodAndDrinks } from './default-categories';
 
 @Controller('categories')
 export class CategoriesController {
@@ -15,8 +16,14 @@ export class CategoriesController {
     const categories = await this.prisma.category.findMany({
       where: { kind, hidden: false },
       orderBy: [{ sortOrder: 'asc' }, { name: 'asc' }],
-      select: { id: true, name: true },
+      select: { id: true, name: true, key: true },
     });
-    return { categories };
+    return {
+      categories: categories.map((category) => ({
+        id: category.id,
+        name: category.name,
+        requiresMealKind: isFoodAndDrinks(category),
+      })),
+    };
   }
 }
