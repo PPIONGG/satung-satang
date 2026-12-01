@@ -3,7 +3,7 @@
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import { EntriesIcon, FoodBudgetIcon, HomeIcon, PlusIcon, SettingsIcon, YearIcon } from '@/components/icons';
-import { smallPrimaryButtonClass } from '@/components/page-parts';
+import { sinksWhenPressed, smallPrimaryButtonClass } from '@/components/page-parts';
 import { ThemeToggle } from '@/components/theme-toggle';
 import { appName } from '@/lib/brand';
 import { type MainPagePath, mainPagePaths, recordEntryPath } from '@/lib/main-pages';
@@ -67,7 +67,7 @@ export function BottomNav() {
       <Link
         href={recordEntryPath(pathname)}
         aria-label={RECORD_LABEL}
-        className="fixed right-gutter bottom-[calc(var(--spacing-nav)+var(--spacing-safe-bottom)+var(--spacing-gutter))] z-20 flex size-fab items-center justify-center rounded-full bg-primary text-on-primary shadow-press motion-safe:transition motion-safe:active:translate-y-1 active:shadow-none sm:hidden"
+        className={`fixed right-gutter bottom-[calc(var(--spacing-nav)+var(--spacing-safe-bottom)+var(--spacing-gutter))] z-20 flex size-fab items-center justify-center rounded-full bg-primary text-on-primary ${sinksWhenPressed} sm:hidden`}
       >
         <PlusIcon />
       </Link>

@@ -1,14 +1,14 @@
 export const cardClass = 'rounded-card border-2 border-line bg-card';
 
-const pressable = 'motion-safe:transition hover:shadow-lift motion-safe:hover:-translate-y-px disabled:shadow-none disabled:translate-y-0';
+export const liftsOnHover = 'motion-safe:transition not-disabled:hover:shadow-lift motion-safe:not-disabled:hover:-translate-y-px';
 
-const pressDown = 'shadow-press motion-safe:transition motion-safe:hover:-translate-y-px motion-safe:active:translate-y-1 active:shadow-none disabled:bg-btn-off disabled:text-ink-2 disabled:shadow-none disabled:translate-y-0';
+export const sinksWhenPressed = 'shadow-press motion-safe:transition motion-safe:not-disabled:hover:-translate-y-px motion-safe:not-disabled:active:translate-y-1 active:shadow-none disabled:bg-btn-off disabled:text-ink-2 disabled:shadow-none';
 
-export const primaryButtonClass = `inline-flex min-h-action items-center justify-center gap-2 rounded-full bg-primary px-6 text-figure-sm font-bold text-on-primary ${pressDown}`;
+export const primaryButtonClass = `inline-flex min-h-action items-center justify-center gap-2 rounded-full bg-primary px-6 text-figure-sm font-bold text-on-primary ${sinksWhenPressed}`;
 
-export const smallPrimaryButtonClass = `inline-flex min-h-11 items-center justify-center gap-2 rounded-full bg-primary px-4 text-label text-on-primary ${pressDown}`;
+export const smallPrimaryButtonClass = `inline-flex min-h-11 items-center justify-center gap-2 rounded-full bg-primary px-4 text-label text-on-primary ${sinksWhenPressed}`;
 
-const outlinedButton = `inline-flex min-h-11 items-center justify-center gap-2 rounded-full border-2 px-4 text-label ${pressable} disabled:text-ink-2`;
+const outlinedButton = `inline-flex min-h-11 items-center justify-center gap-2 rounded-full border-2 px-4 text-label ${liftsOnHover} disabled:text-ink-2`;
 
 export const secondaryButtonClass = `${outlinedButton} border-line bg-card text-ink`;
 
@@ -16,13 +16,13 @@ export const dangerButtonClass = `${outlinedButton} border-line bg-card text-ove
 
 export const confirmDangerButtonClass = `${outlinedButton} border-over bg-over-soft text-over`;
 
-export const iconButtonClass = `inline-flex size-11 shrink-0 items-center justify-center rounded-full border-2 border-line bg-card text-ink ${pressable}`;
+export const iconButtonClass = `inline-flex size-11 shrink-0 items-center justify-center rounded-full border-2 border-line bg-card text-ink ${liftsOnHover}`;
 
-const chipShape = `inline-flex min-h-11 items-center justify-center rounded-full border-2 border-transparent bg-btn-off py-2 text-center text-body text-ink ${pressable} aria-pressed:border-ink aria-pressed:bg-primary aria-pressed:font-semibold aria-pressed:text-on-primary`;
+const chipLookClass = `inline-flex min-h-11 items-center justify-center rounded-full border-2 border-transparent bg-btn-off py-2 text-center text-body text-ink ${liftsOnHover} aria-pressed:border-ink aria-pressed:bg-primary aria-pressed:font-semibold aria-pressed:text-on-primary`;
 
-export const chipClass = `${chipShape} px-4`;
+export const chipClass = `${chipLookClass} px-4`;
 
-export const compactChipClass = `${chipShape} px-1`;
+export const compactChipClass = `${chipLookClass} px-1`;
 
 const fieldShape = 'h-field min-w-0 rounded-field border-2 border-edge bg-field px-3 text-ink placeholder:text-ink-2';
 

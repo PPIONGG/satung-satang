@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { axisPosition, barExtent, cappedAxis, fullRangeAxis } from './chart-axis';
+import { axisPosition, barExtent, cappedAxis, fullRangeAxis, lineRuns } from './chart-axis';
 
 const BAHT = 100;
 const PERCENT = 100;
@@ -75,5 +75,36 @@ describe('fullRangeAxis for savings rates', () => {
     expect(bar.start).toBeCloseTo(1 / 3);
     expect(bar.end).toBeCloseTo(8 / 60);
     expect(bar.clipped).toBe(false);
+  });
+});
+
+describe('fullRangeAxis without a range', () => {
+  it('gives a flat axis when every cycle saved exactly nothing or had no income', () => {
+    expect(fullRangeAxis([0, null, 0], { minimumStep: PERCENT })).toEqual({ floor: 0, ceiling: 0, ticks: [0] });
+  });
+});
+
+describe('lineRuns', () => {
+  const axis = { floor: 0, ceiling: 40, ticks: [0, 20, 40] };
+
+  it('places each point at the centre of its column and its height on the axis', () => {
+    expect(lineRuns([10, 20, 30, 40], axis)).toEqual([
+      [
+        { x: 0.125, y: 0.25 },
+        { x: 0.375, y: 0.5 },
+        { x: 0.625, y: 0.75 },
+        { x: 0.875, y: 1 },
+      ],
+    ]);
+  });
+
+  it('breaks the line where a column has no value', () => {
+    expect(lineRuns([10, null, 20, 30], axis)).toEqual([
+      [{ x: 0.125, y: 0.25 }],
+      [
+        { x: 0.625, y: 0.5 },
+        { x: 0.875, y: 0.75 },
+      ],
+    ]);
   });
 });

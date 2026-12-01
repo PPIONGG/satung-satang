@@ -1,7 +1,7 @@
 'use client';
 
 import { useState } from 'react';
-import { type Axis, axisPosition, barExtent } from '@/lib/chart-axis';
+import { type Axis, axisPosition, barExtent, type LinePoint, lineRuns } from '@/lib/chart-axis';
 import { initialReadoutIndex, type ReadoutPoint } from '@/lib/chart-readout';
 import { type ChartColour, colourVar } from './chart-colour';
 
@@ -31,8 +31,14 @@ export interface ChartReference {
 
 const VIEWBOX = 100;
 
-export function useChartSelection(points: readonly ReadoutPoint[], todayKey: string | null) {
-  return useState<number | null>(() => initialReadoutIndex(points, todayKey));
+export function useChartSelection(
+  points: readonly ReadoutPoint[],
+  todayKey: string | null,
+): [number | null, (index: number) => void] {
+  const [selectedKey, setSelectedKey] = useState<string | null>(null);
+  const picked = selectedKey === null ? -1 : points.findIndex((point) => point.key === selectedKey);
+  const selectedIndex = picked === -1 ? initialReadoutIndex(points, todayKey) : picked;
+  return [selectedIndex, (index) => setSelectedKey(points[index]?.key ?? null)];
 }
 
 export function ChartReadout({ children }: { children: React.ReactNode }) {
@@ -47,23 +53,8 @@ function heightPercent(fraction: number): string {
   return `${fraction * 100}%`;
 }
 
-function columnCentre(index: number, count: number): number {
-  return ((index + 0.5) / count) * VIEWBOX;
-}
-
-function linePoints(values: readonly (number | null)[], axis: Axis): string[] {
-  const runs: string[] = [];
-  let run: string[] = [];
-  values.forEach((value, index) => {
-    if (value === null) {
-      if (run.length > 0) runs.push(run.join(' '));
-      run = [];
-      return;
-    }
-    run.push(`${columnCentre(index, values.length)},${VIEWBOX - axisPosition(value, axis) * VIEWBOX}`);
-  });
-  if (run.length > 0) runs.push(run.join(' '));
-  return runs;
+function svgPoints(points: readonly LinePoint[]): string {
+  return points.map((point) => `${point.x * VIEWBOX},${VIEWBOX - point.y * VIEWBOX}`).join(' ');
 }
 
 function Bar({ bar, axis }: { bar: ChartBar; axis: Axis }) {
@@ -80,7 +71,7 @@ function Bar({ bar, axis }: { bar: ChartBar; axis: Axis }) {
       />
       {extent.clipped && (
         <>
-          <span className="absolute inset-x-0 top-1.5 h-0.75 bg-card" />
+          <span className="absolute inset-x-0 top-1.5 h-0.75 bg-card group-aria-pressed:bg-row-sel" />
           {bar.clippedLabel && (
             <span className="money absolute bottom-full left-1/2 -translate-x-1/2 text-caption whitespace-nowrap text-ink">
               {bar.clippedLabel}
@@ -157,10 +148,10 @@ export function ColumnChart({
             />
           )}
           {lines.flatMap((line, lineIndex) =>
-            linePoints(line.values, axis).map((points, runIndex) => (
+            lineRuns(line.values, axis).map((run, runIndex) => (
               <polyline
                 key={`${lineIndex}-${runIndex}`}
-                points={points}
+                points={svgPoints(run)}
                 fill="none"
                 vectorEffect="non-scaling-stroke"
                 style={{
@@ -182,7 +173,7 @@ export function ColumnChart({
               aria-label={column.spokenLabel}
               aria-pressed={selectedIndex === index}
               onClick={() => onSelect(index)}
-              className="relative flex h-full min-w-0 flex-1 justify-center rounded-[4px] aria-pressed:bg-row-sel"
+              className="group relative flex h-full min-w-0 flex-1 justify-center rounded-[4px] aria-pressed:bg-row-sel"
             >
               {column.bars && (
                 <span className="flex h-full w-[70%] gap-px">

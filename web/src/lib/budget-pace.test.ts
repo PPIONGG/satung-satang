@@ -38,4 +38,9 @@ describe('budgetPace', () => {
     expect(pace.line).toBe(1);
     expect(pace.state).toBe('within');
   });
+
+  it('is over the budget as soon as anything is spent against a budget of zero', () => {
+    expect(budgetPace({ budgetSatang: 0, spentSatang: 1, ...halfwayThroughThirtyDays })).toEqual({ fill: 1, line: 0.5, state: 'over' });
+    expect(budgetPace({ budgetSatang: 0, spentSatang: 0, ...halfwayThroughThirtyDays })).toEqual({ fill: 0, line: 0.5, state: 'within' });
+  });
 });

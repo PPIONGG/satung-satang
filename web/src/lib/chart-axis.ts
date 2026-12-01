@@ -73,3 +73,23 @@ export function barExtent(value: number, axis: Axis): BarExtent {
     clipped: value > axis.ceiling,
   };
 }
+
+export interface LinePoint {
+  x: number;
+  y: number;
+}
+
+export function lineRuns(values: readonly (number | null)[], axis: Axis): LinePoint[][] {
+  const runs: LinePoint[][] = [];
+  let run: LinePoint[] = [];
+  values.forEach((value, index) => {
+    if (value === null) {
+      if (run.length > 0) runs.push(run);
+      run = [];
+      return;
+    }
+    run.push({ x: (index + 0.5) / values.length, y: axisPosition(value, axis) });
+  });
+  if (run.length > 0) runs.push(run);
+  return runs;
+}
