@@ -14,6 +14,7 @@ function kindOf(file) {
   const name = basename(file);
   if (name === 'Dockerfile' || name === '.gitignore' || name === '.dockerignore' || name.startsWith('.env')) return 'hash';
   switch (extname(file)) {
+    case '.sh':
     case '.yml':
     case '.yaml':
       return 'hash';
@@ -44,6 +45,7 @@ for (const file of tracked) {
   readFileSync(file, 'utf8')
     .split('\n')
     .forEach((line, index) => {
+      if (index === 0 && line.startsWith('#!')) return;
       const match = LINE_COMMENT_BY_KIND[kind].exec(line);
       if (match && !ALLOWED_COMMENT.test(match[1])) problems.push(`${file}:${index + 1}: ${line.trim()}`);
     });

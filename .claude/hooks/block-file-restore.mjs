@@ -1,20 +1,12 @@
-import { readFileSync } from 'node:fs';
+import { bashCommandFromStdin, commandParts } from './shell-command-parts.mjs';
 
-const { tool_input: input } = JSON.parse(readFileSync(0, 'utf8'));
-const command = typeof input?.command === 'string' ? input.command : '';
-
-const withoutHeredocBodies = command.replace(/<<-?\s*(['"]?)(\w+)\1[^\n]*\n[\s\S]*?\n\s*\2(?=\n|$)/g, '');
-
-const discardsWorkingTreeChanges = withoutHeredocBodies
-  .split(/&&|\|\||;|\n/)
-  .map((part) => part.trim())
-  .some((part) => {
-    if (/^git\s+checkout\b.*\s--(\s|$)/.test(part)) return true;
-    if (/^git\s+checkout\s+\.(\s|$)/.test(part)) return true;
-    if (!/^git\s+restore\b/.test(part)) return false;
-    const onlyUnstages = /\s(--staged|-S)\b/.test(part) && !/\s(--worktree|-W)\b/.test(part);
-    return !onlyUnstages;
-  });
+const discardsWorkingTreeChanges = commandParts(bashCommandFromStdin()).some((part) => {
+  if (/^git\s+checkout\b.*\s--(\s|$)/.test(part)) return true;
+  if (/^git\s+checkout\s+\.(\s|$)/.test(part)) return true;
+  if (!/^git\s+restore\b/.test(part)) return false;
+  const onlyUnstages = /\s(--staged|-S)\b/.test(part) && !/\s(--worktree|-W)\b/.test(part);
+  return !onlyUnstages;
+});
 
 if (discardsWorkingTreeChanges) {
   process.stderr.write(
