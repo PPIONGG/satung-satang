@@ -121,3 +121,19 @@ test('blocks the newest commit when its only Review-findings line is outside the
   assert.equal(answer.status, 2);
   assert.match(answer.message, /not a trailer/);
 });
+
+test('blocks a misplaced count however its key is capitalised', () => {
+  commit('feat: something new\n\nreview-findings: 1\n\nCo-Authored-By: Someone <someone@example.invalid>');
+
+  const answer = hookAnswer('git push origin main');
+
+  assert.equal(answer.status, 2);
+  assert.match(answer.message, /not a trailer/);
+});
+
+test('lets through an older commit that only mentions Review-findings in a sentence', () => {
+  commit('docs: explain the hook\n\nReview-findings: lines go with the other trailers.');
+  commit('fix: address review\n\nReview-findings: 0');
+
+  assert.equal(hookAnswer('git push origin main').status, 0);
+});

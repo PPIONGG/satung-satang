@@ -22,10 +22,16 @@ const MONEY_RULES = [
 ];
 const STATUS_MESSAGE =
   'Decide on the error code the API returns (result.code), not the HTTP status (CODING_STANDARDS.md "ข้อผิดพลาด"). Only 0 (offline) and 401 (session over) are decided by status.';
-const STATUS_RULE = {
-  selector: "BinaryExpression[operator=/^[!=]==?$/][left.property.name='status']:not([right.value=0]):not([right.value=401])",
-  message: STATUS_MESSAGE,
-};
+const STATUS_RULES = [
+  {
+    selector: "BinaryExpression[operator=/^[!=]==?$/][left.property.name='status']:not([right.value=0]):not([right.value=401])",
+    message: STATUS_MESSAGE,
+  },
+  {
+    selector: "BinaryExpression[operator=/^[!=]==?$/][right.property.name='status']:not([left.value=0]):not([left.value=401])",
+    message: STATUS_MESSAGE,
+  },
+];
 const MONEY_RULE_EXCEPTIONS = ['src/app/(app)/entries/new/split-preview.ts', 'src/lib/format.ts'];
 
 const config = [
@@ -51,14 +57,14 @@ const config = [
         },
         { selector: 'VariableDeclarator[id.name=/Class$/] > TemplateLiteral[expressions.length>0]', message: MERGE_MESSAGE },
         ...MONEY_RULES,
-        STATUS_RULE,
+        ...STATUS_RULES,
       ],
     },
   },
   {
     files: ['src/**/*.ts'],
     ignores: ['src/**/*.test.ts', ...MONEY_RULE_EXCEPTIONS],
-    rules: { 'no-restricted-syntax': ['error', ...MONEY_RULES, STATUS_RULE] },
+    rules: { 'no-restricted-syntax': ['error', ...MONEY_RULES, ...STATUS_RULES] },
   },
   {
     files: ['src/**/*.{ts,tsx}'],
