@@ -22,4 +22,4 @@
 ## Consequences
 
 - ใครตั้ง `TEST_DATABASE_URL` เองต้องใช้ `127.0.0.1` ถ้าใช้ `localhost` เทสต์ข้อนี้จะล้มพร้อมบอกวิธีแก้ แทนที่จะล้มมั่วเป็นบางรอบ
-- `E2E_DATABASE_URL` และ `DATABASE_URL` ใน `api/.env.example` ยังใช้ `localhost` อยู่ จึงอาจเจออาการเดียวกัน
+- ค่าตั้งต้นของ `E2E_DATABASE_URL` ค่าใน CI และ `DATABASE_URL` ใน `api/.env.example` เปลี่ยนเป็น `127.0.0.1` ด้วยเมื่อ 2 ธ.ค. 2026 แต่ไม่มีเทสต์กันแบบ `TEST_DATABASE_URL` ใครตั้งเองเป็น `localhost` ยังเจออาการเดียวกันได้

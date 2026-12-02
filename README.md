@@ -26,7 +26,7 @@ docker compose up --build
 
 - หน้าเว็บ: http://localhost:3000 ต้องเข้าระบบก่อน สถานะของฐานข้อมูลอยู่ในหน้าตั้งค่า
 - API: http://localhost:4000 ทุกเส้นทางต้องมี session ยกเว้น `POST /auth/login` เบราว์เซอร์เรียก API ผ่าน http://localhost:3000/api (ADR 0008)
-- PostgreSQL: `localhost:5434` (ไม่ชน PostgreSQL ที่ติดตั้งในเครื่อง)
+- PostgreSQL: `127.0.0.1:5434` (ไม่ชน PostgreSQL ที่ติดตั้งในเครื่อง)
 
 API ใช้ migration ล่าสุดกับฐานข้อมูลเองทุกครั้งที่เริ่ม
 
@@ -138,7 +138,7 @@ clock.set(new Date('2027-01-01T16:59:59.000Z'));
 | ตัวแปร | ใช้ที่ | ความหมาย |
 | --- | --- | --- |
 | `DATABASE_URL` | api | ที่อยู่ PostgreSQL (บังคับ) |
-| `E2E_DATABASE_URL` | เทสต์เบราว์เซอร์ | ฐานข้อมูลของเทสต์เบราว์เซอร์ ค่าตั้งต้นคือ `satung_e2e` บน `localhost:5434` ชื่อต้องลงท้ายด้วย `_e2e` |
+| `E2E_DATABASE_URL` | เทสต์เบราว์เซอร์ | ฐานข้อมูลของเทสต์เบราว์เซอร์ ค่าตั้งต้นคือ `satung_e2e` บน `127.0.0.1:5434` ชื่อต้องลงท้ายด้วย `_e2e` ห้ามใช้ชื่อ `localhost` (ADR 0020) |
 | `PORT` | api | port ของ API ค่าตั้งต้น 4000 |
 | `SESSION_COOKIE_SECURE` | api | `false` ปิด `Secure` ของ cookie session ใช้เฉพาะเทสต์เบราว์เซอร์บน http ไม่ตั้ง = `Secure` ห้ามตั้งบน VPS (ADR 0008) |
 | `API_URL` | web | ที่อยู่ API ที่ server ของ Next.js เรียก ค่าตั้งต้น `http://localhost:4000` |
@@ -152,7 +152,7 @@ clock.set(new Date('2027-01-01T16:59:59.000Z'));
 
 ```sh
 export TEST_DATABASE_URL=postgresql://satung:satung-dev@127.0.0.1:5434/satung_test_b
-export E2E_DATABASE_URL=postgresql://satung:satung-dev@localhost:5434/satung_b_e2e
+export E2E_DATABASE_URL=postgresql://satung:satung-dev@127.0.0.1:5434/satung_b_e2e
 export E2E_API_PORT=4400 E2E_WEB_PORT=3400
 ```
 
