@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { segmentLayout } from './segments';
+import { segmentLayout, shareOfBasisPoints } from './segments';
 
 describe('segmentLayout', () => {
   it('sizes each part by its share of the total', () => {
@@ -25,5 +25,16 @@ describe('segmentLayout', () => {
       { share: 0, labelInside: false },
       { share: 0, labelInside: false },
     ]);
+  });
+});
+
+describe('shareOfBasisPoints', () => {
+  it('turns basis points into a share of the whole', () => {
+    expect(shareOfBasisPoints(2500)).toBe(0.25);
+    expect(shareOfBasisPoints(10000)).toBe(1);
+  });
+
+  it('is nothing when there is no share to show', () => {
+    expect(shareOfBasisPoints(null)).toBe(0);
   });
 });

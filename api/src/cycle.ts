@@ -85,3 +85,8 @@ export function cyclesNamedInYear(year: number, cycleStartDay: number): Cycle[] 
 export function isWithin(cycle: Cycle, date: string): boolean {
   return date >= cycle.start && date <= cycle.end;
 }
+
+export function datesOf(cycle: Cycle): string[] {
+  const start = storedDateOf(cycle.start).getTime();
+  return Array.from({ length: cycle.days }, (_, index) => calendarDate(start + index * DAY_MS));
+}

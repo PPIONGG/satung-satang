@@ -1,5 +1,5 @@
 import type { EntryType, PrismaClient } from '@prisma/client';
-import type { Cycle } from '../cycle';
+import { type Cycle, datesOf } from '../cycle';
 import { divideRoundingHalfAwayFromZero } from '../money';
 import { datesWithin } from '../requested-cycle';
 import { calendarDateOf } from '../thai-time';
@@ -95,4 +95,18 @@ export async function largestExpenses(db: SummaryDb, cycle: Cycle) {
     select: { id: true, title: true, date: true, totalSatang: true, category: { select: { id: true, name: true } } },
   });
   return entries.map((entry) => ({ ...entry, date: calendarDateOf(entry.date) }));
+}
+
+export async function dailyExpenses(db: SummaryDb, cycle: Cycle, today: string, averageSatang: number | null) {
+  const totals = await db.entry.groupBy({
+    by: ['date'],
+    where: { type: 'EXPENSE', date: datesWithin(cycle) },
+    _sum: { totalSatang: true },
+  });
+  const spentOn = new Map(totals.map((total) => [calendarDateOf(total.date), total._sum.totalSatang ?? 0]));
+  return datesOf(cycle).map((date) => {
+    if (date > today) return { date, expenseSatang: null, overAverageSatang: null };
+    const expenseSatang = spentOn.get(date) ?? 0;
+    return { date, expenseSatang, overAverageSatang: Math.max(expenseSatang - (averageSatang ?? 0), 0) };
+  });
 }

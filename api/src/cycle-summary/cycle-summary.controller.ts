@@ -9,6 +9,7 @@ import { thaiDate } from '../thai-time';
 import {
   basisPointsOf,
   comparedWithPrevious,
+  dailyExpenses,
   expenseByCategory,
   expenseByMember,
   largestExpenses,
@@ -36,10 +37,13 @@ export class CycleSummaryController {
     const balanceSatang = incomeSatang - expenseSatang;
     const today = thaiDate(now);
     const daysCounted = daysElapsed(cycle, today);
-    const [byMember, byCategory, largest] = await Promise.all([
+    const averageDailyExpenseSatang =
+      daysCounted === 0 ? null : divideRoundingHalfAwayFromZero(expenseSatang, daysCounted);
+    const [byMember, byCategory, largest, byDay] = await Promise.all([
       expenseByMember(this.prisma, cycle, expenseSatang),
       expenseByCategory(this.prisma, cycle, expenseSatang),
       largestExpenses(this.prisma, cycle),
+      dailyExpenses(this.prisma, cycle, today, averageDailyExpenseSatang),
     ]);
     return {
       cycle,
@@ -49,8 +53,7 @@ export class CycleSummaryController {
       balanceSatang,
       savingsRateBasisPoints: basisPointsOf(balanceSatang, incomeSatang),
       daysCounted,
-      averageDailyExpenseSatang:
-        daysCounted === 0 ? null : divideRoundingHalfAwayFromZero(expenseSatang, daysCounted),
+      averageDailyExpenseSatang,
       entryCount: totals.entryCount,
       loanOutSatang: totals.totalOf('LOAN_OUT'),
       loanRepaymentSatang: totals.totalOf('LOAN_REPAYMENT'),
@@ -58,6 +61,7 @@ export class CycleSummaryController {
       expenseByMember: byMember,
       expenseByCategory: byCategory,
       largestExpenses: largest,
+      dailyExpenses: byDay,
     };
   }
 }

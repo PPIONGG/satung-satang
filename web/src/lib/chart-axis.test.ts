@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { axisPosition, barExtent, cappedAxis, fullRangeAxis, lineRuns } from './chart-axis';
+import { axisPosition, barExtent, cappedAxis, fullRangeAxis, lineRuns, referencePlacement } from './chart-axis';
 
 const BAHT = 100;
 const PERCENT = 100;
@@ -113,5 +113,21 @@ describe('lineRuns', () => {
         { x: 0.875, y: 0.75 },
       ],
     ]);
+  });
+});
+
+describe('referencePlacement', () => {
+  const axis = { floor: 0, ceiling: 200 * BAHT, ticks: [0, 100 * BAHT, 200 * BAHT] };
+
+  it('places a reference line inside the axis where its value is', () => {
+    expect(referencePlacement(150 * BAHT, axis)).toEqual({ position: 0.75, aboveCeiling: false });
+  });
+
+  it('keeps a reference line exactly at the ceiling inside the axis', () => {
+    expect(referencePlacement(200 * BAHT, axis)).toEqual({ position: 1, aboveCeiling: false });
+  });
+
+  it('pins a reference line above the ceiling to the top and says it is above', () => {
+    expect(referencePlacement(2522.5 * BAHT, axis)).toEqual({ position: 1, aboveCeiling: true });
   });
 });

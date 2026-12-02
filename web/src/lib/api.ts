@@ -88,6 +88,7 @@ export interface CycleSummary {
   expenseByMember: { member: HouseholdMember; expenseSatang: number; partOfExpensesBasisPoints: number | null }[];
   expenseByCategory: { category: Category; expenseSatang: number; partOfExpensesBasisPoints: number | null }[];
   largestExpenses: { id: string; title: string; date: CalendarDate; totalSatang: number; category: Category | null }[];
+  dailyExpenses: { date: CalendarDate; expenseSatang: number | null; overAverageSatang: number | null }[];
 }
 
 export interface ChangeSincePrevious {

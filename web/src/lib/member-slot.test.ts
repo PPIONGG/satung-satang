@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { memberSlotOf } from './member-slot';
+import { memberColours, memberSlotOf } from './member-slot';
 
 const household = [
   { id: 'first-by-username', displayName: 'สมาชิก 1' },
@@ -14,5 +14,12 @@ describe('memberSlotOf', () => {
 
   it('has no slot for someone outside the household list', () => {
     expect(memberSlotOf(household, 'someone-else')).toBeNull();
+  });
+});
+
+describe('memberColours', () => {
+  it('gives the second member the darker bar colour, and anyone without a slot the first member colours', () => {
+    expect(memberColours(2)).toEqual({ bar: 'member-2-bar', fill: 'member-2', onFill: 'on-member-2' });
+    expect(memberColours(null)).toEqual(memberColours(1));
   });
 });

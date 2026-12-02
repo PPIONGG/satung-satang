@@ -226,6 +226,92 @@ describe('วันนี้', () => {
   });
 });
 
+describe('รายจ่ายรายวัน', () => {
+  it('lists every day of the cycle, with nothing yet for the days still to come', async () => {
+    const { summary } = await household();
+
+    const days = (await summary()).dailyExpenses;
+
+    expect(days).toHaveLength(28);
+    expect(days[0]).toMatchObject({ date: '2026-11-27', expenseSatang: 0 });
+    expect(days[DAYS_FROM_27_NOV_TO_2_DEC - 1]).toMatchObject({ date: '2026-12-02', expenseSatang: 0 });
+    expect(days[DAYS_FROM_27_NOV_TO_2_DEC]).toMatchObject({ date: '2026-12-03', expenseSatang: null });
+    expect(days[27]).toMatchObject({ date: '2026-12-24', expenseSatang: null });
+  });
+
+  it('puts an expense recorded just after midnight in Thailand on the new Thai day', async () => {
+    const { expense, summary } = await household();
+    clock.set(new Date('2026-12-01T17:30:00.000Z'));
+    await expense('120');
+
+    const days = (await summary()).dailyExpenses;
+
+    expect(days.find((day: { date: string }) => day.date === '2026-12-02').expenseSatang).toBe(12000);
+    expect(days.find((day: { date: string }) => day.date === '2026-12-01').expenseSatang).toBe(0);
+  });
+
+  it('counts a shared expense once at its full amount, and leaves loans and repayments out', async () => {
+    const { expense, loanOut, loanRepayment, summary } = await household();
+    await expense('300', { date: '2026-11-28', splitMethod: 'HALF' });
+    await expense('45.50', { date: '2026-11-28' });
+    await loanOut('1000', { date: '2026-11-28' });
+    await loanRepayment('200', { date: '2026-11-28' });
+
+    const days = (await summary()).dailyExpenses;
+
+    expect(days[1]).toMatchObject({ date: '2026-11-28', expenseSatang: 34550 });
+  });
+
+  it('adds up to the expenses of the cycle', async () => {
+    const { expense, income, summary } = await household();
+    await expense('9500', { date: '2026-11-27', splitMethod: 'HALF' });
+    await expense('180.25', { date: '2026-11-30' });
+    await expense('99.75', { date: '2026-12-02' });
+    await expense('80', { date: '2026-11-26' });
+    await income('32000', { date: '2026-11-27' });
+
+    const result = await summary();
+    const sum = result.dailyExpenses.reduce(
+      (total: number, day: { expenseSatang: number | null }) => total + (day.expenseSatang ?? 0),
+      0,
+    );
+
+    expect(result.expenseSatang).toBe(978000);
+    expect(sum).toBe(978000);
+  });
+
+  it('says how far each day so far went over the daily average, and nothing for days still to come', async () => {
+    const { expense, summary } = await household();
+    await expense('600', { date: '2026-11-27' });
+    await expense('100', { date: '2026-11-28' });
+
+    const result = await summary();
+
+    expect(result.averageDailyExpenseSatang).toBe(11667);
+    expect(result.dailyExpenses.slice(0, 3)).toEqual([
+      { date: '2026-11-27', expenseSatang: 60000, overAverageSatang: 48333 },
+      { date: '2026-11-28', expenseSatang: 10000, overAverageSatang: 0 },
+      { date: '2026-11-29', expenseSatang: 0, overAverageSatang: 0 },
+    ]);
+    expect(result.dailyExpenses[DAYS_FROM_27_NOV_TO_2_DEC]).toEqual({
+      date: '2026-12-03',
+      expenseSatang: null,
+      overAverageSatang: null,
+    });
+  });
+
+  it('has an amount for every day of a cycle that has ended', async () => {
+    const { expense, summary } = await household();
+    await expense('80', { date: '2026-11-26' });
+
+    const days = (await summary('?cycle=2026-11-01')).dailyExpenses;
+
+    expect(days).toHaveLength(31);
+    expect(days.every((day: { expenseSatang: number | null }) => day.expenseSatang !== null)).toBe(true);
+    expect(days[30]).toMatchObject({ date: '2026-11-26', expenseSatang: 8000 });
+  });
+});
+
 describe('คำขอที่ไม่ถูกต้อง', () => {
   it.each(['2026-02-30', 'december', ''])('refuses %j as the date of a cycle', async (cycle) => {
     const { api } = await household();

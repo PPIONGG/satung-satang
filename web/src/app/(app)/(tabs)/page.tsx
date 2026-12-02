@@ -4,13 +4,23 @@ import { CycleSwitcher, cyclePath, cycleQuery } from '@/components/cycle-switche
 import { MemberMark } from '@/components/member-mark';
 import { cardClass, liftsOnHover, Line, ScreenTitle, secondaryButtonClass, Section } from '@/components/page-parts';
 import { Pig } from '@/components/pig';
-import { apiGet, type ChangeSincePrevious, type CycleSummary, type Entry, type FoodBudget, type MemberFoodBudget } from '@/lib/api';
-import { type CalendarDate, formatBaht, formatDayHeading, formatPercent, formatShortThaiDate } from '@/lib/format';
+import type { ApiResult } from '@/lib/api-result';
+import {
+  apiGet,
+  type ChangeSincePrevious,
+  type CycleSummary,
+  type Entry,
+  type FoodBudget,
+  type MemberFoodBudget,
+} from '@/lib/api';
+import { type CalendarDate, formatBaht, formatDayHeading, formatPercent } from '@/lib/format';
 import { type MemberSlot, memberSlotOf } from '@/lib/member-slot';
 import { pigMood } from '@/lib/pig-mood';
 import { todaysEntriesOf } from '@/lib/todays-entries';
 import { todayAgainstAllowance } from '@/lib/todays-food';
 import { cn } from '@/lib/utils';
+import { ExpenseByCategory, ExpenseByMember, FoodBudgets, InlineFigure, LargestExpenses } from './cycle-sections';
+import { DailyExpenseChart } from './daily-expense-chart';
 import { TodaysEntriesTabs } from './todays-entries-tabs';
 
 export const metadata: Metadata = { title: 'หน้าหลัก' };
@@ -23,33 +33,43 @@ interface TodayData {
 
 type TodayResult = { ok: true; data: TodayData } | { ok: false; message: string };
 
-async function loadToday(summary: CycleSummary): Promise<TodayResult | null> {
-  if (summary.today === null) return null;
-  const query = cycleQuery(summary.cycle.start);
-  const [foodBudget, entries] = await Promise.all([
-    apiGet<FoodBudget>('/food-budget' + query),
-    apiGet<{ entries: Entry[] }>('/entries' + query),
-  ]);
+type EntriesResult = ApiResult<{ entries: Entry[] }>;
+
+function todayFrom(
+  today: CalendarDate | null,
+  foodBudget: ApiResult<FoodBudget>,
+  entries: EntriesResult | null,
+): TodayResult | null {
+  if (today === null || entries === null) return null;
   if (!foodBudget.ok) return { ok: false, message: foodBudget.message };
   if (!entries.ok) return { ok: false, message: entries.message };
-  return { ok: true, data: { date: summary.today, foodBudget: foodBudget.data, entries: entries.data.entries } };
+  return { ok: true, data: { date: today, foodBudget: foodBudget.data, entries: entries.data.entries } };
 }
 
 export default async function DashboardPage({ searchParams }: { searchParams: Promise<{ cycle?: string }> }) {
   const { cycle: dateInCycle } = await searchParams;
   const result = await apiGet<CycleSummary>('/cycle-summary' + cycleQuery(dateInCycle));
-  const today = result.ok ? await loadToday(result.data) : null;
+  if (!result.ok) {
+    return (
+      <>
+        <ScreenTitle>หน้าหลัก</ScreenTitle>
+        <p role="alert" className="text-body text-over">
+          {result.message}
+        </p>
+      </>
+    );
+  }
+  const query = cycleQuery(result.data.cycle.start);
+  const [foodBudget, entries] = await Promise.all([
+    apiGet<FoodBudget>('/food-budget' + query),
+    result.data.today === null ? null : apiGet<{ entries: Entry[] }>('/entries' + query),
+  ]);
+  const today = todayFrom(result.data.today, foodBudget, entries);
 
   return (
     <>
       <ScreenTitle>หน้าหลัก</ScreenTitle>
-      {result.ok ? (
-        <Summary summary={result.data} today={today} />
-      ) : (
-        <p role="alert" className="text-body text-over">
-          {result.message}
-        </p>
-      )}
+      <Summary summary={result.data} today={today} foodBudget={foodBudget} />
     </>
   );
 }
@@ -77,6 +97,10 @@ function PigAndBalance({ summary }: { summary: CycleSummary }) {
               : `อัตราการออม ${formatPercent(summary.savingsRateBasisPoints)}`}
           </span>
         )}
+        <dl className="mt-2 flex flex-wrap justify-center gap-x-5 gap-y-1 sm:justify-start">
+          <InlineFigure label="รายรับ" satang={summary.incomeSatang} />
+          <InlineFigure label="รายจ่าย" satang={summary.expenseSatang} />
+        </dl>
       </div>
     </section>
   );
@@ -161,7 +185,17 @@ function TodayParts({ today, cycleStart }: { today: TodayData; cycleStart: Calen
   );
 }
 
-function Summary({ summary, today }: { summary: CycleSummary; today: TodayResult | null }) {
+function Summary({
+  summary,
+  today,
+  foodBudget,
+}: {
+  summary: CycleSummary;
+  today: TodayResult | null;
+  foodBudget: ApiResult<FoodBudget>;
+}) {
+  const household = summary.expenseByMember.map((row) => row.member);
+
   return (
     <>
       <CycleSwitcher cycle={summary.cycle} page="/" />
@@ -170,18 +204,37 @@ function Summary({ summary, today }: { summary: CycleSummary; today: TodayResult
 
       {today && <Today today={today} cycleStart={summary.cycle.start} />}
 
-      <dl className="grid grid-cols-2 gap-2">
-        <Figure label="รายรับ" value={formatBaht(summary.incomeSatang)} />
-        <Figure label="รายจ่าย" value={formatBaht(summary.expenseSatang)} />
-        <Figure
-          label="รายจ่ายเฉลี่ยต่อวัน"
-          value={
-            summary.averageDailyExpenseSatang === null ? 'ไม่มีข้อมูล' : formatBaht(summary.averageDailyExpenseSatang)
-          }
-          note={summary.daysCounted > 0 ? `จาก ${summary.daysCounted} วัน` : 'รอบนี้ยังไม่เริ่ม'}
+      <Section title="รายจ่ายรายวัน">
+        <DailyExpenseChart
+          days={summary.dailyExpenses}
+          averageSatang={summary.averageDailyExpenseSatang}
+          today={summary.today}
         />
-        <Figure label="จำนวนรายการ" value={`${summary.entryCount} รายการ`} note="ทุกประเภทรายการ" />
-      </dl>
+      </Section>
+
+      <div className="grid gap-section lg:grid-cols-2">
+        <Section title="งบค่ากิน">
+          {foodBudget.ok ? (
+            <FoodBudgets
+              rows={foodBudget.data.members}
+              household={household}
+              daysPassed={summary.daysCounted}
+              daysInCycle={summary.cycle.days}
+              href={cyclePath('/food-budget', summary.cycle.start)}
+            />
+          ) : (
+            <p role="alert" className="text-body text-over">
+              {foodBudget.message}
+            </p>
+          )}
+        </Section>
+        <ExpenseByMember summary={summary} household={household} />
+      </div>
+
+      <div className="grid gap-section lg:grid-cols-2">
+        <ExpenseByCategory summary={summary} />
+        <LargestExpenses summary={summary} />
+      </div>
 
       <Section title="เทียบกับรอบบัญชีก่อนหน้า">
         {summary.comparedWithPrevious ? (
@@ -194,88 +247,21 @@ function Summary({ summary, today }: { summary: CycleSummary; today: TodayResult
         )}
       </Section>
 
-      <Section title="รายจ่ายรายคน">
-        <dl className="flex flex-col">
-          {summary.expenseByMember.map((row) => (
-            <Line
-              key={row.member.id}
-              label={row.member.displayName}
-              value={formatBaht(row.expenseSatang)}
-              note={partLabel(row.partOfExpensesBasisPoints)}
-            />
-          ))}
-        </dl>
-      </Section>
-
-      <Section title="รายจ่ายตามหมวด">
-        {summary.expenseByCategory.length === 0 ? (
-          <p className="text-body text-ink-2">รอบบัญชีนี้ยังไม่มีรายจ่าย</p>
-        ) : (
-          <dl className="flex flex-col">
-            {summary.expenseByCategory.map((row) => (
-              <Line
-                key={row.category.id}
-                label={row.category.name}
-                value={formatBaht(row.expenseSatang)}
-                note={partLabel(row.partOfExpensesBasisPoints)}
-              />
-            ))}
-          </dl>
-        )}
-      </Section>
-
-      <Section title="รายจ่ายสูงสุดห้าอันดับ">
-        {summary.largestExpenses.length === 0 ? (
-          <p className="text-body text-ink-2">รอบบัญชีนี้ยังไม่มีรายจ่าย</p>
-        ) : (
-          <ol className="flex flex-col">
-            {summary.largestExpenses.map((entry, index) => (
-              <li key={entry.id} className="border-b border-line last:border-b-0">
-                <Link
-                  href={`/entries/${entry.id}`}
-                  className="flex items-baseline justify-between gap-3 py-3 hover:bg-paper"
-                >
-                  <span className="flex min-w-0 flex-col">
-                    <span className="truncate text-body">
-                      {index + 1}. {entry.title}
-                    </span>
-                    <span className="text-caption text-ink-2">
-                      {[entry.category?.name, formatShortThaiDate(entry.date)].filter(Boolean).join(' · ')}
-                    </span>
-                  </span>
-                  <span className="money shrink-0 text-figure-sm">{formatBaht(entry.totalSatang)}</span>
-                </Link>
-              </li>
-            ))}
-          </ol>
-        )}
-      </Section>
-
-      <Section title="ให้ยืมและรับคืน">
-        <dl className="flex flex-col">
-          <Line label="ให้ยืม" value={formatBaht(summary.loanOutSatang)} />
-          <Line label="รับคืน" value={formatBaht(summary.loanRepaymentSatang)} />
+      <section
+        aria-label="ให้ยืมและรับคืน"
+        className="flex flex-wrap items-baseline gap-x-5 gap-y-1 rounded-tile bg-paper px-4 py-3"
+      >
+        <dl className="flex flex-wrap gap-x-5 gap-y-1">
+          <InlineFigure label="ให้ยืม" satang={summary.loanOutSatang} />
+          <InlineFigure label="รับคืน" satang={summary.loanRepaymentSatang} />
         </dl>
         <p className="text-caption text-ink-2">ไม่นับรวมในรายรับ รายจ่าย คงเหลือ และอัตราการออม</p>
-      </Section>
+      </section>
 
-      <Link
-        href={cyclePath('/entries', summary.cycle.start)}
-        className={secondaryButtonClass}
-      >
+      <Link href={cyclePath('/entries', summary.cycle.start)} className={secondaryButtonClass}>
         ดูรายการของรอบนี้
       </Link>
     </>
-  );
-}
-
-function Figure({ label, value, note }: { label: string; value: string; note?: string }) {
-  return (
-    <div className={cn(cardClass, 'flex min-w-0 flex-col gap-1 p-4')}>
-      <dt className="text-caption text-ink-2">{label}</dt>
-      <dd className="money text-figure-sm wrap-break-word">{value}</dd>
-      {note && <dd className="text-caption text-ink-2">{note}</dd>}
-    </div>
   );
 }
 
@@ -285,8 +271,4 @@ function changeLabel(change: ChangeSincePrevious): string {
   const amount = formatBaht(Math.abs(change.changeSatang));
   if (change.changeBasisPoints === null) return `${direction} ${amount}`;
   return `${direction} ${amount} (${formatPercent(Math.abs(change.changeBasisPoints))})`;
-}
-
-function partLabel(basisPoints: number | null): string | undefined {
-  return basisPoints === null ? undefined : `${formatPercent(basisPoints)} ของรายจ่าย`;
 }

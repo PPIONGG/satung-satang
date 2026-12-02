@@ -12,3 +12,9 @@ export function segmentLayout(values: readonly number[]): SegmentPart[] {
     labelInside: total > 0 && value * 100 >= NARROWEST_LABELLED_PERCENT * total,
   }));
 }
+
+const BASIS_POINTS_OF_WHOLE = 10_000;
+
+export function shareOfBasisPoints(basisPoints: number | null): number {
+  return basisPoints === null ? 0 : basisPoints / BASIS_POINTS_OF_WHOLE;
+}

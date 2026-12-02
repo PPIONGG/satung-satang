@@ -1,4 +1,4 @@
-const SATANG_PER_BAHT = 100;
+export const SATANG_PER_BAHT = 100;
 const groupedDigits = new Intl.NumberFormat('en-US');
 const shortThaiDate = new Intl.DateTimeFormat('th-TH', {
   day: 'numeric',
@@ -98,4 +98,8 @@ export function weekdayAbbreviation(date: CalendarDate): string {
 
 export function daysBefore(date: CalendarDate, days: number): CalendarDate {
   return new Date(midnightUtc(date).getTime() - days * DAY_MS).toISOString().slice(0, 10);
+}
+
+export function formatWeekdayAndDay(date: CalendarDate): string {
+  return `${weekdayAbbreviation(date)}. ${thaiDayAndMonth.format(midnightUtc(date))}`;
 }

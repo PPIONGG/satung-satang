@@ -1,7 +1,7 @@
 'use client';
 
 import { useState } from 'react';
-import { type Axis, axisPosition, barExtent, type LinePoint, lineRuns } from '@/lib/chart-axis';
+import { type Axis, axisPosition, barExtent, type LinePoint, lineRuns, referencePlacement } from '@/lib/chart-axis';
 import { initialReadoutIndex, type ReadoutPoint } from '@/lib/chart-readout';
 import { type ChartColour, colourVar } from './chart-colour';
 
@@ -27,6 +27,7 @@ export interface ChartLine {
 export interface ChartReference {
   value: number;
   colour: ChartColour;
+  labelAboveCeiling: string;
 }
 
 const VIEWBOX = 100;
@@ -103,6 +104,7 @@ export function ColumnChart({
   height?: number;
 }) {
   const showsAxisLabels = columns.some((column) => column.axisLabel);
+  const referenceAt = reference && referencePlacement(reference.value, axis);
 
   return (
     <div className="grid grid-cols-[auto_minmax(0,1fr)] gap-x-2">
@@ -137,12 +139,12 @@ export function ColumnChart({
               style={{ stroke: colourVar(tick === 0 ? 'ink-2' : 'line'), strokeWidth: 1 }}
             />
           ))}
-          {reference && (
+          {reference && referenceAt && (
             <line
               x1={0}
               x2={VIEWBOX}
-              y1={VIEWBOX - axisPosition(reference.value, axis) * VIEWBOX}
-              y2={VIEWBOX - axisPosition(reference.value, axis) * VIEWBOX}
+              y1={VIEWBOX - referenceAt.position * VIEWBOX}
+              y2={VIEWBOX - referenceAt.position * VIEWBOX}
               vectorEffect="non-scaling-stroke"
               style={{ stroke: colourVar(reference.colour), strokeWidth: 2, strokeDasharray: '5 4' }}
             />
@@ -196,6 +198,14 @@ export function ColumnChart({
             </button>
           ))}
         </div>
+        {reference && referenceAt?.aboveCeiling && (
+          <span
+            aria-hidden="true"
+            className="money pointer-events-none absolute top-1 right-0 rounded-[4px] bg-card px-1 text-caption text-ink-2"
+          >
+            ↑ {reference.labelAboveCeiling}
+          </span>
+        )}
       </div>
 
       {showsAxisLabels && (

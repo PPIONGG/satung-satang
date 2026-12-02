@@ -95,3 +95,12 @@ export function lineRuns(values: readonly (number | null)[], axis: Axis): LinePo
   if (run.length > 0) runs.push(run);
   return runs;
 }
+
+export interface ReferencePlacement {
+  position: number;
+  aboveCeiling: boolean;
+}
+
+export function referencePlacement(value: number, axis: Axis): ReferencePlacement {
+  return { position: axisPosition(value, axis), aboveCeiling: value > axis.ceiling };
+}
