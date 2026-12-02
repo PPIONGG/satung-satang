@@ -96,6 +96,7 @@ export interface CycleSummary {
   expenseByCategory: { category: Category; expenseSatang: number; partOfExpensesBasisPoints: number | null }[];
   largestExpenses: { id: string; title: string; date: CalendarDate; totalSatang: number; category: Category | null }[];
   dailyExpenses: { date: CalendarDate; expenseSatang: number | null; overAverageSatang: number | null }[];
+  overBudgetCategories: { category: Pick<Category, 'id' | 'name'>; overBudgetSatang: number }[];
 }
 
 export interface ChangeSincePrevious {

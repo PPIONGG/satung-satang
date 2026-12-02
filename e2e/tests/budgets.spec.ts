@@ -59,6 +59,25 @@ test('a budget set for one member of another category shows how far over it they
 
   await expect(travelBudget(page)).toContainText('ใช้ไป ฿620 จาก ฿500');
   await expect(travelBudget(page).getByText('เกินงบ ฿120')).toBeVisible();
+
+  await openTab(page, 'หน้าหลัก', '/');
+  const overBudgetRow = page.getByRole('link', { name: /หมวดที่เกินงบ/ });
+  await expect(overBudgetRow).toContainText('เดินทางสมมุติ');
+  await expect(overBudgetRow).toContainText('เกินงบ ฿120');
+  await overBudgetRow.click();
+  await expect(page).toHaveURL(/\/budgets/);
+  await expect(travelBudget(page).getByText('เกินงบ ฿120')).toBeVisible();
+});
+
+test('the home screen has no over-budget row while every budget is within it', async ({ page }) => {
+  const budget = await page.request.put(`/api/budgets/${travelId}`, {
+    data: { members: [{ memberId: household.member1.id, amount: '500' }] },
+  });
+  expect(budget.ok()).toBe(true);
+
+  await page.goto('/');
+  await expect(page.getByRole('heading', { name: 'งบค่ากิน' })).toBeVisible();
+  await expect(page.getByRole('link', { name: /หมวดที่เกินงบ/ })).toHaveCount(0);
 });
 
 test('a household budget counts the full amount of a shared expense in one bar', async ({ page }) => {

@@ -1,5 +1,6 @@
 import { Controller, Get, Inject, Query } from '@nestjs/common';
 import { Member } from '../auth/auth.guard';
+import { overBudgetCategoriesOfCycle } from '../budgets/category-budgets';
 import { CLOCK, type Clock } from '../clock';
 import { daysElapsed, isWithin } from '../cycle';
 import { divideRoundingHalfAwayFromZero } from '../money';
@@ -41,11 +42,12 @@ export class CycleSummaryController {
     const daysCounted = daysElapsed(cycle, today);
     const averageDailyExpenseSatang =
       daysCounted === 0 ? null : divideRoundingHalfAwayFromZero(expenseSatang, daysCounted);
-    const [byMember, byCategory, largest, byDay] = await Promise.all([
+    const [byMember, byCategory, largest, byDay, overBudgetCategories] = await Promise.all([
       expenseByMember(this.prisma, viewer.id, cycle, expenseSatang),
       expenseByCategory(this.prisma, cycle, expenseSatang),
       largestExpenses(this.prisma, cycle),
       dailyExpenses(this.prisma, cycle, today, averageDailyExpenseSatang),
+      overBudgetCategoriesOfCycle(this.prisma, viewer.id, cycle, today),
     ]);
     return {
       cycle,
@@ -70,6 +72,7 @@ export class CycleSummaryController {
       expenseByCategory: byCategory,
       largestExpenses: largest,
       dailyExpenses: byDay,
+      overBudgetCategories,
     };
   }
 }

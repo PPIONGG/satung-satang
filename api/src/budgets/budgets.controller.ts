@@ -2,7 +2,6 @@ import { Body, Controller, Delete, Get, HttpCode, HttpStatus, Inject, Param, Put
 import type { BudgetScope, Category } from '@prisma/client';
 import { ApiError } from '../api-error';
 import { Member } from '../auth/auth.guard';
-import { inSetOrder } from '../categories/categories.controller';
 import { isFoodAndDrinks } from '../categories/default-categories';
 import { CLOCK, type Clock } from '../clock';
 import { cycleOf, isWithin } from '../cycle';
@@ -12,23 +11,11 @@ import type { CurrentMember } from '../members/member';
 import { parseBahtAmount } from '../money';
 import { PrismaService } from '../prisma.service';
 import { fieldsOf } from '../request-body';
-import { datesWithin, requestedCycle } from '../requested-cycle';
+import { requestedCycle } from '../requested-cycle';
 import { loadCycleStartDay } from '../settings/cycle-start-day';
 import { thaiDate } from '../thai-time';
 import { type BudgetHolderAmount, budgetsOfCycle, recordBudgetChange } from './budget-history';
-import { dailyAllowanceStatusOf, NO_DAILY_ALLOWANCE } from './daily-allowance';
-import { type Spending, spendingOf } from './spending';
-
-function budgetStatus(budgetSatang: number, spentSatang: number) {
-  const overBudget = spentSatang > budgetSatang;
-  return {
-    budgetSatang,
-    spentSatang,
-    remainingSatang: budgetSatang - spentSatang,
-    overBudget,
-    overBudgetSatang: overBudget ? spentSatang - budgetSatang : null,
-  };
-}
+import { categoryBudgetsOfCycle } from './category-budgets';
 
 function parseMemberAmounts(raw: unknown, householdIds: readonly string[]): Map<string, number> {
   if (!Array.isArray(raw) || raw.length === 0) {
@@ -83,56 +70,12 @@ export class BudgetsController {
     const now = this.clock.now();
     const today = thaiDate(now);
     const { cycle } = requestedCycle(dateInCycle, now, await loadCycleStartDay(this.prisma));
-    const [members, values] = await Promise.all([householdMembersSeenBy(this.prisma, viewer.id), budgetsOfCycle(this.prisma, cycle)]);
-    const categoryIds = [...new Set(values.map((value) => value.categoryId))];
-    const [categories, expenses] = await Promise.all([
-      this.prisma.category.findMany({ where: { id: { in: categoryIds } }, orderBy: inSetOrder, select: { id: true, name: true, hidden: true, key: true } }),
-      this.prisma.entry.findMany({
-        where: { categoryId: { in: categoryIds }, date: datesWithin(cycle) },
-        select: { categoryId: true, date: true, totalSatang: true, shares: { select: { memberId: true, amountSatang: true } } },
-      }),
-    ]);
-
-    type Expense = (typeof expenses)[number];
-    const spendingIn = (categoryId: string, amountOf: (expense: Expense) => number) =>
-      spendingOf(
-        expenses.filter((expense) => expense.categoryId === categoryId),
-        amountOf,
-      );
-    const shareOf = (memberId: string) => (expense: Expense) => expense.shares.find((share) => share.memberId === memberId)?.amountSatang ?? 0;
-
+    const members = await householdMembersSeenBy(this.prisma, viewer.id);
     return {
       cycle,
       today: isWithin(cycle, today) ? today : null,
       changeable: cycle.end >= today,
-      budgets: categories.map(({ key, ...category }) => {
-        const ofCategory = values.filter((value) => value.categoryId === category.id);
-        const food = isFoodAndDrinks({ key });
-        const dailyAllowanceEnabled = ofCategory.some((value) => value.dailyAllowanceEnabled);
-        const statusOf = (budgetSatang: number, spending: Spending) => ({
-          ...budgetStatus(budgetSatang, spending.spentSatang),
-          ...(dailyAllowanceEnabled
-            ? dailyAllowanceStatusOf({ rule: food ? 'FOOD' : 'OTHER_CATEGORY', budgetSatang, spending, cycle, today })
-            : NO_DAILY_ALLOWANCE),
-        });
-        const common = { category: { ...category, system: food }, dailyAllowanceEnabled };
-        const householdValue = ofCategory.find((value) => value.scope === 'HOUSEHOLD');
-        if (householdValue) {
-          return {
-            ...common,
-            scope: 'HOUSEHOLD' as const,
-            household: statusOf(householdValue.amountSatang, spendingIn(category.id, (expense) => expense.totalSatang)),
-          };
-        }
-        return {
-          ...common,
-          scope: 'PERSONAL' as const,
-          members: members.flatMap((member) => {
-            const value = ofCategory.find((candidate) => candidate.memberId === member.id);
-            return value ? [{ member, ...statusOf(value.amountSatang, spendingIn(category.id, shareOf(member.id))) }] : [];
-          }),
-        };
-      }),
+      budgets: await categoryBudgetsOfCycle(this.prisma, cycle, today, members),
     };
   }
 

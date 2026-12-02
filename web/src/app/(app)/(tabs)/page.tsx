@@ -19,7 +19,7 @@ import { pigMood } from '@/lib/pig-mood';
 import { todaysEntriesOf } from '@/lib/todays-entries';
 import { todayAgainstAllowance } from '@/lib/todays-food';
 import { cn } from '@/lib/utils';
-import { ExpenseByCategory, ExpenseByMember, FoodBudgets, InlineFigure, LargestExpenses } from './cycle-sections';
+import { ExpenseByCategory, ExpenseByMember, FoodBudgets, InlineFigure, LargestExpenses, OverBudgetCategories } from './cycle-sections';
 import { DailyExpenseChart } from './daily-expense-chart';
 import { TodaysEntriesTabs } from './todays-entries-tabs';
 
@@ -213,19 +213,22 @@ function Summary({
       </Section>
 
       <div className="grid gap-section lg:grid-cols-2">
-        <Section title="งบค่ากิน">
-          {foodBudget.ok ? (
-            <FoodBudgets
-              rows={foodBudget.data.members}
-              household={household}
-              href={cyclePath('/budgets', summary.cycle.start)}
-            />
-          ) : (
-            <p role="alert" className="text-body text-over">
-              {foodBudget.message}
-            </p>
-          )}
-        </Section>
+        <div className="flex min-w-0 flex-col gap-section">
+          <Section title="งบค่ากิน">
+            {foodBudget.ok ? (
+              <FoodBudgets
+                rows={foodBudget.data.members}
+                household={household}
+                href={cyclePath('/budgets', summary.cycle.start)}
+              />
+            ) : (
+              <p role="alert" className="text-body text-over">
+                {foodBudget.message}
+              </p>
+            )}
+          </Section>
+          <OverBudgetCategories categories={summary.overBudgetCategories} href={cyclePath('/budgets', summary.cycle.start)} />
+        </div>
         <ExpenseByMember summary={summary} household={household} />
       </div>
 

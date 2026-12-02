@@ -4,11 +4,12 @@ import { LegendLine } from '@/components/charts/legend-line';
 import { SegmentBar } from '@/components/charts/segment-bar';
 import { ShareBar } from '@/components/charts/share-bar';
 import { MemberMark } from '@/components/member-mark';
-import { Line, Section } from '@/components/page-parts';
+import { cardClass, liftsOnHover, Line, Section } from '@/components/page-parts';
 import type { CycleSummary, MemberFoodBudget, MemberWithSlot } from '@/lib/api';
 import { formatBaht, formatPercent, formatShortThaiDate } from '@/lib/format';
 import { memberColours, memberSlotOf } from '@/lib/member-slot';
 import { shareOfBasisPoints } from '@/lib/segments';
+import { cn } from '@/lib/utils';
 
 export function InlineFigure({ label, satang }: { label: string; satang: number }) {
   return (
@@ -62,6 +63,26 @@ export function FoodBudgets({
       })}
       <LegendLine swatch="budget-line">เส้นบอกว่าถึงวันนี้ควรใช้ถึงไหน</LegendLine>
     </div>
+  );
+}
+
+export function OverBudgetCategories({ categories, href }: { categories: CycleSummary['overBudgetCategories']; href: string }) {
+  if (categories.length === 0) return null;
+  return (
+    <Link href={href} className={cn(cardClass, liftsOnHover, 'flex min-w-0 flex-col gap-1 border-over bg-over-soft p-4')}>
+      <span className="flex items-baseline justify-between gap-x-3">
+        <span className="text-label font-semibold text-over">หมวดที่เกินงบ</span>
+        <span className="text-caption text-ink-2">ดูงบ ›</span>
+      </span>
+      <ul className="flex flex-col">
+        {categories.map(({ category, overBudgetSatang }) => (
+          <li key={category.id} className="flex flex-wrap items-baseline justify-between gap-x-3">
+            <span className="min-w-0 text-body">{category.name}</span>
+            <span className="money text-label font-semibold text-over">เกินงบ {formatBaht(overBudgetSatang)}</span>
+          </li>
+        ))}
+      </ul>
+    </Link>
   );
 }
 

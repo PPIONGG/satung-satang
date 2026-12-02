@@ -1,4 +1,6 @@
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
+import { FOOD_AND_DRINKS_KEY } from '../src/categories/default-categories';
+import { seedDefaultCategories } from '../src/categories/seed-default-categories';
 import { householdOfTwo } from './fixtures';
 import { client, resetDatabase, startTestApp, TestClock, type TestApp } from './harness';
 
@@ -339,5 +341,87 @@ describe('คำขอที่ไม่ถูกต้อง', () => {
     const reply = await client(t.baseUrl).get('/cycle-summary');
 
     expect(reply.status).toBe(401);
+  });
+});
+
+describe('หมวดที่เกินงบของรอบบัญชี', () => {
+  const TENTH_OF_NOVEMBER_IN_BANGKOK = new Date('2026-11-10T05:00:00.000Z');
+
+  async function withBudgets() {
+    const { api, me, partner } = await householdOfTwo(t);
+    const travel = await t.db.category.create({ data: { kind: 'EXPENSE', name: 'เดินทาง', sortOrder: 2 } });
+    const shopping = await t.db.category.create({ data: { kind: 'EXPENSE', name: 'ช้อปปิ้ง', sortOrder: 1 } });
+    const gifts = await t.db.category.create({ data: { kind: 'EXPENSE', name: 'ของขวัญ', sortOrder: 3 } });
+    const record = async (fields: Record<string, unknown>) => {
+      const reply = await api.post('/entries', { title: 'รายการทดสอบ', ...fields });
+      expect(reply.status).toBe(201);
+    };
+    const setBudget = async (categoryId: string, body: Record<string, unknown>) => {
+      expect((await api.put(`/budgets/${categoryId}`, body)).status).toBe(200);
+    };
+    const overBudget = async (query = '') => (await api.get(`/cycle-summary${query}`)).body.overBudgetCategories;
+    return { me, partner, travel, shopping, gifts, record, setBudget, overBudget };
+  }
+
+  it('lists the categories over budget in the order the categories are set, with how far over they are', async () => {
+    const { me, partner, travel, shopping, gifts, record, setBudget, overBudget } = await withBudgets();
+    await setBudget(travel.id, { members: [{ memberId: me.id, amount: '500' }, { memberId: partner.id, amount: '300' }] });
+    await setBudget(shopping.id, { scope: 'HOUSEHOLD', amount: '1000' });
+    await setBudget(gifts.id, { members: [{ memberId: me.id, amount: '800' }] });
+    await record({ amount: '620', categoryId: travel.id });
+    await record({ amount: '1240', categoryId: shopping.id, splitMethod: 'HALF' });
+    await record({ amount: '800', categoryId: gifts.id });
+
+    expect(await overBudget()).toEqual([
+      { category: { id: shopping.id, name: 'ช้อปปิ้ง' }, overBudgetSatang: 24000 },
+      { category: { id: travel.id, name: 'เดินทาง' }, overBudgetSatang: 12000 },
+    ]);
+  });
+
+  it('counts a personal budget over once either member is over, adding up how far over each one is', async () => {
+    const { me, partner, travel, record, setBudget, overBudget } = await withBudgets();
+    await setBudget(travel.id, { members: [{ memberId: me.id, amount: '500' }, { memberId: partner.id, amount: '300' }] });
+    await record({ amount: '400', categoryId: travel.id, soloMemberId: partner.id });
+
+    expect(await overBudget()).toEqual([{ category: { id: travel.id, name: 'เดินทาง' }, overBudgetSatang: 10000 }]);
+
+    await record({ amount: '650', categoryId: travel.id });
+
+    expect(await overBudget()).toEqual([{ category: { id: travel.id, name: 'เดินทาง' }, overBudgetSatang: 25000 }]);
+  });
+
+  it('lists nothing when no category is over budget', async () => {
+    const { me, travel, record, setBudget, overBudget } = await withBudgets();
+    expect(await overBudget()).toEqual([]);
+
+    await setBudget(travel.id, { members: [{ memberId: me.id, amount: '500' }] });
+    await record({ amount: '500', categoryId: travel.id });
+
+    expect(await overBudget()).toEqual([]);
+  });
+
+  it('leaves out food and drinks, whose card on the home screen already says it is over', async () => {
+    const { me, travel, record, setBudget, overBudget } = await withBudgets();
+    await seedDefaultCategories(t.db);
+    const food = await t.db.category.findUniqueOrThrow({ where: { key: FOOD_AND_DRINKS_KEY } });
+    await setBudget(food.id, { members: [{ memberId: me.id, amount: '100' }] });
+    await setBudget(travel.id, { members: [{ memberId: me.id, amount: '100' }] });
+    await record({ amount: '150', categoryId: food.id, mealKind: 'MAIN_MEAL' });
+    await record({ amount: '150', categoryId: travel.id });
+
+    expect(await overBudget()).toEqual([{ category: { id: travel.id, name: 'เดินทาง' }, overBudgetSatang: 5000 }]);
+  });
+
+  it('judges an earlier cycle by the budget it had then', async () => {
+    const { me, travel, record, setBudget, overBudget } = await withBudgets();
+    clock.set(TENTH_OF_NOVEMBER_IN_BANGKOK);
+    await setBudget(travel.id, { members: [{ memberId: me.id, amount: '500' }] });
+    await record({ amount: '600', categoryId: travel.id });
+    clock.set(SECOND_OF_DECEMBER_IN_BANGKOK);
+    await setBudget(travel.id, { members: [{ memberId: me.id, amount: '2000' }] });
+    await record({ amount: '600', categoryId: travel.id });
+
+    expect(await overBudget('?cycle=2026-11-10')).toEqual([{ category: { id: travel.id, name: 'เดินทาง' }, overBudgetSatang: 10000 }]);
+    expect(await overBudget()).toEqual([]);
   });
 });
