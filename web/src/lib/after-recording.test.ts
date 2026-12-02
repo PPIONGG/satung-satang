@@ -10,7 +10,7 @@ describe('หน้าหลังบันทึกรายการจาก�
 
   it('stays on any other screen as it is, so the figures there refresh in place', () => {
     expect(pageAfterRecording('/', saved)).toBeNull();
-    expect(pageAfterRecording('/food-budget', saved)).toBeNull();
+    expect(pageAfterRecording('/budgets', saved)).toBeNull();
     expect(pageAfterRecording('/entries/e9', saved)).toBeNull();
   });
 });

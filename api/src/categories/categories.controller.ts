@@ -7,7 +7,7 @@ import { fieldsOf } from '../request-body';
 import { isFoodAndDrinks } from './default-categories';
 
 const MAX_NAME_LENGTH = 40;
-const inSetOrder = [{ sortOrder: 'asc' as const }, { name: 'asc' as const }];
+export const inSetOrder = [{ sortOrder: 'asc' as const }, { name: 'asc' as const }];
 
 function parseKind(raw: unknown): CategoryKind {
   if (raw !== CategoryKind.INCOME && raw !== CategoryKind.EXPENSE) {

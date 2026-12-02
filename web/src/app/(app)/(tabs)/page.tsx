@@ -166,7 +166,7 @@ function TodayParts({ today, cycleStart }: { today: TodayData; cycleStart: Calen
             key={row.member.id}
             row={row}
             slot={slotOf(row.member.id)}
-            href={cyclePath('/food-budget', cycleStart)}
+            href={cyclePath('/budgets', cycleStart)}
           />
         ))}
       </div>
@@ -218,7 +218,7 @@ function Summary({
             <FoodBudgets
               rows={foodBudget.data.members}
               household={household}
-              href={cyclePath('/food-budget', summary.cycle.start)}
+              href={cyclePath('/budgets', summary.cycle.start)}
             />
           ) : (
             <p role="alert" className="text-body text-over">

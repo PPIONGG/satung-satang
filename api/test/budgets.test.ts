@@ -1,0 +1,451 @@
+import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
+import { FOOD_AND_DRINKS_KEY } from '../src/categories/default-categories';
+import { seedDefaultCategories } from '../src/categories/seed-default-categories';
+import { householdOfTwo, MEMBER, PARTNER } from './fixtures';
+import { client, resetDatabase, startTestApp, TestClock, type TestApp } from './harness';
+
+const SECOND_OF_DECEMBER_IN_BANGKOK = new Date('2026-12-02T05:00:00.000Z');
+const TENTH_OF_NOVEMBER_IN_BANGKOK = new Date('2026-11-10T05:00:00.000Z');
+
+const clock = new TestClock(SECOND_OF_DECEMBER_IN_BANGKOK);
+
+let t: TestApp;
+
+beforeAll(async () => {
+  t = await startTestApp({ clock });
+});
+afterAll(() => t.close());
+beforeEach(async () => {
+  await resetDatabase(t.db);
+  clock.set(SECOND_OF_DECEMBER_IN_BANGKOK);
+});
+
+interface MemberBudgetRow {
+  member: { id: string; displayName: string; slot: number };
+  budgetSatang: number;
+  spentSatang: number;
+  remainingSatang: number;
+  overBudget: boolean;
+  overBudgetSatang: number | null;
+}
+
+interface CategoryBudget {
+  category: { id: string; name: string; hidden: boolean; system: boolean };
+  scope: string;
+  dailyAllowanceEnabled: boolean;
+  members: MemberBudgetRow[];
+}
+
+async function household() {
+  const { api, me, partner } = await householdOfTwo(t);
+  await seedDefaultCategories(t.db);
+  const food = await t.db.category.findUniqueOrThrow({ where: { key: FOOD_AND_DRINKS_KEY } });
+  const travel = await t.db.category.create({ data: { kind: 'EXPENSE', name: 'เดินทาง', sortOrder: 5 } });
+  const shopping = await t.db.category.create({ data: { kind: 'EXPENSE', name: 'ช้อปปิ้ง', sortOrder: 3 } });
+  const salary = await t.db.category.create({ data: { kind: 'INCOME', name: 'เงินเดือน', sortOrder: 0 } });
+  const record = async (fields: Record<string, unknown>) => {
+    const reply = await api.post('/entries', { title: 'รายการทดสอบ', ...fields });
+    expect(reply.status).toBe(201);
+    return reply.body.entry as { id: string };
+  };
+  const setBudget = (categoryId: string, members: unknown, as = api) => as.put(`/budgets/${categoryId}`, { members });
+  const setBudgetOf = async (categoryId: string, amounts: [string, string][]) => {
+    const reply = await setBudget(
+      categoryId,
+      amounts.map(([memberId, amount]) => ({ memberId, amount })),
+    );
+    expect(reply.status).toBe(200);
+  };
+  const setBudgetOn = async (instant: Date, categoryId: string, amounts: [string, string][]) => {
+    const today = clock.now();
+    clock.set(instant);
+    await setBudgetOf(categoryId, amounts);
+    clock.set(today);
+  };
+  const budgets = async (query = '') => {
+    const reply = await api.get(`/budgets${query}`);
+    expect(reply.status).toBe(200);
+    const rows = reply.body.budgets as CategoryBudget[];
+    return { body: reply.body, rows, of: (categoryId: string) => rows.find((row) => row.category.id === categoryId) };
+  };
+  return { api, me, partner, food, travel, shopping, salary, record, setBudget, setBudgetOf, setBudgetOn, budgets };
+}
+
+describe('ตั้งงบรายคนของหมวดรายจ่าย', () => {
+  it('sets a personal budget of a different amount for each member', async () => {
+    const { me, partner, travel, setBudget, budgets } = await household();
+
+    const reply = await setBudget(travel.id, [
+      { memberId: me.id, amount: '1500' },
+      { memberId: partner.id, amount: '800.50' },
+    ]);
+
+    expect(reply.status).toBe(200);
+    expect((await budgets()).of(travel.id)).toEqual({
+      category: { id: travel.id, name: 'เดินทาง', hidden: false, system: false },
+      scope: 'PERSONAL',
+      dailyAllowanceEnabled: false,
+      members: [
+        {
+          member: { id: me.id, displayName: MEMBER.displayName, slot: 1 },
+          budgetSatang: 150000,
+          spentSatang: 0,
+          remainingSatang: 150000,
+          overBudget: false,
+          overBudgetSatang: null,
+        },
+        {
+          member: { id: partner.id, displayName: PARTNER.displayName, slot: 2 },
+          budgetSatang: 80050,
+          spentSatang: 0,
+          remainingSatang: 80050,
+          overBudget: false,
+          overBudgetSatang: null,
+        },
+      ],
+    });
+  });
+});
+
+describe('งบรายคนของคนเดียว', () => {
+  it('sets a personal budget for one member only, and the other member has none', async () => {
+    const { me, travel, setBudgetOf, budgets } = await household();
+
+    await setBudgetOf(travel.id, [[me.id, '1500']]);
+
+    expect((await budgets()).of(travel.id)?.members.map((row) => [row.member.id, row.budgetSatang])).toEqual([[me.id, 150000]]);
+  });
+
+  it('takes away the budget of a member left out when the budget is changed', async () => {
+    const { me, partner, travel, setBudgetOf, budgets } = await household();
+    await setBudgetOf(travel.id, [
+      [me.id, '1500'],
+      [partner.id, '800'],
+    ]);
+
+    await setBudgetOf(travel.id, [[partner.id, '900']]);
+
+    expect((await budgets()).of(travel.id)?.members.map((row) => [row.member.id, row.budgetSatang])).toEqual([[partner.id, 90000]]);
+  });
+});
+
+describe('ยอดที่ใช้ไปของงบรายคน', () => {
+  it('counts each member own shares of the expenses of that category in the cycle, and nothing else', async () => {
+    const { me, partner, travel, shopping, salary, record, setBudgetOf, budgets } = await household();
+    await setBudgetOf(travel.id, [
+      [me.id, '1500'],
+      [partner.id, '800'],
+    ]);
+    await setBudgetOf(shopping.id, [[me.id, '900']]);
+    await record({ amount: '300', categoryId: travel.id, splitMethod: 'HALF', date: '2026-11-28' });
+    await record({ amount: '450', categoryId: travel.id, date: '2026-11-30' });
+    await record({ amount: '80', categoryId: travel.id, soloMemberId: partner.id });
+    await record({ amount: '999', categoryId: travel.id, date: '2026-11-26' });
+    await record({ amount: '700', categoryId: shopping.id });
+    await record({ type: 'INCOME', amount: '5000', categoryId: salary.id });
+    await record({ type: 'LOAN_OUT', amount: '2000' });
+    await record({ type: 'LOAN_REPAYMENT', amount: '300' });
+
+    const [mine, theirs] = (await budgets()).of(travel.id)!.members;
+
+    expect(mine).toMatchObject({ spentSatang: 60000, remainingSatang: 90000, overBudget: false, overBudgetSatang: null });
+    expect(theirs).toMatchObject({ spentSatang: 23000, remainingSatang: 57000, overBudget: false, overBudgetSatang: null });
+    expect((await budgets()).of(shopping.id)?.members[0]).toMatchObject({ spentSatang: 70000, remainingSatang: 20000 });
+  });
+
+  it('says how far over budget a member is once they spent more than the budget', async () => {
+    const { me, travel, record, setBudgetOf, budgets } = await household();
+    await setBudgetOf(travel.id, [[me.id, '500']]);
+    await record({ amount: '620.25', categoryId: travel.id });
+
+    expect((await budgets()).of(travel.id)?.members[0]).toMatchObject({
+      spentSatang: 62025,
+      remainingSatang: -12025,
+      overBudget: true,
+      overBudgetSatang: 12025,
+    });
+  });
+
+  it('is not over budget when the budget is spent exactly', async () => {
+    const { me, travel, record, setBudgetOf, budgets } = await household();
+    await setBudgetOf(travel.id, [[me.id, '500']]);
+    await record({ amount: '500', categoryId: travel.id });
+
+    expect((await budgets()).of(travel.id)?.members[0]).toMatchObject({ remainingSatang: 0, overBudget: false, overBudgetSatang: null });
+  });
+});
+
+describe('งบทุกหมวดของรอบบัญชี', () => {
+  it('lists only categories with a budget, in the order the categories are set, with the logged-in member first', async () => {
+    const { me, partner, food, travel, shopping, setBudgetOf } = await household();
+    await setBudgetOf(travel.id, [[me.id, '1500']]);
+    await setBudgetOf(shopping.id, [
+      [me.id, '700'],
+      [partner.id, '600'],
+    ]);
+    await setBudgetOf(food.id, [[partner.id, '5600']]);
+    const partnerApi = client(t.baseUrl);
+    await partnerApi.post('/auth/login', { username: PARTNER.username, password: PARTNER.password });
+
+    const reply = await partnerApi.get('/budgets');
+
+    expect(reply.status).toBe(200);
+    expect(reply.body.cycle).toMatchObject({ start: '2026-11-27', end: '2026-12-24', days: 28 });
+    expect(reply.body.today).toBe('2026-12-02');
+    expect(reply.body.changeable).toBe(true);
+    const rows = reply.body.budgets as CategoryBudget[];
+    expect(rows.map((row) => [row.category.name, row.members.map((member) => member.member.id)])).toEqual([
+      ['อาหารและเครื่องดื่ม', [partner.id]],
+      ['ช้อปปิ้ง', [partner.id, me.id]],
+      ['เดินทาง', [me.id]],
+    ]);
+  });
+
+  it('answers no budgets before any is set', async () => {
+    const { budgets } = await household();
+
+    expect((await budgets()).rows).toEqual([]);
+  });
+
+  it('keeps showing the budget of a category that was hidden later', async () => {
+    const { api, me, travel, setBudgetOf, budgets } = await household();
+    await setBudgetOf(travel.id, [[me.id, '1500']]);
+
+    expect((await api.patch(`/categories/${travel.id}`, { hidden: true })).status).toBe(200);
+
+    expect((await budgets()).of(travel.id)).toMatchObject({ category: { hidden: true }, members: [{ budgetSatang: 150000 }] });
+  });
+
+  it('keeps the daily allowance on for food, and off for a new budget of another category', async () => {
+    const { me, food, travel, setBudgetOf, budgets, api } = await household();
+
+    await setBudgetOf(food.id, [[me.id, '5600']]);
+    await setBudgetOf(travel.id, [[me.id, '1500']]);
+
+    const { of } = await budgets();
+    expect([of(food.id)?.category.system, of(travel.id)?.category.system]).toEqual([true, false]);
+    expect([of(food.id)?.dailyAllowanceEnabled, of(travel.id)?.dailyAllowanceEnabled]).toEqual([true, false]);
+    const foodBudget = (await api.get('/food-budget')).body.members[0];
+    expect(foodBudget).toMatchObject({ budgetSatang: 560000, dailyAllowanceSatang: 20000 });
+  });
+
+  it('shows another cycle with what was spent in it, and nothing about today', async () => {
+    const { me, travel, record, setBudgetOn, budgets } = await household();
+    await setBudgetOn(TENTH_OF_NOVEMBER_IN_BANGKOK, travel.id, [[me.id, '1500']]);
+    await record({ amount: '400', categoryId: travel.id, date: '2026-11-05' });
+    await record({ amount: '90', categoryId: travel.id });
+
+    const { body, of } = await budgets('?cycle=2026-11-01');
+
+    expect(body.cycle).toMatchObject({ start: '2026-10-27', end: '2026-11-26' });
+    expect(body.today).toBeNull();
+    expect(body.changeable).toBe(false);
+    expect(of(travel.id)?.members[0]).toMatchObject({ budgetSatang: 150000, spentSatang: 40000 });
+  });
+
+  it('can be changed in a cycle that has not started, since a change made today reaches it too', async () => {
+    const { budgets } = await household();
+
+    const { body } = await budgets('?cycle=2026-12-25');
+
+    expect(body).toMatchObject({ today: null, changeable: true });
+  });
+
+  it('is closed to visitors without a session', async () => {
+    const { me, travel, budgets } = await household();
+    const visitor = client(t.baseUrl);
+
+    const read = await visitor.get('/budgets');
+    const write = await visitor.put(`/budgets/${travel.id}`, { members: [{ memberId: me.id, amount: '1' }] });
+    const remove = await visitor.delete(`/budgets/${travel.id}`);
+
+    expect([read.status, write.status, remove.status]).toEqual([401, 401, 401]);
+    expect((await budgets()).rows).toEqual([]);
+  });
+});
+
+describe('ค่าที่ตั้งเป็นงบไม่ได้', () => {
+  it('refuses a budget for an income category', async () => {
+    const { me, salary, setBudget, budgets } = await household();
+
+    const reply = await setBudget(salary.id, [{ memberId: me.id, amount: '1000' }]);
+
+    expect(reply.status).toBe(400);
+    expect(reply.body).toEqual({ code: 'NOT_EXPENSE_CATEGORY', message: 'ตั้งงบได้เฉพาะหมวดรายจ่าย' });
+    expect((await budgets()).rows).toEqual([]);
+  });
+
+  it('refuses a budget for a hidden category, and a change to the budget it had', async () => {
+    const { api, me, travel, shopping, setBudget, setBudgetOf, budgets } = await household();
+    await setBudgetOf(shopping.id, [[me.id, '700']]);
+    await api.patch(`/categories/${travel.id}`, { hidden: true });
+    await api.patch(`/categories/${shopping.id}`, { hidden: true });
+
+    const replies = [
+      await setBudget(travel.id, [{ memberId: me.id, amount: '1000' }]),
+      await setBudget(shopping.id, [{ memberId: me.id, amount: '900' }]),
+    ];
+
+    expect(replies.map((reply) => [reply.status, reply.body.code])).toEqual([
+      [400, 'CATEGORY_HIDDEN'],
+      [400, 'CATEGORY_HIDDEN'],
+    ]);
+    expect((await budgets()).rows.map((row) => [row.category.id, row.members[0].budgetSatang])).toEqual([[shopping.id, 70000]]);
+  });
+
+  it.each(['00000000-0000-4000-8000-000000000000', 'not-a-uuid'])('answers that category %j was not found', async (categoryId) => {
+    const { me, setBudget } = await household();
+
+    const reply = await setBudget(categoryId, [{ memberId: me.id, amount: '1000' }]);
+
+    expect(reply.status).toBe(404);
+    expect(reply.body).toEqual({ code: 'CATEGORY_NOT_FOUND', message: 'ไม่พบหมวดนี้' });
+  });
+
+  it.each([
+    ['0', 'AMOUNT_NOT_POSITIVE'],
+    ['-100', 'AMOUNT_NOT_POSITIVE'],
+    ['abc', 'INVALID_AMOUNT'],
+    [1500, 'INVALID_AMOUNT'],
+    ['', 'AMOUNT_REQUIRED'],
+    ['10000000', 'AMOUNT_TOO_LARGE'],
+  ])('refuses %j as an amount and keeps the budget that was set', async (amount, code) => {
+    const { me, partner, travel, setBudget, setBudgetOf, budgets } = await household();
+    await setBudgetOf(travel.id, [[me.id, '1500']]);
+
+    const reply = await setBudget(travel.id, [
+      { memberId: partner.id, amount: '800' },
+      { memberId: me.id, amount },
+    ]);
+
+    expect(reply.status).toBe(400);
+    expect(reply.body.code).toBe(code);
+    expect((await budgets()).of(travel.id)?.members.map((row) => row.budgetSatang)).toEqual([150000]);
+  });
+
+  it.each([
+    ['no members', [], 'BUDGET_MEMBERS_REQUIRED'],
+    ['members that are not a list', 'everyone', 'BUDGET_MEMBERS_REQUIRED'],
+    ['a member outside the household', [{ memberId: '00000000-0000-4000-8000-000000000000', amount: '100' }], 'MEMBER_NOT_FOUND'],
+    ['a member without an id', [{ amount: '100' }], 'MEMBER_NOT_FOUND'],
+  ])('refuses %s', async (_, members, code) => {
+    const { travel, setBudget, budgets } = await household();
+
+    const reply = await setBudget(travel.id, members);
+
+    expect(reply.status).toBe(400);
+    expect(reply.body.code).toBe(code);
+    expect((await budgets()).rows).toEqual([]);
+  });
+
+  it('refuses one member listed twice', async () => {
+    const { me, travel, setBudget, budgets } = await household();
+
+    const reply = await setBudget(travel.id, [
+      { memberId: me.id, amount: '100' },
+      { memberId: me.id, amount: '200' },
+    ]);
+
+    expect(reply.status).toBe(400);
+    expect(reply.body.code).toBe('DUPLICATE_BUDGET_MEMBER');
+    expect((await budgets()).rows).toEqual([]);
+  });
+});
+
+describe('ลบงบ', () => {
+  it('has no budget from the current cycle, and keeps it in the cycle before', async () => {
+    const { api, me, partner, travel, setBudgetOn, budgets } = await household();
+    await setBudgetOn(TENTH_OF_NOVEMBER_IN_BANGKOK, travel.id, [
+      [me.id, '1500'],
+      [partner.id, '800'],
+    ]);
+
+    const reply = await api.delete(`/budgets/${travel.id}`);
+
+    expect(reply.status).toBe(204);
+    expect((await budgets()).of(travel.id)).toBeUndefined();
+    expect((await budgets('?cycle=2026-12-25')).of(travel.id)).toBeUndefined();
+    expect((await budgets('?cycle=2026-11-01')).of(travel.id)?.members.map((row) => row.budgetSatang)).toEqual([150000, 80000]);
+  });
+
+  it('removes the budget of a hidden category', async () => {
+    const { api, me, travel, setBudgetOf, budgets } = await household();
+    await setBudgetOf(travel.id, [[me.id, '1500']]);
+    await api.patch(`/categories/${travel.id}`, { hidden: true });
+
+    expect((await api.delete(`/budgets/${travel.id}`)).status).toBe(204);
+
+    expect((await budgets()).rows).toEqual([]);
+  });
+
+  it('takes a budget set again after it was removed', async () => {
+    const { api, me, travel, setBudgetOf, budgets } = await household();
+    await setBudgetOf(travel.id, [[me.id, '1500']]);
+    await api.delete(`/budgets/${travel.id}`);
+    clock.advanceDays(1);
+
+    await setBudgetOf(travel.id, [[me.id, '900']]);
+
+    expect((await budgets()).of(travel.id)?.members[0].budgetSatang).toBe(90000);
+  });
+
+  it('answers that a category without a budget in the current cycle has none to remove', async () => {
+    const { api, me, travel, setBudgetOf } = await household();
+    await setBudgetOf(travel.id, [[me.id, '1500']]);
+    await api.delete(`/budgets/${travel.id}`);
+
+    const replies = [await api.delete(`/budgets/${travel.id}`), await api.delete('/budgets/not-a-uuid')];
+
+    expect(replies.map((reply) => [reply.status, reply.body.code])).toEqual([
+      [404, 'BUDGET_NOT_FOUND'],
+      [404, 'CATEGORY_NOT_FOUND'],
+    ]);
+  });
+});
+
+describe('ประวัติของงบหมวดอื่น', () => {
+  it('gives a budget changed mid-cycle to the whole current cycle and the cycles after, and keeps the old budget for cycles before', async () => {
+    const { partner, me, travel, record, setBudgetOf, setBudgetOn, budgets } = await household();
+    await setBudgetOn(TENTH_OF_NOVEMBER_IN_BANGKOK, travel.id, [[me.id, '1500']]);
+    await record({ amount: '1200', categoryId: travel.id, date: '2026-11-28' });
+
+    await setBudgetOf(travel.id, [
+      [me.id, '1000'],
+      [partner.id, '500'],
+    ]);
+
+    expect((await budgets()).of(travel.id)?.members.map((row) => [row.budgetSatang, row.overBudget])).toEqual([
+      [100000, true],
+      [50000, false],
+    ]);
+    expect((await budgets('?cycle=2026-12-25')).of(travel.id)?.members).toHaveLength(2);
+    expect((await budgets('?cycle=2026-11-01')).of(travel.id)?.members.map((row) => row.budgetSatang)).toEqual([150000]);
+  });
+
+  it('takes the last of two changes made on the same day', async () => {
+    const { me, travel, setBudgetOf, budgets } = await household();
+    await setBudgetOf(travel.id, [[me.id, '1500']]);
+
+    await setBudgetOf(travel.id, [[me.id, '1200']]);
+
+    expect((await budgets()).of(travel.id)?.members.map((row) => row.budgetSatang)).toEqual([120000]);
+    expect(await t.db.budget.count({ where: { categoryId: travel.id, memberId: me.id } })).toBe(1);
+  });
+
+  it('keeps one budget when both members change it on the same day at once', async () => {
+    const { api, me, partner, travel, budgets } = await household();
+    const partnerApi = client(t.baseUrl);
+    await partnerApi.post('/auth/login', { username: PARTNER.username, password: PARTNER.password });
+
+    const replies = await Promise.all(
+      Array.from({ length: 8 }, (_, round) =>
+        (round % 2 === 0 ? api : partnerApi).put(`/budgets/${travel.id}`, { members: [{ memberId: me.id, amount: '1500' }] }),
+      ),
+    );
+
+    expect(replies.map((reply) => reply.status)).toEqual(Array.from({ length: 8 }, () => 200));
+    expect((await budgets()).of(travel.id)?.members.map((row) => row.member.id)).toEqual([me.id]);
+    expect(await t.db.budget.count({ where: { categoryId: travel.id } })).toBe(2);
+    expect(await t.db.budget.count({ where: { categoryId: travel.id, memberId: partner.id, amountSatang: null } })).toBe(1);
+  });
+});

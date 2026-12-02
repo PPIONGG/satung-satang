@@ -2,7 +2,7 @@
 
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
-import { EntriesIcon, FoodBudgetIcon, HomeIcon, PlusIcon, SettingsIcon, YearIcon } from '@/components/icons';
+import { EntriesIcon, BudgetIcon, HomeIcon, PlusIcon, SettingsIcon, YearIcon } from '@/components/icons';
 import { sinksWhenPressed, smallPrimaryButtonClass } from '@/components/page-parts';
 import { ThemeToggle } from '@/components/theme-toggle';
 import { appName } from '@/lib/brand';
@@ -15,7 +15,7 @@ type Tab = { label: string; Icon: (props: { className?: string }) => React.React
 const tabs: Record<MainPagePath, Tab> = {
   '/': { label: 'หน้าหลัก', Icon: HomeIcon },
   '/entries': { label: 'รายการ', Icon: EntriesIcon },
-  '/food-budget': { label: 'งบค่ากิน', Icon: FoodBudgetIcon },
+  '/budgets': { label: 'งบ', Icon: BudgetIcon },
   '/year': { label: 'สรุปปี', Icon: YearIcon },
   '/settings': { label: 'ตั้งค่า', Icon: SettingsIcon },
 };

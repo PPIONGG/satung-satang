@@ -18,7 +18,7 @@ export function BudgetBar({
   description: string;
   budgetSatang: number;
   spentSatang: number;
-  expectedSpentSatang: number;
+  expectedSpentSatang?: number;
   colour?: ChartColour;
   showsWord?: boolean;
 }) {
@@ -34,11 +34,13 @@ export function BudgetBar({
             style={{ width: `${pace.fill * 100}%`, backgroundColor: colourVar(word ? 'over' : colour) }}
           />
         </div>
-        <span
-          aria-hidden="true"
-          className="absolute -top-1 -bottom-1 w-0.75 -translate-x-1/2 rounded-full bg-ink"
-          style={{ left: `${pace.line * 100}%` }}
-        />
+        {pace.line !== null && (
+          <span
+            aria-hidden="true"
+            className="absolute -top-1 -bottom-1 w-0.75 -translate-x-1/2 rounded-full bg-ink"
+            style={{ left: `${pace.line * 100}%` }}
+          />
+        )}
       </div>
       {word && showsWord && <span className="shrink-0 text-caption font-semibold text-over">{word}</span>}
     </div>

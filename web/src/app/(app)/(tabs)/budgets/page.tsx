@@ -4,7 +4,8 @@ import { type Segment, SegmentBar } from '@/components/charts/segment-bar';
 import { CycleSwitcher, cycleQuery } from '@/components/cycle-switcher';
 import { MemberMark } from '@/components/member-mark';
 import { cardClass, Line, ScreenTitle, tileClass } from '@/components/page-parts';
-import { apiGet, type FoodBudget, type MemberFoodBudget } from '@/lib/api';
+import { apiGet, type Budgets, type CategoryChoice, type FoodBudget, type MemberFoodBudget } from '@/lib/api';
+import { categoriesToBudget } from '@/lib/budget-form';
 import { type CalendarDate, formatBaht, formatSignedBaht } from '@/lib/format';
 import { lineMessage } from '@/lib/food-pace';
 import { memberColours, type MemberSlot, memberSlotOf } from '@/lib/member-slot';
@@ -13,37 +14,56 @@ import { percentOfWhole } from '@/lib/segments';
 import { todayAgainstAllowance } from '@/lib/todays-food';
 import { cn } from '@/lib/utils';
 import { FoodSoFarChart } from './food-so-far-chart';
+import { OtherBudgets } from './other-budgets';
 import { SetBudgetForm } from './set-budget-form';
 
-export const metadata: Metadata = { title: 'งบค่ากิน' };
+export const metadata: Metadata = { title: 'งบ' };
 
-export default async function FoodBudgetPage({ searchParams }: { searchParams: Promise<{ cycle?: string }> }) {
+export default async function BudgetsPage({ searchParams }: { searchParams: Promise<{ cycle?: string }> }) {
   const { cycle: dateInCycle } = await searchParams;
-  const result = await apiGet<FoodBudget>('/food-budget' + cycleQuery(dateInCycle));
+  const query = cycleQuery(dateInCycle);
+  const [food, budgets, categories] = await Promise.all([
+    apiGet<FoodBudget>('/food-budget' + query),
+    apiGet<Budgets>('/budgets' + query),
+    apiGet<{ categories: CategoryChoice[] }>('/categories?kind=EXPENSE'),
+  ]);
+  const failed = [food, budgets, categories].find((result) => !result.ok);
 
   return (
     <>
-      <ScreenTitle>งบค่ากิน</ScreenTitle>
-      {result.ok ? (
+      <ScreenTitle>งบ</ScreenTitle>
+      {food.ok && budgets.ok && categories.ok ? (
         <>
-          <CycleSwitcher cycle={result.data.cycle} page="/food-budget" />
-          <div className="grid gap-section lg:grid-cols-2">
-            {result.data.members.map((row) => (
-              <MemberBudget
-                key={row.member.id}
-                row={row}
-                today={result.data.today}
-                slot={memberSlotOf(
-                  result.data.members.map((member) => member.member),
-                  row.member.id,
-                )}
-              />
-            ))}
-          </div>
+          <CycleSwitcher cycle={food.data.cycle} page="/budgets" />
+          <section aria-labelledby="food-budget-title" className="flex flex-col gap-3">
+            <h2 id="food-budget-title" className="text-section-title">
+              งบค่ากิน
+            </h2>
+            <div className="grid gap-section lg:grid-cols-2">
+              {food.data.members.map((row) => (
+                <MemberBudget
+                  key={row.member.id}
+                  row={row}
+                  today={food.data.today}
+                  changeable={budgets.data.changeable}
+                  slot={memberSlotOf(
+                    food.data.members.map((member) => member.member),
+                    row.member.id,
+                  )}
+                />
+              ))}
+            </div>
+          </section>
+          <OtherBudgets
+            budgets={budgets.data.budgets.filter((budget) => !budget.category.system)}
+            household={food.data.members.map((row) => row.member)}
+            choices={categoriesToBudget(categories.data.categories, budgets.data.budgets)}
+            changeable={budgets.data.changeable}
+          />
         </>
       ) : (
         <p role="alert" className="text-body text-over">
-          {result.message}
+          {failed && !failed.ok ? failed.message : null}
         </p>
       )}
     </>
@@ -54,25 +74,40 @@ function setBudgetFormId(memberId: string): string {
   return `set-budget-${memberId}`;
 }
 
-function MemberBudget({ row, today, slot }: { row: MemberFoodBudget; today: CalendarDate | null; slot: MemberSlot | null }) {
+function MemberBudget({
+  row,
+  today,
+  changeable,
+  slot,
+}: {
+  row: MemberFoodBudget;
+  today: CalendarDate | null;
+  changeable: boolean;
+  slot: MemberSlot | null;
+}) {
   const colours = memberColours(slot);
   const todayNote = todayAgainstAllowance(row.todayAgainstRemainingDailyAllowanceSatang);
   const line = lineMessage(row);
 
   return (
     <section aria-label={`งบค่ากินของ${row.member.displayName}`} className={cn(cardClass, 'flex min-w-0 flex-col gap-4 p-4 sm:p-5')}>
-      <h2 className="flex items-center gap-2 text-section-title">
+      <h3 className="flex items-center gap-2 text-section-title">
         <MemberMark slot={slot} />
         {row.member.displayName}
-      </h2>
+      </h3>
 
       {row.budgetSatang === null ? (
         <p className="text-body text-ink-2">
           ยังไม่ได้ตั้งงบค่ากิน ใช้ไปแล้ว {formatBaht(row.spentSatang)} ในรอบบัญชีนี้
-          {row.spentTodaySatang !== null && ` วันนี้ ${formatBaht(row.spentTodaySatang)}`}{' '}
-          <a href={`#${setBudgetFormId(row.member.id)}`} className="text-ink underline">
-            ไปตั้งงบ
-          </a>
+          {row.spentTodaySatang !== null && ` วันนี้ ${formatBaht(row.spentTodaySatang)}`}
+          {changeable && (
+            <>
+              {' '}
+              <a href={`#${setBudgetFormId(row.member.id)}`} className="text-ink underline">
+                ไปตั้งงบ
+              </a>
+            </>
+          )}
         </p>
       ) : (
         <div className={cn(tileClass, 'flex flex-col gap-2', row.overBudget && 'bg-over-soft')}>
@@ -119,14 +154,16 @@ function MemberBudget({ row, today, slot }: { row: MemberFoodBudget; today: Cale
 
       <FoodBreakdown row={row} />
 
-      <div id={setBudgetFormId(row.member.id)}>
-        <SetBudgetForm
-          key={`${row.member.id}:${row.budgetSatang}`}
-          memberId={row.member.id}
-          memberName={row.member.displayName}
-          currentBudget={row.budgetSatang === null ? '' : satangToBahtText(row.budgetSatang)}
-        />
-      </div>
+      {changeable && (
+        <div id={setBudgetFormId(row.member.id)}>
+          <SetBudgetForm
+            key={`${row.member.id}:${row.budgetSatang}`}
+            memberId={row.member.id}
+            memberName={row.member.displayName}
+            currentBudget={row.budgetSatang === null ? '' : satangToBahtText(row.budgetSatang)}
+          />
+        </div>
+      )}
     </section>
   );
 }

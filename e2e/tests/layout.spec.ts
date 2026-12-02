@@ -3,8 +3,8 @@ import { freshHousehold, MEMBER_1 } from '../support/household';
 import { horizontalOverflow, lowContrastText } from '../support/page-checks';
 import { cycleStartDayAtLeastDaysAgo } from '../support/thai-calendar';
 
-const SCREENS = ['/', '/entries', '/food-budget', '/year', '/settings', '/entries/new', '/settings/categories', '/settings/password'];
-const MAIN_MENU_SCREENS = ['/', '/entries', '/food-budget', '/year', '/settings'];
+const SCREENS = ['/', '/entries', '/budgets', '/year', '/settings', '/entries/new', '/settings/categories', '/settings/password'];
+const MAIN_MENU_SCREENS = ['/', '/entries', '/budgets', '/year', '/settings'];
 const WIDTHS = [
   { width: 390, menu: 'bottom' },
   { width: 768, menu: 'top' },
@@ -27,6 +27,16 @@ test.beforeEach(async ({ page }) => {
     },
   });
   expect(entry.ok()).toBe(true);
+  const travel = await page.request.post('/api/categories', { data: { kind: 'EXPENSE', name: 'เดินทางสมมุติ' } });
+  const travelId: string = (await travel.json()).category.id;
+  const budget = await page.request.put(`/api/budgets/${travelId}`, {
+    data: { members: [{ memberId: household.member1.id, amount: '500' }, { memberId: household.member2.id, amount: '300' }] },
+  });
+  expect(budget.ok()).toBe(true);
+  const overBudget = await page.request.post('/api/entries', {
+    data: { amount: '620', categoryId: travelId, title: 'ค่ารถสมมุติ', splitMethod: 'SOLO', soloMemberId: household.member1.id },
+  });
+  expect(overBudget.ok()).toBe(true);
 });
 
 for (const { width, menu } of WIDTHS) {
@@ -41,6 +51,11 @@ for (const { width, menu } of WIDTHS) {
     await page.getByRole('button', { name: 'บันทึกรายการใหม่' }).click();
     await expect(page.getByRole('dialog', { name: 'บันทึกรายการ' }).getByLabel('จำนวนเงิน')).toBeVisible();
     expect(await horizontalOverflow(page), `record panel at ${width}px`).toBe(0);
+
+    await page.goto('/budgets');
+    await page.getByRole('button', { name: 'เพิ่มงบ' }).click();
+    await expect(page.getByRole('dialog', { name: 'เพิ่มงบ' }).getByLabel(`งบของ${MEMBER_1.displayName}`)).toBeVisible();
+    expect(await horizontalOverflow(page), `budget panel at ${width}px`).toBe(0);
 
     for (const screen of MAIN_MENU_SCREENS) {
       await page.goto(screen);
@@ -87,6 +102,10 @@ for (const colorScheme of ['light', 'dark'] as const) {
     await panel.getByRole('button', { name: 'อาหารและเครื่องดื่ม' }).click();
     await panel.getByRole('button', { name: 'หารครึ่ง' }).click();
     expect(await lowContrastText(page), `record panel in ${colorScheme} mode`).toEqual([]);
+
+    await page.goto('/budgets');
+    await page.getByRole('button', { name: 'แก้งบเดินทางสมมุติ' }).click();
+    expect(await lowContrastText(page), `budget panel in ${colorScheme} mode`).toEqual([]);
   });
 }
 

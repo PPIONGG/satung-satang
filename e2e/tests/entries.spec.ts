@@ -63,12 +63,12 @@ async function expectSummariesAfterMoving(
 ) {
   await openTab(page, 'หน้าหลัก', '/');
   await expectDashboard(page, expected);
-  await openTab(page, 'งบค่ากิน', '/food-budget');
+  await openTab(page, 'งบ', '/budgets');
   await expectFoodSpent(page, expected);
 }
 
 test('recording a half-split meal shows on the dashboard and the food budget of both members', async ({ page }) => {
-  await page.goto('/food-budget');
+  await page.goto('/budgets');
   await expectFoodSpent(page, { member1: '฿0', member2: '฿0' });
   await openTab(page, 'หน้าหลัก', '/');
   await expectDashboard(page, { expense: '฿0', member1: '฿0', member2: '฿0' });
@@ -85,7 +85,7 @@ test('recording a half-split meal shows on the dashboard and the food budget of 
   await expect(panel).toBeHidden();
   await expect(page).toHaveURL(/\/(\?.*)?$/);
   await expectDashboard(page, { expense: '฿250', member1: '฿125', member2: '฿125' });
-  await openTab(page, 'งบค่ากิน', '/food-budget');
+  await openTab(page, 'งบ', '/budgets');
   await expectFoodSpent(page, { member1: '฿125', member2: '฿125' });
 });
 
@@ -111,7 +111,7 @@ test('an entry recorded from the entries list shows at the top marked as just re
 
 test('editing an entry changes the summaries', async ({ page }) => {
   await recordMeal(page, { title: 'ข้าวเย็นสมมุติ', amount: '250', splitMethod: 'HALF' });
-  await page.goto('/food-budget');
+  await page.goto('/budgets');
   await expectFoodSpent(page, { member1: '฿125', member2: '฿125' });
   await openTab(page, 'หน้าหลัก', '/');
   await expectDashboard(page, { expense: '฿250', member1: '฿125', member2: '฿125' });
@@ -139,7 +139,7 @@ test('editing an entry changes the summaries', async ({ page }) => {
 test('deleting an entry changes the summaries', async ({ page }) => {
   await recordMeal(page, { title: 'ข้าวเย็นกินด้วยกัน', amount: '250', splitMethod: 'HALF' });
   await recordMeal(page, { title: 'ข้าวกล่องคนเดียว', amount: '100', splitMethod: 'SOLO' });
-  await page.goto('/food-budget');
+  await page.goto('/budgets');
   await expectFoodSpent(page, { member1: '฿225', member2: '฿125' });
   await openTab(page, 'หน้าหลัก', '/');
   await expectDashboard(page, { expense: '฿350', member1: '฿225', member2: '฿125' });
@@ -194,8 +194,8 @@ test('a save that cannot reach the server keeps the panel open with everything t
   await expectDashboard(page, { expense: '฿75', member1: '฿75', member2: '฿0' });
 });
 
-test('a meal recorded from the food budget screen updates that screen without leaving it', async ({ page }) => {
-  await page.goto('/food-budget');
+test('a meal recorded from the budgets screen updates that screen without leaving it', async ({ page }) => {
+  await page.goto('/budgets');
   await expectFoodSpent(page, { member1: '฿0', member2: '฿0' });
 
   await page.getByRole('button', { name: 'บันทึกรายการใหม่' }).click();
@@ -208,7 +208,7 @@ test('a meal recorded from the food budget screen updates that screen without le
   await panel.getByRole('button', { name: 'บันทึก', exact: true }).click();
 
   await expect(panel).toBeHidden();
-  await expect(page).toHaveURL(/\/food-budget$/);
+  await expect(page).toHaveURL(/\/budgets$/);
   await expectFoodSpent(page, { member1: '฿90', member2: '฿90' });
 });
 
@@ -222,8 +222,8 @@ async function spendableAndSaved(budget: Locator): Promise<{ spendable: number; 
   return { spendable: satangOf(await spendable.innerText()), saved: satangOf(await saved.innerText()) };
 }
 
-test('a meal eaten today lowers what is still spendable on the food budget screen, and leaves what was saved', async ({ page }) => {
-  await page.goto('/food-budget');
+test('a meal eaten today lowers what is still spendable on the budgets screen, and leaves what was saved', async ({ page }) => {
+  await page.goto('/budgets');
   const budget = page.getByRole('region', { name: `งบค่ากินของ${MEMBER_1.displayName}` });
   const before = await spendableAndSaved(budget);
   expect(before.spendable + before.saved).toBe(satangOf(FOOD_BUDGET.shown));

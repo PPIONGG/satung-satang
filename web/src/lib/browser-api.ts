@@ -12,6 +12,6 @@ export async function callApi<T>(method: 'GET' | 'POST' | 'PUT' | 'PATCH' | 'DEL
     });
     return await toResult<T>(res);
   } catch {
-    return { ok: false, status: 0, message: OFFLINE };
+    return { ok: false, status: 0, code: null, message: OFFLINE };
   }
 }

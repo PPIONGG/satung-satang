@@ -12,7 +12,7 @@ export async function apiGet<T>(path: string): Promise<ApiResult<T>> {
     });
     return await toResult<T>(res);
   } catch {
-    return { ok: false, status: 0, message: 'เชื่อมต่อระบบไม่ได้ ลองใหม่อีกครั้ง' };
+    return { ok: false, status: 0, code: null, message: 'เชื่อมต่อระบบไม่ได้ ลองใหม่อีกครั้ง' };
   }
 }
 
@@ -134,6 +134,29 @@ export interface FoodBudget {
   cycle: Cycle;
   today: CalendarDate | null;
   members: MemberFoodBudget[];
+}
+
+export interface MemberBudget {
+  member: MemberWithSlot;
+  budgetSatang: number;
+  spentSatang: number;
+  remainingSatang: number;
+  overBudget: boolean;
+  overBudgetSatang: number | null;
+}
+
+export interface CategoryBudget {
+  category: Category & { hidden: boolean; system: boolean };
+  scope: 'PERSONAL';
+  dailyAllowanceEnabled: boolean;
+  members: MemberBudget[];
+}
+
+export interface Budgets {
+  cycle: Cycle;
+  today: CalendarDate | null;
+  changeable: boolean;
+  budgets: CategoryBudget[];
 }
 
 export interface YearTotals {

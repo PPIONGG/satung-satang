@@ -2,12 +2,17 @@ export type PaceState = 'within' | 'ahead' | 'over';
 
 export interface BudgetPace {
   fill: number;
-  line: number;
+  line: number | null;
   state: PaceState;
 }
 
 function shareOfBudget(satang: number, budgetSatang: number): number {
   return Math.min(satang / budgetSatang, 1);
+}
+
+function paceStateOf(budgetSatang: number, spentSatang: number, expectedSpentSatang: number | undefined): PaceState {
+  if (spentSatang > budgetSatang) return 'over';
+  return expectedSpentSatang !== undefined && spentSatang > expectedSpentSatang ? 'ahead' : 'within';
 }
 
 export function budgetPace({
@@ -17,9 +22,14 @@ export function budgetPace({
 }: {
   budgetSatang: number;
   spentSatang: number;
-  expectedSpentSatang: number;
+  expectedSpentSatang?: number;
 }): BudgetPace {
-  const state: PaceState = spentSatang > budgetSatang ? 'over' : spentSatang > expectedSpentSatang ? 'ahead' : 'within';
-  if (budgetSatang <= 0) return { fill: spentSatang > 0 ? 1 : 0, line: 0, state };
-  return { fill: shareOfBudget(spentSatang, budgetSatang), line: shareOfBudget(expectedSpentSatang, budgetSatang), state };
+  const state = paceStateOf(budgetSatang, spentSatang, expectedSpentSatang);
+  const hasLine = expectedSpentSatang !== undefined;
+  if (budgetSatang <= 0) return { fill: spentSatang > 0 ? 1 : 0, line: hasLine ? 0 : null, state };
+  return {
+    fill: shareOfBudget(spentSatang, budgetSatang),
+    line: hasLine ? shareOfBudget(expectedSpentSatang, budgetSatang) : null,
+    state,
+  };
 }

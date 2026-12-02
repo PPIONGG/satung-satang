@@ -3,7 +3,7 @@ import { secondaryButtonClass } from '@/components/page-parts';
 import type { Cycle } from '@/lib/api';
 import { type CalendarDate, formatCycleName, formatDateRange } from '@/lib/format';
 
-type CyclePage = '/' | '/entries' | '/food-budget';
+type CyclePage = '/' | '/entries' | '/budgets';
 
 export function cycleQuery(dateInCycle: CalendarDate | undefined): string {
   return dateInCycle ? `?cycle=${encodeURIComponent(dateInCycle)}` : '';

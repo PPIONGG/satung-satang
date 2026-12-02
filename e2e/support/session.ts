@@ -9,6 +9,6 @@ export async function logInThroughTheForm(page: Page, account: { username: strin
 }
 
 export async function openTab(page: Page, label: string, path: string) {
-  await page.getByRole('navigation', { name: 'เมนูหลัก' }).getByRole('link', { name: label }).click();
+  await page.getByRole('navigation', { name: 'เมนูหลัก' }).getByRole('link', { name: label, exact: true }).click();
   await expect(page).toHaveURL(path);
 }

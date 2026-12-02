@@ -1,4 +1,4 @@
-export const mainPagePaths = ['/', '/entries', '/food-budget', '/year', '/settings'] as const;
+export const mainPagePaths = ['/', '/entries', '/budgets', '/year', '/settings'] as const;
 
 export type MainPagePath = (typeof mainPagePaths)[number];
 

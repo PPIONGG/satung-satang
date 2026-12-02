@@ -39,7 +39,7 @@ export function EntriesIcon(props: IconProps) {
   );
 }
 
-export function FoodBudgetIcon(props: IconProps) {
+export function BudgetIcon(props: IconProps) {
   return (
     <LineIcon {...props}>
       <path d="M3 11h18a9 9 0 0 1-18 0zM8 7.5c0-1.5 1-2 1-3.5M12 7.5c0-1.5 1-2 1-3.5M16 7.5c0-1.5 1-2 1-3.5" />

@@ -43,4 +43,10 @@ describe('budgetPace', () => {
     expect(budgetPace({ budgetSatang: 0, expectedSpentSatang: 0, spentSatang: 1 })).toEqual({ fill: 1, line: 0, state: 'over' });
     expect(budgetPace({ budgetSatang: 0, expectedSpentSatang: 0, spentSatang: 0 })).toEqual({ fill: 0, line: 0, state: 'within' });
   });
+
+  it('has no line and is never ahead of a pace when the budget has no expected spending', () => {
+    expect(budgetPace({ budgetSatang: 3000 * BAHT, spentSatang: 2900 * BAHT })).toEqual({ fill: 2900 / 3000, line: null, state: 'within' });
+    expect(budgetPace({ budgetSatang: 3000 * BAHT, spentSatang: 3000 * BAHT + 1 })).toMatchObject({ fill: 1, line: null, state: 'over' });
+    expect(budgetPace({ budgetSatang: 0, spentSatang: 1 })).toEqual({ fill: 1, line: null, state: 'over' });
+  });
 });

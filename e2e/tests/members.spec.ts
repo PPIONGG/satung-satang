@@ -20,11 +20,11 @@ for (const { viewer, other } of [
   test(`${viewer.displayName} sees themselves first, and each member keeps their own mark`, async ({ page }) => {
     await logIn(page, viewer);
 
-    await page.goto('/food-budget');
+    await page.goto('/budgets');
     const cards = page.getByRole('region', { name: /^งบค่ากินของ/ });
     await expect(cards.nth(0)).toHaveAccessibleName(`งบค่ากินของ${viewer.displayName}`);
     await expect(cards.nth(1)).toHaveAccessibleName(`งบค่ากินของ${other.displayName}`);
-    const mark = (name: string) => page.getByRole('region', { name: `งบค่ากินของ${name}` }).locator('h2 span[aria-hidden="true"]');
+    const mark = (name: string) => page.getByRole('region', { name: `งบค่ากินของ${name}` }).locator('h3 span[aria-hidden="true"]');
     await expect(mark(MEMBER_1.displayName)).toHaveClass(SQUARE);
     await expect(mark(MEMBER_2.displayName)).toHaveClass(CIRCLE);
 

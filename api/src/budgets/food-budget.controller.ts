@@ -1,5 +1,4 @@
 import { Body, Controller, Get, Inject, Param, Put, Query } from '@nestjs/common';
-import { Prisma } from '@prisma/client';
 import { ApiError } from '../api-error';
 import { Member } from '../auth/auth.guard';
 import { FOOD_AND_DRINKS_KEY } from '../categories/default-categories';
@@ -10,12 +9,13 @@ import { householdMembersSeenBy } from '../members/household-members';
 import type { CurrentMember } from '../members/member';
 import { divideRoundingHalfAwayFromZero, parseBahtAmount } from '../money';
 import { PrismaService } from '../prisma.service';
+import { budgetsOfCycle, recordPersonalBudgetChange } from './budget-history';
 import { foodAllowanceOf } from './food-allowance';
 import { dailyFoodOf, expectedSpentBy, foodBreakdownOf, type FoodSpending, foodSpendingOf } from './food-breakdown';
 import { fieldsOf } from '../request-body';
 import { datesWithin, requestedCycle } from '../requested-cycle';
 import { loadCycleStartDay } from '../settings/cycle-start-day';
-import { storedDateOf, thaiDate } from '../thai-time';
+import { thaiDate } from '../thai-time';
 
 function budgetStatus(budgetSatang: number | null, spending: FoodSpending, cycle: Cycle, today: string) {
   const todayIsInCycle = isWithin(cycle, today);
@@ -70,11 +70,7 @@ export class FoodBudgetController {
     const { cycle } = requestedCycle(dateInCycle, now, await loadCycleStartDay(this.prisma));
     const [members, budgets, foodEntries] = await Promise.all([
       householdMembersSeenBy(this.prisma, viewer.id),
-      this.prisma.budget.findMany({
-        where: { scope: 'PERSONAL', category: { key: FOOD_AND_DRINKS_KEY }, effectiveFrom: { lte: storedDateOf(cycle.end) } },
-        orderBy: { effectiveFrom: 'desc' },
-        select: { memberId: true, amountSatang: true },
-      }),
+      budgetsOfCycle(this.prisma, cycle, { scope: 'PERSONAL', category: { key: FOOD_AND_DRINKS_KEY } }),
       this.prisma.entry.findMany({
         where: { category: { key: FOOD_AND_DRINKS_KEY }, date: datesWithin(cycle) },
         select: { date: true, mealKind: true, shares: { select: { memberId: true, amountSatang: true } } },
@@ -109,20 +105,13 @@ export class FoodBudgetController {
     const food = await this.prisma.category.findUnique({ where: { key: FOOD_AND_DRINKS_KEY } });
     if (!food) throw new ApiError(409, 'FOOD_CATEGORY_MISSING', 'ยังไม่มีหมวดอาหารและเครื่องดื่ม ให้สร้างหมวดตั้งต้นก่อน');
 
-    const now = this.clock.now();
-    const changedToday = { categoryId: food.id, memberId: member.id, effectiveFrom: storedDateOf(thaiDate(now)) };
-    const changedValue = { amountSatang, updatedById: editor.id, updatedAt: now };
-    const todaysChange = { categoryId_memberId_effectiveFrom: changedToday };
-    const budget = await this.prisma.budget
-      .upsert({
-        where: todaysChange,
-        create: { ...changedToday, scope: 'PERSONAL', dailyAllowanceEnabled: true, ...changedValue },
-        update: changedValue,
-      })
-      .catch((error: unknown) => {
-        if (!(error instanceof Prisma.PrismaClientKnownRequestError) || error.code !== 'P2002') throw error;
-        return this.prisma.budget.update({ where: todaysChange, data: changedValue });
-      });
-    return { budget: { memberId: member.id, budgetSatang: budget.amountSatang } };
+    await recordPersonalBudgetChange(this.prisma, {
+      categoryId: food.id,
+      dailyAllowanceEnabled: true,
+      amounts: [{ memberId: member.id, amountSatang }],
+      updatedById: editor.id,
+      updatedAt: this.clock.now(),
+    });
+    return { budget: { memberId: member.id, budgetSatang: amountSatang } };
   }
 }
