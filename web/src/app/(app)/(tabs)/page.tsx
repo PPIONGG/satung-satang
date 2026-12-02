@@ -107,7 +107,7 @@ function PigAndBalance({ summary }: { summary: CycleSummary }) {
 }
 
 function TodaysFood({ row, slot, href }: { row: MemberFoodBudget; slot: MemberSlot | null; href: string }) {
-  const note = todayAgainstAllowance(row.todayAgainstDailyAllowanceSatang);
+  const note = todayAgainstAllowance(row.todayAgainstRemainingDailyAllowanceSatang);
 
   return (
     <Link

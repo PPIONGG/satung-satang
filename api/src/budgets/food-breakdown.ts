@@ -12,21 +12,27 @@ export interface FoodSpendingEntry {
 export interface FoodSpending {
   spentSatang: number;
   spentTodaySatang: number;
+  spentOn: ReadonlyMap<string, number>;
 }
 
 function shareOf(entry: FoodSpendingEntry, memberId: string): number {
   return entry.shares.find((share) => share.memberId === memberId)?.amountSatang ?? 0;
 }
 
-export function foodSpendingOf(entries: FoodSpendingEntry[], memberId: string, today: Date): FoodSpending {
-  let spentSatang = 0;
-  let spentTodaySatang = 0;
+export function foodSpentOnDates(entries: FoodSpendingEntry[], memberId: string): Map<string, number> {
+  const spentOn = new Map<string, number>();
   for (const entry of entries) {
-    const shareSatang = shareOf(entry, memberId);
-    spentSatang += shareSatang;
-    if (entry.date.getTime() === today.getTime()) spentTodaySatang += shareSatang;
+    const date = calendarDateOf(entry.date);
+    spentOn.set(date, (spentOn.get(date) ?? 0) + shareOf(entry, memberId));
   }
-  return { spentSatang, spentTodaySatang };
+  return spentOn;
+}
+
+export function foodSpendingOf(entries: FoodSpendingEntry[], memberId: string, today: string): FoodSpending {
+  const spentOn = foodSpentOnDates(entries, memberId);
+  let spentSatang = 0;
+  for (const spentThatDaySatang of spentOn.values()) spentSatang += spentThatDaySatang;
+  return { spentSatang, spentTodaySatang: spentOn.get(today) ?? 0, spentOn };
 }
 
 export function foodBreakdownOf(entries: FoodSpendingEntry[], memberId: string) {
@@ -52,15 +58,6 @@ export interface MemberInCycle {
   budgetSatang: number | null;
   cycle: Cycle;
   today: string;
-}
-
-export function foodSpentOnDates(entries: FoodSpendingEntry[], memberId: string): Map<string, number> {
-  const spentOn = new Map<string, number>();
-  for (const entry of entries) {
-    const date = calendarDateOf(entry.date);
-    spentOn.set(date, (spentOn.get(date) ?? 0) + shareOf(entry, memberId));
-  }
-  return spentOn;
 }
 
 export function dailyFoodOf(entries: FoodSpendingEntry[], { memberId, budgetSatang, cycle, today }: MemberInCycle) {

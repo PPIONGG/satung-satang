@@ -5,7 +5,7 @@ import { SegmentBar } from '@/components/charts/segment-bar';
 import { ShareBar } from '@/components/charts/share-bar';
 import { MemberMark } from '@/components/member-mark';
 import { Line, Section } from '@/components/page-parts';
-import type { CycleSummary, HouseholdMember, MemberFoodBudget } from '@/lib/api';
+import type { CycleSummary, MemberFoodBudget, MemberWithSlot } from '@/lib/api';
 import { formatBaht, formatPercent, formatShortThaiDate } from '@/lib/format';
 import { memberColours, memberSlotOf } from '@/lib/member-slot';
 import { shareOfBasisPoints } from '@/lib/segments';
@@ -25,7 +25,7 @@ export function FoodBudgets({
   href,
 }: {
   rows: MemberFoodBudget[];
-  household: HouseholdMember[];
+  household: MemberWithSlot[];
   href: string;
 }) {
   return (
@@ -65,7 +65,7 @@ export function FoodBudgets({
   );
 }
 
-export function ExpenseByMember({ summary, household }: { summary: CycleSummary; household: HouseholdMember[] }) {
+export function ExpenseByMember({ summary, household }: { summary: CycleSummary; household: MemberWithSlot[] }) {
   return (
     <Section title="รายจ่ายรายคน">
       {summary.expenseSatang > 0 && (

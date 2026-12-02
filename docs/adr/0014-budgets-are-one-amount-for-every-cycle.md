@@ -1,5 +1,5 @@
 ---
-status: history of budgets and deleting budgets superseded by ADR-0022
+status: history of budgets and deleting budgets superseded by ADR-0022; remaining daily allowance of the food budget superseded by ADR-0023
 ---
 
 # งบเก็บเป็นจำนวนเงินเดียวที่ใช้กับทุกรอบบัญชี

@@ -24,6 +24,12 @@ export interface Member {
 
 export type HouseholdMember = Pick<Member, 'id' | 'displayName'>;
 
+export type MemberSlot = 1 | 2;
+
+export interface MemberWithSlot extends HouseholdMember {
+  slot: MemberSlot | null;
+}
+
 export type SplitMethod = 'SOLO' | 'HALF' | 'CUSTOM';
 
 export type MealKind = 'MAIN_MEAL' | 'SNACK_AND_DRINK';
@@ -86,7 +92,7 @@ export interface CycleSummary {
   loanOutSatang: number;
   loanRepaymentSatang: number;
   comparedWithPrevious: { income: ChangeSincePrevious; expense: ChangeSincePrevious } | null;
-  expenseByMember: { member: HouseholdMember; expenseSatang: number; partOfExpensesBasisPoints: number | null }[];
+  expenseByMember: { member: MemberWithSlot; expenseSatang: number; partOfExpensesBasisPoints: number | null }[];
   expenseByCategory: { category: Category; expenseSatang: number; partOfExpensesBasisPoints: number | null }[];
   largestExpenses: { id: string; title: string; date: CalendarDate; totalSatang: number; category: Category | null }[];
   dailyExpenses: { date: CalendarDate; expenseSatang: number | null; overAverageSatang: number | null }[];
@@ -106,14 +112,14 @@ export interface DailyFood {
 }
 
 export interface MemberFoodBudget {
-  member: HouseholdMember;
+  member: MemberWithSlot;
   budgetSatang: number | null;
   spentSatang: number;
   remainingSatang: number | null;
   overBudget: boolean;
   dailyAllowanceSatang: number | null;
   spentTodaySatang: number | null;
-  todayAgainstDailyAllowanceSatang: number | null;
+  todayAgainstRemainingDailyAllowanceSatang: number | null;
   remainingDailyAllowanceSatang: number | null;
   savedSatang: number | null;
   spendableSatang: number | null;

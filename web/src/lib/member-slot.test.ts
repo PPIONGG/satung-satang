@@ -1,19 +1,19 @@
 import { describe, expect, it } from 'vitest';
 import { memberColours, memberSlotOf } from './member-slot';
 
-const household = [
-  { id: 'first-by-username', displayName: 'สมาชิก 1' },
-  { id: 'second-by-username', displayName: 'สมาชิก 2' },
+const householdSeenBySecond = [
+  { id: 'second-by-username', displayName: 'สมาชิก 2', slot: 2 as const },
+  { id: 'first-by-username', displayName: 'สมาชิก 1', slot: 1 as const },
 ];
 
 describe('memberSlotOf', () => {
-  it('gives the first member of the household the square and the second the circle', () => {
-    expect(memberSlotOf(household, 'first-by-username')).toBe(1);
-    expect(memberSlotOf(household, 'second-by-username')).toBe(2);
+  it('takes the slot the household gives each member, whatever order the members are listed in', () => {
+    expect(memberSlotOf(householdSeenBySecond, 'first-by-username')).toBe(1);
+    expect(memberSlotOf(householdSeenBySecond, 'second-by-username')).toBe(2);
   });
 
   it('has no slot for someone outside the household list', () => {
-    expect(memberSlotOf(household, 'someone-else')).toBeNull();
+    expect(memberSlotOf(householdSeenBySecond, 'someone-else')).toBeNull();
   });
 });
 

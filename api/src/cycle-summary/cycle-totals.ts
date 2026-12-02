@@ -1,5 +1,6 @@
 import type { EntryType, PrismaClient } from '@prisma/client';
 import { type Cycle, datesOf } from '../cycle';
+import { householdMembersSeenBy } from '../members/household-members';
 import { divideRoundingHalfAwayFromZero } from '../money';
 import { datesWithin } from '../requested-cycle';
 import { calendarDateOf } from '../thai-time';
@@ -48,9 +49,9 @@ export function comparedWithPrevious(current: TotalsByType, previous: TotalsByTy
   };
 }
 
-export async function expenseByMember(db: SummaryDb, cycle: Cycle, expenseSatang: number) {
+export async function expenseByMember(db: SummaryDb, viewerId: string, cycle: Cycle, expenseSatang: number) {
   const [members, shares] = await Promise.all([
-    db.member.findMany({ orderBy: { username: 'asc' }, select: { id: true, displayName: true } }),
+    householdMembersSeenBy(db, viewerId),
     db.entryShare.groupBy({
       by: ['memberId'],
       where: { entry: { type: 'EXPENSE', date: datesWithin(cycle) } },

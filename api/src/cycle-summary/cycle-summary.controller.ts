@@ -1,7 +1,9 @@
 import { Controller, Get, Inject, Query } from '@nestjs/common';
+import { Member } from '../auth/auth.guard';
 import { CLOCK, type Clock } from '../clock';
 import { daysElapsed, isWithin } from '../cycle';
 import { divideRoundingHalfAwayFromZero } from '../money';
+import type { CurrentMember } from '../members/member';
 import { PrismaService } from '../prisma.service';
 import { requestedCycle } from '../requested-cycle';
 import { loadCycleStartDay } from '../settings/cycle-start-day';
@@ -24,7 +26,7 @@ export class CycleSummaryController {
   ) {}
 
   @Get()
-  async summary(@Query('cycle') dateInCycle: unknown) {
+  async summary(@Member() viewer: CurrentMember, @Query('cycle') dateInCycle: unknown) {
     const now = this.clock.now();
     const { cycle, previous } = requestedCycle(dateInCycle, now, await loadCycleStartDay(this.prisma));
     const [totals, previousTotals] = await Promise.all([
@@ -40,7 +42,7 @@ export class CycleSummaryController {
     const averageDailyExpenseSatang =
       daysCounted === 0 ? null : divideRoundingHalfAwayFromZero(expenseSatang, daysCounted);
     const [byMember, byCategory, largest, byDay] = await Promise.all([
-      expenseByMember(this.prisma, cycle, expenseSatang),
+      expenseByMember(this.prisma, viewer.id, cycle, expenseSatang),
       expenseByCategory(this.prisma, cycle, expenseSatang),
       largestExpenses(this.prisma, cycle),
       dailyExpenses(this.prisma, cycle, today, averageDailyExpenseSatang),

@@ -14,6 +14,13 @@ export async function loggedInClient(t: TestApp) {
 
 export const PARTNER = { username: 'member2', displayName: 'สมาชิก 2', password: 'fictional-pass-5678' };
 
+export async function loggedInAs(t: TestApp, account: { username: string; password: string }) {
+  const api = client(t.baseUrl);
+  const reply = await api.post('/auth/login', { username: account.username, password: account.password });
+  expect(reply.status).toBe(200);
+  return api;
+}
+
 export async function householdOfTwo(t: TestApp) {
   const api = await loggedInClient(t);
   const me = (await api.get('/auth/me')).body.member as { id: string; displayName: string };

@@ -2,7 +2,7 @@ import type { Prisma } from '@prisma/client';
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
 import { FOOD_AND_DRINKS_KEY } from '../src/categories/default-categories';
 import { seedDefaultCategories } from '../src/categories/seed-default-categories';
-import { householdOfTwo, MEMBER, PARTNER } from './fixtures';
+import { householdOfTwo, loggedInAs, MEMBER, PARTNER } from './fixtures';
 import { client, resetDatabase, startTestApp, TestClock, type TestApp } from './harness';
 
 const SECOND_OF_DECEMBER_IN_BANGKOK = new Date('2026-12-02T05:00:00.000Z');
@@ -26,14 +26,14 @@ beforeEach(async () => {
 });
 
 interface BudgetRow {
-  member: { id: string; displayName: string };
+  member: { id: string; displayName: string; slot: number };
   budgetSatang: number | null;
   spentSatang: number;
   remainingSatang: number | null;
   overBudget: boolean;
   dailyAllowanceSatang: number | null;
   spentTodaySatang: number | null;
-  todayAgainstDailyAllowanceSatang: number | null;
+  todayAgainstRemainingDailyAllowanceSatang: number | null;
   remainingDailyAllowanceSatang: number | null;
   savedSatang: number | null;
   spendableSatang: number | null;
@@ -84,14 +84,14 @@ describe('ตั้งงบค่ากินรายคน', () => {
     expect(body.cycle).toMatchObject({ start: '2026-11-27', end: '2026-12-24', days: 28 });
     expect(body.members).toEqual([
       {
-        member: { id: me.id, displayName: MEMBER.displayName },
+        member: { id: me.id, displayName: MEMBER.displayName, slot: 1 },
         budgetSatang: null,
         spentSatang: 0,
         remainingSatang: null,
         overBudget: false,
         dailyAllowanceSatang: null,
         spentTodaySatang: 0,
-        todayAgainstDailyAllowanceSatang: null,
+        todayAgainstRemainingDailyAllowanceSatang: null,
         remainingDailyAllowanceSatang: null,
         savedSatang: null,
         spendableSatang: null,
@@ -102,14 +102,14 @@ describe('ตั้งงบค่ากินรายคน', () => {
         dailyFood: expect.any(Array),
       },
       {
-        member: { id: partner.id, displayName: PARTNER.displayName },
+        member: { id: partner.id, displayName: PARTNER.displayName, slot: 2 },
         budgetSatang: null,
         spentSatang: 0,
         remainingSatang: null,
         overBudget: false,
         dailyAllowanceSatang: null,
         spentTodaySatang: 0,
-        todayAgainstDailyAllowanceSatang: null,
+        todayAgainstRemainingDailyAllowanceSatang: null,
         remainingDailyAllowanceSatang: null,
         savedSatang: null,
         spendableSatang: null,
@@ -119,6 +119,18 @@ describe('ตั้งงบค่ากินรายคน', () => {
         bySharing: { sharedMealSatang: 0, soloMealSatang: 0 },
         dailyFood: expect.any(Array),
       },
+    ]);
+  });
+
+  it('lists the member who is logged in first, and keeps the slot of each member', async () => {
+    const { me, partner } = await household();
+    const partnerApi = await loggedInAs(t, PARTNER);
+
+    const rows = (await partnerApi.get('/food-budget')).body.members as BudgetRow[];
+
+    expect(rows.map((row) => row.member)).toEqual([
+      { id: partner.id, displayName: PARTNER.displayName, slot: 2 },
+      { id: me.id, displayName: MEMBER.displayName, slot: 1 },
     ]);
   });
 
@@ -236,7 +248,7 @@ describe('งบต่อวันและค่ากินของวัน�
     await meal('120');
     await meal('100', { splitMethod: 'HALF' });
 
-    expect((await budgets()).mine).toMatchObject({ spentTodaySatang: 17000, todayAgainstDailyAllowanceSatang: 3000 });
+    expect((await budgets()).mine).toMatchObject({ spentTodaySatang: 17000, todayAgainstRemainingDailyAllowanceSatang: 3000 });
   });
 
   it('compares today with the remaining daily allowance of today, not the daily allowance, once an earlier day went over', async () => {
@@ -248,7 +260,7 @@ describe('งบต่อวันและค่ากินของวัน�
     expect((await budgets()).mine).toMatchObject({
       dailyAllowanceSatang: 20000,
       remainingDailyAllowanceSatang: 16957,
-      todayAgainstDailyAllowanceSatang: -43,
+      todayAgainstRemainingDailyAllowanceSatang: -43,
     });
   });
 
@@ -257,7 +269,7 @@ describe('งบต่อวันและค่ากินของวัน�
     await setBudget(me.id, '5600');
     await meal('250');
 
-    expect((await budgets()).mine).toMatchObject({ spentTodaySatang: 25000, todayAgainstDailyAllowanceSatang: -5000 });
+    expect((await budgets()).mine).toMatchObject({ spentTodaySatang: 25000, todayAgainstRemainingDailyAllowanceSatang: -5000 });
   });
 
   it('counts a meal recorded just after midnight in Thailand as today', async () => {
@@ -325,7 +337,7 @@ describe('ใช้ได้วันละ', () => {
       remainingDailyAllowanceSatang: 18333,
       savedSatang: 481667,
       spendableSatang: 14333,
-      todayAgainstDailyAllowanceSatang: 14333,
+      todayAgainstRemainingDailyAllowanceSatang: 14333,
     });
   });
 
@@ -351,7 +363,7 @@ describe('ประหยัดได้', () => {
     await setBudget(me.id, '5600');
     await meal('50');
 
-    expect((await budgets()).mine).toMatchObject({ savedSatang: 100000, spendableSatang: 455000, todayAgainstDailyAllowanceSatang: 15000 });
+    expect((await budgets()).mine).toMatchObject({ savedSatang: 100000, spendableSatang: 455000, todayAgainstRemainingDailyAllowanceSatang: 15000 });
 
     clock.advanceDays(1);
 
@@ -449,7 +461,7 @@ describe('งบค่ากินของรอบบัญชีอื่น'
       remainingSatang: 210100,
       dailyAllowanceSatang: 10000,
       spentTodaySatang: null,
-      todayAgainstDailyAllowanceSatang: null,
+      todayAgainstRemainingDailyAllowanceSatang: null,
       remainingDailyAllowanceSatang: null,
     });
   });
@@ -637,7 +649,7 @@ describe('รอบบัญชีที่ยังไม่เริ่ม', (
       remainingSatang: 330000,
       dailyAllowanceSatang: 10000,
       spentTodaySatang: null,
-      todayAgainstDailyAllowanceSatang: null,
+      todayAgainstRemainingDailyAllowanceSatang: null,
       remainingDailyAllowanceSatang: null,
     });
   });

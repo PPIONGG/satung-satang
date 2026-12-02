@@ -56,7 +56,7 @@ function setBudgetFormId(memberId: string): string {
 
 function MemberBudget({ row, today, slot }: { row: MemberFoodBudget; today: CalendarDate | null; slot: MemberSlot | null }) {
   const colours = memberColours(slot);
-  const todayNote = todayAgainstAllowance(row.todayAgainstDailyAllowanceSatang);
+  const todayNote = todayAgainstAllowance(row.todayAgainstRemainingDailyAllowanceSatang);
   const line = lineMessage(row);
 
   return (

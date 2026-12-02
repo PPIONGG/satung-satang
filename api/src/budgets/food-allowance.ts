@@ -1,5 +1,6 @@
 import { type Cycle, datesOf } from '../cycle';
 import { divideRoundingHalfAwayFromZero } from '../money';
+import type { FoodSpending } from './food-breakdown';
 
 export interface FoodAllowance {
   remainingDailyAllowanceSatang: number | null;
@@ -11,15 +12,14 @@ export interface FoodAllowanceInput {
   budgetSatang: number;
   cycle: Cycle;
   today: string;
-  spentOn: ReadonlyMap<string, number>;
-  spentSatang: number;
+  spending: Pick<FoodSpending, 'spentSatang' | 'spentOn'>;
 }
 
 function allowanceOfDay(leftSatang: number, daysLeftWithTheDay: number): number {
   return divideRoundingHalfAwayFromZero(Math.max(leftSatang, 0), daysLeftWithTheDay);
 }
 
-export function foodAllowanceOf({ budgetSatang, cycle, today, spentOn, spentSatang }: FoodAllowanceInput): FoodAllowance {
+export function foodAllowanceOf({ budgetSatang, cycle, today, spending }: FoodAllowanceInput): FoodAllowance {
   const dates = datesOf(cycle);
   let spentBeforeSatang = 0;
   let savedBeforeSatang = 0;
@@ -32,11 +32,11 @@ export function foodAllowanceOf({ budgetSatang, cycle, today, spentOn, spentSata
       remainingDailyAllowanceSatang = allowanceSatang;
       break;
     }
-    const spentThatDaySatang = spentOn.get(date) ?? 0;
+    const spentThatDaySatang = spending.spentOn.get(date) ?? 0;
     savedBeforeSatang += Math.max(allowanceSatang - spentThatDaySatang, 0);
     spentBeforeSatang += spentThatDaySatang;
   }
 
-  const savedSatang = Math.min(savedBeforeSatang, Math.max(budgetSatang - spentSatang, 0));
-  return { remainingDailyAllowanceSatang, savedSatang, spendableSatang: budgetSatang - spentSatang - savedSatang };
+  const savedSatang = Math.min(savedBeforeSatang, Math.max(budgetSatang - spending.spentSatang, 0));
+  return { remainingDailyAllowanceSatang, savedSatang, spendableSatang: budgetSatang - spending.spentSatang - savedSatang };
 }

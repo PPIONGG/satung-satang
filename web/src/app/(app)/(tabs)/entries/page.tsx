@@ -3,7 +3,7 @@ import Link from 'next/link';
 import { CycleSwitcher, cycleQuery } from '@/components/cycle-switcher';
 import { MemberMark } from '@/components/member-mark';
 import { cardClass, ScreenTitle, Section, tileClass } from '@/components/page-parts';
-import { apiGet, type Cycle, type CycleSummary, type Entry, type EntryType, type HouseholdMember } from '@/lib/api';
+import { apiGet, type Cycle, type CycleSummary, type Entry, type EntryType, type MemberWithSlot } from '@/lib/api';
 import { dayExpenseOf } from '@/lib/daily-expense-bars';
 import { ownerIdsOf } from '@/lib/entry-owners';
 import { ownershipLabel } from '@/lib/entry-ownership';
@@ -128,7 +128,7 @@ function TypeSummary({ summary }: { summary: CycleSummary }) {
   );
 }
 
-function EntryRow({ entry, justRecorded, household }: { entry: Entry; justRecorded: boolean; household: HouseholdMember[] }) {
+function EntryRow({ entry, justRecorded, household }: { entry: Entry; justRecorded: boolean; household: MemberWithSlot[] }) {
   return (
     <li className="border-b border-line last:border-b-0">
       <Link href={`/entries/${entry.id}`} className="flex items-start justify-between gap-3 py-3 hover:bg-paper">

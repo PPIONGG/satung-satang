@@ -1,5 +1,5 @@
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
-import { householdOfTwo, MEMBER, PARTNER } from './fixtures';
+import { householdOfTwo, loggedInAs, MEMBER, PARTNER } from './fixtures';
 import { resetDatabase, startTestApp, TestClock, type TestApp } from './harness';
 
 const SECOND_OF_DECEMBER_IN_BANGKOK = new Date('2026-12-02T05:00:00.000Z');
@@ -118,9 +118,9 @@ describe('ยอดรายคน', () => {
 
     expect(body.expenseSatang).toBe(100000);
     expect(body.expenseByMember).toEqual([
-      { member: { id: me.id, displayName: MEMBER.displayName }, expenseSatang: 75000, partOfExpensesBasisPoints: 7500 },
+      { member: { id: me.id, displayName: MEMBER.displayName, slot: 1 }, expenseSatang: 75000, partOfExpensesBasisPoints: 7500 },
       {
-        member: { id: partner.id, displayName: PARTNER.displayName },
+        member: { id: partner.id, displayName: PARTNER.displayName, slot: 2 },
         expenseSatang: 25000,
         partOfExpensesBasisPoints: 2500,
       },
@@ -132,8 +132,21 @@ describe('ยอดรายคน', () => {
     await income('25000');
 
     expect((await summary()).expenseByMember).toEqual([
-      { member: { id: me.id, displayName: MEMBER.displayName }, expenseSatang: 0, partOfExpensesBasisPoints: null },
-      { member: { id: partner.id, displayName: PARTNER.displayName }, expenseSatang: 0, partOfExpensesBasisPoints: null },
+      { member: { id: me.id, displayName: MEMBER.displayName, slot: 1 }, expenseSatang: 0, partOfExpensesBasisPoints: null },
+      { member: { id: partner.id, displayName: PARTNER.displayName, slot: 2 }, expenseSatang: 0, partOfExpensesBasisPoints: null },
+    ]);
+  });
+
+  it('lists the member who is logged in first, and keeps the slot of each member', async () => {
+    const { me, partner, expense } = await household();
+    await expense('100');
+    const partnerApi = await loggedInAs(t, PARTNER);
+
+    const body = (await partnerApi.get('/cycle-summary')).body;
+
+    expect(body.expenseByMember).toEqual([
+      { member: { id: partner.id, displayName: PARTNER.displayName, slot: 2 }, expenseSatang: 0, partOfExpensesBasisPoints: 0 },
+      { member: { id: me.id, displayName: MEMBER.displayName, slot: 1 }, expenseSatang: 10000, partOfExpensesBasisPoints: 10000 },
     ]);
   });
 
