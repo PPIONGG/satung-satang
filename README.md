@@ -14,6 +14,7 @@
 
 - Node.js 24 และ pnpm 11 (เปิดด้วย `corepack enable`)
 - Docker และ Docker Compose
+- ShellCheck สำหรับ `pnpm lint` (`brew install shellcheck` บน Mac ส่วน runner ของ GitHub Actions มีให้แล้ว)
 
 ## รันโปรเจกต์
 
