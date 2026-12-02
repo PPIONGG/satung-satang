@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { clippedBarLabel, dailyAxisLabels, dailyBarColour, dailyExpenseReadout } from './daily-expense-bars';
+import { clippedBarLabel, dailyAxisLabels, dailyBarColour, dailyExpenseReadout, dayExpenseOf } from './daily-expense-bars';
 
 const BAHT = 100;
 
@@ -46,5 +46,20 @@ describe('dailyExpenseReadout', () => {
 
   it('says a day still to come has not arrived', () => {
     expect(dailyExpenseReadout(days[2])).toBe('อ. 1 ธ.ค. ยังไม่ถึง');
+  });
+});
+
+describe('dayExpenseOf', () => {
+  const days = [
+    { date: '2026-11-27', expenseSatang: 12000, overAverageSatang: 0 },
+    { date: '2026-11-28', expenseSatang: 0, overAverageSatang: 0 },
+  ];
+
+  it('finds the expenses of a day in the cycle', () => {
+    expect(dayExpenseOf(days, '2026-11-27')).toBe(12000);
+  });
+
+  it('is nothing for a day the cycle does not list', () => {
+    expect(dayExpenseOf(days, '2026-12-30')).toBe(0);
   });
 });

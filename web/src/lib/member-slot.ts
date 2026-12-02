@@ -1,5 +1,5 @@
 import type { ChartColour, OnChartColour } from '@/components/charts/chart-colour';
-import type { HouseholdMember } from './api';
+import type { CycleSummary, HouseholdMember } from './api';
 
 export type MemberSlot = 1 | 2;
 
@@ -23,4 +23,8 @@ const COLOURS_BY_SLOT: Record<MemberSlot, MemberColours> = {
 
 export function memberColours(slot: MemberSlot | null): MemberColours {
   return COLOURS_BY_SLOT[slot ?? 1];
+}
+
+export function householdOf(summary: Pick<CycleSummary, 'expenseByMember'>): HouseholdMember[] {
+  return summary.expenseByMember.map((row) => row.member);
 }

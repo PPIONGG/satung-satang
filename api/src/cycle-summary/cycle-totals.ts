@@ -11,6 +11,7 @@ const LARGEST_EXPENSES_SHOWN = 5;
 
 export interface TotalsByType {
   totalOf(type: EntryType): number;
+  countOf(type: EntryType): number;
   entryCount: number;
 }
 
@@ -27,6 +28,7 @@ export async function totalsByType(db: SummaryDb, cycle: Cycle): Promise<TotalsB
   });
   return {
     totalOf: (type) => totals.find((total) => total.type === type)?._sum.totalSatang ?? 0,
+    countOf: (type) => totals.find((total) => total.type === type)?._count ?? 0,
     entryCount: totals.reduce((count, total) => count + total._count, 0),
   };
 }

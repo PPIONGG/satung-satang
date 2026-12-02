@@ -2,6 +2,8 @@ import { cn } from '@/lib/utils';
 
 export const cardClass = 'rounded-card border-2 border-line bg-card';
 
+export const tileClass = 'rounded-tile bg-paper px-4 py-3';
+
 export const liftsOnHover = 'motion-safe:transition not-disabled:hover:shadow-lift motion-safe:not-disabled:hover:-translate-y-px';
 
 export const sinksWhenPressed = 'shadow-press motion-safe:transition motion-safe:not-disabled:hover:-translate-y-px motion-safe:not-disabled:active:translate-y-1 active:shadow-none disabled:bg-btn-off disabled:text-ink-2 disabled:shadow-none';
@@ -43,7 +45,7 @@ export function ScreenTitle({ children }: { children: React.ReactNode }) {
   return <h1 className="text-screen-title">{children}</h1>;
 }
 
-export function Section({ title, children }: { title: string; children: React.ReactNode }) {
+export function Section({ title, children }: { title: React.ReactNode; children: React.ReactNode }) {
   return (
     <section className={cn(cardClass, 'flex min-w-0 flex-col gap-3 p-4 sm:p-5')}>
       <h2 className="text-section-title">{title}</h2>

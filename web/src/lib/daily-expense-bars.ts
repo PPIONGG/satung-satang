@@ -34,3 +34,7 @@ export function dailyAxisLabels(dates: readonly CalendarDate[], today: CalendarD
     return index % LABEL_EVERY_DAYS === 0 ? dayOfMonth(date) : '';
   });
 }
+
+export function dayExpenseOf(days: readonly DailyExpense[], date: CalendarDate): number {
+  return days.find((day) => day.date === date)?.expenseSatang ?? 0;
+}

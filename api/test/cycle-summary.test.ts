@@ -226,6 +226,19 @@ describe('วันนี้', () => {
   });
 });
 
+describe('จำนวนรายการแยกตามประเภท', () => {
+  it('counts the entries of each type in the cycle, and zero for a type with none', async () => {
+    const { income, expense, loanOut, summary } = await household();
+    await income('32000', { date: '2026-11-27' });
+    await expense('300', { splitMethod: 'HALF' });
+    await expense('45.50');
+    await expense('80', { date: '2026-11-26' });
+    await loanOut('1000');
+
+    expect((await summary()).entryCountByType).toEqual({ INCOME: 1, EXPENSE: 2, LOAN_OUT: 1, LOAN_REPAYMENT: 0 });
+  });
+});
+
 describe('รายจ่ายรายวัน', () => {
   it('lists every day of the cycle, with nothing yet for the days still to come', async () => {
     const { summary } = await household();

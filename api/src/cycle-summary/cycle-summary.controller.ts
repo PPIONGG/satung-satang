@@ -55,6 +55,12 @@ export class CycleSummaryController {
       daysCounted,
       averageDailyExpenseSatang,
       entryCount: totals.entryCount,
+      entryCountByType: {
+        INCOME: totals.countOf('INCOME'),
+        EXPENSE: totals.countOf('EXPENSE'),
+        LOAN_OUT: totals.countOf('LOAN_OUT'),
+        LOAN_REPAYMENT: totals.countOf('LOAN_REPAYMENT'),
+      },
       loanOutSatang: totals.totalOf('LOAN_OUT'),
       loanRepaymentSatang: totals.totalOf('LOAN_REPAYMENT'),
       comparedWithPrevious: comparedWithPrevious(totals, previousTotals),

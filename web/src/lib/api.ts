@@ -82,6 +82,7 @@ export interface CycleSummary {
   daysCounted: number;
   averageDailyExpenseSatang: number | null;
   entryCount: number;
+  entryCountByType: Record<EntryType, number>;
   loanOutSatang: number;
   loanRepaymentSatang: number;
   comparedWithPrevious: { income: ChangeSincePrevious; expense: ChangeSincePrevious } | null;

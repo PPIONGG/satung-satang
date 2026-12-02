@@ -3,7 +3,7 @@ import { BudgetBar } from '@/components/charts/budget-bar';
 import { type Segment, SegmentBar } from '@/components/charts/segment-bar';
 import { CycleSwitcher, cycleQuery } from '@/components/cycle-switcher';
 import { MemberMark } from '@/components/member-mark';
-import { cardClass, Line, ScreenTitle } from '@/components/page-parts';
+import { cardClass, Line, ScreenTitle, tileClass } from '@/components/page-parts';
 import { apiGet, type FoodBudget, type MemberFoodBudget } from '@/lib/api';
 import { type CalendarDate, formatBaht, formatSignedBaht } from '@/lib/format';
 import { lineMessage } from '@/lib/food-pace';
@@ -75,7 +75,7 @@ function MemberBudget({ row, today, slot }: { row: MemberFoodBudget; today: Cale
           </a>
         </p>
       ) : (
-        <div className={cn('flex flex-col gap-2 rounded-tile px-4 py-3', row.overBudget ? 'bg-over-soft' : 'bg-paper')}>
+        <div className={cn(tileClass, 'flex flex-col gap-2', row.overBudget && 'bg-over-soft')}>
           <span className="text-label">{row.overBudget ? 'ใช้เกินงบของรอบบัญชีนี้แล้ว' : 'งบที่เหลือ'}</span>
           <span className={cn('money text-input-amount wrap-anywhere', row.overBudget && 'text-over')}>
             {formatSignedBaht(row.remainingSatang ?? 0)}

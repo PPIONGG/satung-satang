@@ -2,7 +2,7 @@ import type { Metadata } from 'next';
 import Link from 'next/link';
 import { CycleSwitcher, cyclePath, cycleQuery } from '@/components/cycle-switcher';
 import { MemberMark } from '@/components/member-mark';
-import { cardClass, liftsOnHover, Line, ScreenTitle, secondaryButtonClass, Section } from '@/components/page-parts';
+import { cardClass, liftsOnHover, Line, ScreenTitle, secondaryButtonClass, Section, tileClass } from '@/components/page-parts';
 import { Pig } from '@/components/pig';
 import type { ApiResult } from '@/lib/api-result';
 import {
@@ -14,7 +14,7 @@ import {
   type MemberFoodBudget,
 } from '@/lib/api';
 import { type CalendarDate, formatBaht, formatDayHeading, formatPercent } from '@/lib/format';
-import { type MemberSlot, memberSlotOf } from '@/lib/member-slot';
+import { householdOf, type MemberSlot, memberSlotOf } from '@/lib/member-slot';
 import { pigMood } from '@/lib/pig-mood';
 import { todaysEntriesOf } from '@/lib/todays-entries';
 import { todayAgainstAllowance } from '@/lib/todays-food';
@@ -194,7 +194,7 @@ function Summary({
   today: TodayResult | null;
   foodBudget: ApiResult<FoodBudget>;
 }) {
-  const household = summary.expenseByMember.map((row) => row.member);
+  const household = householdOf(summary);
 
   return (
     <>
@@ -247,7 +247,7 @@ function Summary({
 
       <section
         aria-label="ให้ยืมและรับคืน"
-        className="flex flex-wrap items-baseline gap-x-5 gap-y-1 rounded-tile bg-paper px-4 py-3"
+        className={cn(tileClass, 'flex flex-wrap items-baseline gap-x-5 gap-y-1')}
       >
         <dl className="flex flex-wrap gap-x-5 gap-y-1">
           <InlineFigure label="ให้ยืม" satang={summary.loanOutSatang} />
