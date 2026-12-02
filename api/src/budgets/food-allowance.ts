@@ -15,25 +15,32 @@ export interface FoodAllowanceInput {
   spending: Pick<FoodSpending, 'spentSatang' | 'spentOn'>;
 }
 
-function allowanceOfDay(leftSatang: number, daysLeftWithTheDay: number): number {
-  return divideRoundingHalfAwayFromZero(Math.max(leftSatang, 0), daysLeftWithTheDay);
+function allowanceOfDay(leftSatang: number, daysLeftWithTheDay: number, dailyAllowanceSatang: number): number {
+  return Math.min(divideRoundingHalfAwayFromZero(Math.max(leftSatang, 0), daysLeftWithTheDay), dailyAllowanceSatang);
+}
+
+function budgetForDaysLeft(budgetSatang: number, daysLeft: number, cycleDays: number): number {
+  return divideRoundingHalfAwayFromZero(budgetSatang * daysLeft, cycleDays);
 }
 
 export function foodAllowanceOf({ budgetSatang, cycle, today, spending }: FoodAllowanceInput): FoodAllowance {
   const dates = datesOf(cycle);
+  const dailyAllowanceSatang = divideRoundingHalfAwayFromZero(budgetSatang, dates.length);
   let spentBeforeSatang = 0;
   let savedBeforeSatang = 0;
   let remainingDailyAllowanceSatang: number | null = null;
 
   for (const [index, date] of dates.entries()) {
     if (date > today) break;
-    const allowanceSatang = allowanceOfDay(budgetSatang - spentBeforeSatang - savedBeforeSatang, dates.length - index);
+    const daysLeftWithTheDay = dates.length - index;
+    const leftSatang = budgetSatang - spentBeforeSatang - savedBeforeSatang;
     if (date === today) {
-      remainingDailyAllowanceSatang = allowanceSatang;
+      remainingDailyAllowanceSatang = allowanceOfDay(leftSatang, daysLeftWithTheDay, dailyAllowanceSatang);
       break;
     }
     const spentThatDaySatang = spending.spentOn.get(date) ?? 0;
-    savedBeforeSatang += Math.max(allowanceSatang - spentThatDaySatang, 0);
+    const leftAfterTheDaySatang = leftSatang - spentThatDaySatang;
+    savedBeforeSatang += Math.max(leftAfterTheDaySatang - budgetForDaysLeft(budgetSatang, daysLeftWithTheDay - 1, dates.length), 0);
     spentBeforeSatang += spentThatDaySatang;
   }
 
