@@ -54,7 +54,7 @@ export async function recordBudgetChange(db: BudgetDb, change: BudgetChange): Pr
         INSERT INTO "Budget" ("id", "categoryId", "memberId", "scope", "effectiveFrom", "amountSatang", "dailyAllowanceEnabled", "updatedById", "updatedAt")
         VALUES (gen_random_uuid(), ${change.categoryId}::uuid, ${memberId}::uuid, ${scope}::"BudgetScope", ${effectiveFrom}::date, ${amountSatang}, ${change.dailyAllowanceEnabled}, ${change.updatedById}::uuid, ${change.updatedAt})
         ON CONFLICT ("categoryId", "memberId", "effectiveFrom")
-        DO UPDATE SET "amountSatang" = EXCLUDED."amountSatang", "updatedById" = EXCLUDED."updatedById", "updatedAt" = EXCLUDED."updatedAt"`;
+        DO UPDATE SET "amountSatang" = EXCLUDED."amountSatang", "dailyAllowanceEnabled" = EXCLUDED."dailyAllowanceEnabled", "updatedById" = EXCLUDED."updatedById", "updatedAt" = EXCLUDED."updatedAt"`;
     }),
   );
 }

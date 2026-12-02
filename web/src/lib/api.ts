@@ -142,6 +142,10 @@ export interface BudgetStatus {
   remainingSatang: number;
   overBudget: boolean;
   overBudgetSatang: number | null;
+  dailyAllowanceSatang: number | null;
+  remainingDailyAllowanceSatang: number | null;
+  expectedSpentSatang: number | null;
+  againstExpectedSatang: number | null;
 }
 
 export interface MemberBudget extends BudgetStatus {

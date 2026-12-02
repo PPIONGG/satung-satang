@@ -16,6 +16,8 @@ import { datesWithin, requestedCycle } from '../requested-cycle';
 import { loadCycleStartDay } from '../settings/cycle-start-day';
 import { thaiDate } from '../thai-time';
 import { type BudgetHolderAmount, budgetsOfCycle, recordBudgetChange } from './budget-history';
+import { dailyAllowanceStatusOf, NO_DAILY_ALLOWANCE } from './daily-allowance';
+import { type Spending, spendingOf } from './spending';
 
 function budgetStatus(budgetSatang: number, spentSatang: number) {
   const overBudget = spentSatang > budgetSatang;
@@ -42,6 +44,13 @@ function parseMemberAmounts(raw: unknown, householdIds: readonly string[]): Map<
     amounts.set(memberId, parseBahtAmount(amount));
   }
   return amounts;
+}
+
+function parseDailyAllowanceEnabled(raw: unknown, food: boolean): boolean {
+  if (raw === undefined) return food;
+  if (typeof raw !== 'boolean') throw new ApiError(400, 'INVALID_DAILY_ALLOWANCE', 'เลือกว่าจะเปิดงบต่อวันหรือไม่');
+  if (food && !raw) throw new ApiError(400, 'FOOD_DAILY_ALLOWANCE_ALWAYS_ON', 'งบค่ากินเปิดงบต่อวันไว้เสมอ');
+  return raw;
 }
 
 function parseScope(raw: unknown): BudgetScope {
@@ -80,18 +89,17 @@ export class BudgetsController {
       this.prisma.category.findMany({ where: { id: { in: categoryIds } }, orderBy: inSetOrder, select: { id: true, name: true, hidden: true, key: true } }),
       this.prisma.entry.findMany({
         where: { categoryId: { in: categoryIds }, date: datesWithin(cycle) },
-        select: { categoryId: true, totalSatang: true, shares: { select: { memberId: true, amountSatang: true } } },
+        select: { categoryId: true, date: true, totalSatang: true, shares: { select: { memberId: true, amountSatang: true } } },
       }),
     ]);
 
-    const expensesOf = (categoryId: string) => expenses.filter((expense) => expense.categoryId === categoryId);
-    const spentBy = (categoryId: string, memberId: string) =>
-      expensesOf(categoryId)
-        .flatMap((expense) => expense.shares)
-        .filter((share) => share.memberId === memberId)
-        .reduce((spentSatang, share) => spentSatang + share.amountSatang, 0);
-    const spentByHousehold = (categoryId: string) =>
-      expensesOf(categoryId).reduce((spentSatang, expense) => spentSatang + expense.totalSatang, 0);
+    type Expense = (typeof expenses)[number];
+    const spendingIn = (categoryId: string, amountOf: (expense: Expense) => number) =>
+      spendingOf(
+        expenses.filter((expense) => expense.categoryId === categoryId),
+        amountOf,
+      );
+    const shareOf = (memberId: string) => (expense: Expense) => expense.shares.find((share) => share.memberId === memberId)?.amountSatang ?? 0;
 
     return {
       cycle,
@@ -99,16 +107,21 @@ export class BudgetsController {
       changeable: cycle.end >= today,
       budgets: categories.map(({ key, ...category }) => {
         const ofCategory = values.filter((value) => value.categoryId === category.id);
-        const common = {
-          category: { ...category, system: isFoodAndDrinks({ key }) },
-          dailyAllowanceEnabled: ofCategory.some((value) => value.dailyAllowanceEnabled),
-        };
+        const food = isFoodAndDrinks({ key });
+        const dailyAllowanceEnabled = ofCategory.some((value) => value.dailyAllowanceEnabled);
+        const statusOf = (budgetSatang: number, spending: Spending) => ({
+          ...budgetStatus(budgetSatang, spending.spentSatang),
+          ...(dailyAllowanceEnabled
+            ? dailyAllowanceStatusOf({ rule: food ? 'FOOD' : 'OTHER_CATEGORY', budgetSatang, spending, cycle, today })
+            : NO_DAILY_ALLOWANCE),
+        });
+        const common = { category: { ...category, system: food }, dailyAllowanceEnabled };
         const householdValue = ofCategory.find((value) => value.scope === 'HOUSEHOLD');
         if (householdValue) {
           return {
             ...common,
             scope: 'HOUSEHOLD' as const,
-            household: budgetStatus(householdValue.amountSatang, spentByHousehold(category.id)),
+            household: statusOf(householdValue.amountSatang, spendingIn(category.id, (expense) => expense.totalSatang)),
           };
         }
         return {
@@ -116,7 +129,7 @@ export class BudgetsController {
           scope: 'PERSONAL' as const,
           members: members.flatMap((member) => {
             const value = ofCategory.find((candidate) => candidate.memberId === member.id);
-            return value ? [{ member, ...budgetStatus(value.amountSatang, spentBy(category.id, member.id)) }] : [];
+            return value ? [{ member, ...statusOf(value.amountSatang, spendingIn(category.id, shareOf(member.id))) }] : [];
           }),
         };
       }),
@@ -134,6 +147,7 @@ export class BudgetsController {
     if (scope === 'HOUSEHOLD' && isFoodAndDrinks(category)) {
       throw new ApiError(400, 'FOOD_BUDGET_PERSONAL_ONLY', 'งบค่ากินตั้งได้แค่งบรายคน');
     }
+    const dailyAllowanceEnabled = parseDailyAllowanceEnabled(fields.dailyAllowanceEnabled, isFoodAndDrinks(category));
     const amounts: BudgetAmounts =
       scope === 'HOUSEHOLD'
         ? { scope, amountSatang: parseBahtAmount(fields.amount) }
@@ -141,7 +155,7 @@ export class BudgetsController {
 
     await recordBudgetChange(this.prisma, {
       categoryId: category.id,
-      dailyAllowanceEnabled: isFoodAndDrinks(category),
+      dailyAllowanceEnabled,
       amounts: amountsOfEveryHolder(householdMemberIds, amounts),
       updatedById: editor.id,
       updatedAt: this.clock.now(),

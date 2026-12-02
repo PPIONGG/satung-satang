@@ -8,6 +8,7 @@ import { cardClass, secondaryButtonClass } from '@/components/page-parts';
 import { SidePanel } from '@/components/side-panel';
 import type { ChartColour } from '@/components/charts/chart-colour';
 import type { BudgetStatus, CategoryBudget, CategoryChoice, MemberWithSlot } from '@/lib/api';
+import { lineMessage } from '@/lib/food-pace';
 import { formatBaht } from '@/lib/format';
 import { memberColours, memberSlotOf } from '@/lib/member-slot';
 import { cn } from '@/lib/utils';
@@ -184,6 +185,7 @@ function BudgetLine({
   status: BudgetStatus;
   colour: ChartColour;
 }) {
+  const line = lineMessage(status);
   return (
     <div className="flex flex-col gap-2">
       <div className="flex flex-wrap items-baseline justify-between gap-x-3">
@@ -192,11 +194,25 @@ function BudgetLine({
           ใช้ไป {formatBaht(status.spentSatang)} จาก {formatBaht(status.budgetSatang)}
         </span>
       </div>
-      <BudgetBar description={description} budgetSatang={status.budgetSatang} spentSatang={status.spentSatang} colour={colour} showsWord={false} />
+      <BudgetBar
+        description={description}
+        budgetSatang={status.budgetSatang}
+        spentSatang={status.spentSatang}
+        expectedSpentSatang={status.expectedSpentSatang ?? undefined}
+        colour={colour}
+        showsWord={false}
+      />
       {status.overBudgetSatang !== null ? (
         <span className="money text-label font-semibold text-over">เกินงบ {formatBaht(status.overBudgetSatang)}</span>
       ) : (
         <span className="money text-label text-ink-2">เหลือ {formatBaht(status.remainingSatang)}</span>
+      )}
+      {line && !status.overBudget && <span className={cn('text-label', line.over ? 'font-semibold text-over' : 'text-ink-2')}>{line.text}</span>}
+      {status.dailyAllowanceSatang !== null && (
+        <span className="money text-caption text-ink-2">
+          งบต่อวัน {formatBaht(status.dailyAllowanceSatang)}
+          {status.remainingDailyAllowanceSatang !== null && ` · ใช้ได้วันละ ${formatBaht(status.remainingDailyAllowanceSatang)}`}
+        </span>
       )}
     </div>
   );

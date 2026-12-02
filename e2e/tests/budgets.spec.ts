@@ -91,6 +91,31 @@ test('a household budget counts the full amount of a shared expense in one bar',
   await expect(editPanel.getByLabel('งบของทั้งบ้าน')).toHaveValue('1000');
 });
 
+test('a budget shows its daily allowance only once the switch is on', async ({ page }) => {
+  await page.goto('/budgets');
+  await page.getByRole('button', { name: 'เพิ่มงบ' }).click();
+  const panel = page.getByRole('dialog', { name: 'เพิ่มงบ' });
+  await panel.getByRole('button', { name: 'เดินทางสมมุติ' }).click();
+  await panel.getByLabel(`งบของ${MEMBER_1.displayName}`).fill('2800');
+  await expect(panel.getByRole('switch', { name: 'เปิดงบต่อวัน' })).toHaveAttribute('aria-checked', 'false');
+  await panel.getByRole('button', { name: 'บันทึกงบ' }).click();
+  await expect(panel).toBeHidden();
+  await expect(travelBudget(page)).toContainText('เหลือ ฿2,800');
+  await expect(travelBudget(page)).not.toContainText('งบต่อวัน');
+  await expect(travelBudget(page)).not.toContainText('เส้น');
+
+  await page.getByRole('button', { name: 'แก้งบเดินทางสมมุติ' }).click();
+  const editPanel = page.getByRole('dialog', { name: 'แก้งบเดินทางสมมุติ' });
+  await editPanel.getByRole('switch', { name: 'เปิดงบต่อวัน' }).click();
+  await editPanel.getByRole('button', { name: 'บันทึกงบ' }).click();
+  await expect(editPanel).toBeHidden();
+
+  await expect(travelBudget(page)).toContainText(/งบต่อวัน ฿[\d,.]+ · ใช้ได้วันละ ฿[\d,.]+/);
+  await expect(travelBudget(page)).toContainText(/ต่ำกว่าเส้น ฿[\d,.]+/);
+  await page.getByRole('button', { name: 'แก้งบเดินทางสมมุติ' }).click();
+  await expect(editPanel.getByRole('switch', { name: 'เปิดงบต่อวัน' })).toHaveAttribute('aria-checked', 'true');
+});
+
 test('tapping a budget changes it for both members, and removing it asks first', async ({ page }) => {
   const budget = await page.request.put(`/api/budgets/${travelId}`, {
     data: { members: [{ memberId: household.member1.id, amount: '500' }] },

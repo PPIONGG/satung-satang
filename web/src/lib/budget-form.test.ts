@@ -30,21 +30,23 @@ describe('งบรายคนที่ส่งไปตั้ง', () => {
 
 describe('คำขอตั้งงบตามแบบของงบ', () => {
   it('sends the amounts of the members filled in for a personal budget, and leaves out the household amount', () => {
-    expect(budgetRequestOf({ scope: 'PERSONAL', memberAmounts: { m1: '1500', m2: '' }, householdAmount: '9000' })).toEqual({
+    expect(budgetRequestOf({ scope: 'PERSONAL', memberAmounts: { m1: '1500', m2: '' }, householdAmount: '9000', dailyAllowanceEnabled: false })).toEqual({
       scope: 'PERSONAL',
       members: [{ memberId: 'm1', amount: '1500' }],
+      dailyAllowanceEnabled: false,
     });
   });
 
   it('sends the household amount, trimmed, for a household budget, and leaves out the member amounts', () => {
-    expect(budgetRequestOf({ scope: 'HOUSEHOLD', memberAmounts: { m1: '1500' }, householdAmount: ' 2000.50 ' })).toEqual({
+    expect(budgetRequestOf({ scope: 'HOUSEHOLD', memberAmounts: { m1: '1500' }, householdAmount: ' 2000.50 ', dailyAllowanceEnabled: true })).toEqual({
       scope: 'HOUSEHOLD',
       amount: '2000.50',
+      dailyAllowanceEnabled: true,
     });
   });
 
   it('has nothing to send when the amounts of the chosen kind are left blank', () => {
-    expect(budgetRequestOf({ scope: 'PERSONAL', memberAmounts: { m1: ' ' }, householdAmount: '9000' })).toBeNull();
-    expect(budgetRequestOf({ scope: 'HOUSEHOLD', memberAmounts: { m1: '1500' }, householdAmount: '  ' })).toBeNull();
+    expect(budgetRequestOf({ scope: 'PERSONAL', memberAmounts: { m1: ' ' }, householdAmount: '9000', dailyAllowanceEnabled: true })).toBeNull();
+    expect(budgetRequestOf({ scope: 'HOUSEHOLD', memberAmounts: { m1: '1500' }, householdAmount: '  ', dailyAllowanceEnabled: true })).toBeNull();
   });
 });

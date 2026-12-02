@@ -26,6 +26,10 @@ interface BudgetStatus {
   remainingSatang: number;
   overBudget: boolean;
   overBudgetSatang: number | null;
+  dailyAllowanceSatang: number | null;
+  remainingDailyAllowanceSatang: number | null;
+  expectedSpentSatang: number | null;
+  againstExpectedSatang: number | null;
 }
 
 interface MemberBudgetRow extends BudgetStatus {
@@ -102,6 +106,10 @@ describe('ตั้งงบรายคนของหมวดรายจ่�
           remainingSatang: 150000,
           overBudget: false,
           overBudgetSatang: null,
+          dailyAllowanceSatang: null,
+          remainingDailyAllowanceSatang: null,
+          expectedSpentSatang: null,
+          againstExpectedSatang: null,
         },
         {
           member: { id: partner.id, displayName: PARTNER.displayName, slot: 2 },
@@ -110,6 +118,10 @@ describe('ตั้งงบรายคนของหมวดรายจ่�
           remainingSatang: 80050,
           overBudget: false,
           overBudgetSatang: null,
+          dailyAllowanceSatang: null,
+          remainingDailyAllowanceSatang: null,
+          expectedSpentSatang: null,
+          againstExpectedSatang: null,
         },
       ],
     });
@@ -172,6 +184,10 @@ describe('ยอดที่ใช้ไปของงบรายคน', () =
       remainingSatang: -12025,
       overBudget: true,
       overBudgetSatang: 12025,
+      dailyAllowanceSatang: null,
+      remainingDailyAllowanceSatang: null,
+      expectedSpentSatang: null,
+      againstExpectedSatang: null,
     });
   });
 
@@ -481,6 +497,10 @@ describe('งบรวมของบ้าน', () => {
         remainingSatang: 117000,
         overBudget: false,
         overBudgetSatang: null,
+        dailyAllowanceSatang: null,
+        remainingDailyAllowanceSatang: null,
+        expectedSpentSatang: null,
+        againstExpectedSatang: null,
       },
     });
   });
@@ -496,6 +516,10 @@ describe('งบรวมของบ้าน', () => {
       remainingSatang: -12025,
       overBudget: true,
       overBudgetSatang: 12025,
+      dailyAllowanceSatang: null,
+      remainingDailyAllowanceSatang: null,
+      expectedSpentSatang: null,
+      againstExpectedSatang: null,
     });
   });
 
@@ -603,6 +627,124 @@ describe('งบรวมของบ้าน', () => {
 
     expect(reply.status).toBe(400);
     expect(reply.body).toEqual({ code: 'INVALID_BUDGET_SCOPE', message: 'เลือกว่าเป็นงบรายคนหรืองบรวมของบ้าน' });
+    expect((await budgets()).rows).toEqual([]);
+  });
+});
+
+describe('งบต่อวันของหมวดอื่น', () => {
+  it('answers the daily allowance, the remaining daily allowance and how much should be spent by today once it is on', async () => {
+    const { me, travel, record, api, budgets } = await household();
+    const reply = await api.put(`/budgets/${travel.id}`, { members: [{ memberId: me.id, amount: '2800' }], dailyAllowanceEnabled: true });
+    expect(reply.status).toBe(200);
+    await record({ amount: '300', categoryId: travel.id, date: '2026-11-28' });
+    await record({ amount: '50', categoryId: travel.id });
+
+    const row = (await budgets()).of(travel.id);
+
+    expect(row?.dailyAllowanceEnabled).toBe(true);
+    expect(row?.members[0]).toMatchObject({
+      budgetSatang: 280000,
+      spentSatang: 35000,
+      dailyAllowanceSatang: 10000,
+      remainingDailyAllowanceSatang: 10870,
+      expectedSpentSatang: 60000,
+      againstExpectedSatang: 25000,
+    });
+  });
+
+  it('counts the full amount of each expense for a household budget', async () => {
+    const { travel, record, api, budgets } = await household();
+    await api.put(`/budgets/${travel.id}`, { scope: 'HOUSEHOLD', amount: '5600', dailyAllowanceEnabled: true });
+    await record({ amount: '300', categoryId: travel.id, splitMethod: 'HALF', date: '2026-11-28' });
+
+    expect((await budgets()).householdOf(travel.id)?.household).toMatchObject({
+      dailyAllowanceSatang: 20000,
+      remainingDailyAllowanceSatang: 23043,
+      expectedSpentSatang: 120000,
+    });
+  });
+
+  it('has no remaining daily allowance left once the budget was spent before today', async () => {
+    const { me, travel, record, api, budgets } = await household();
+    await api.put(`/budgets/${travel.id}`, { members: [{ memberId: me.id, amount: '280' }], dailyAllowanceEnabled: true });
+    await record({ amount: '400', categoryId: travel.id, date: '2026-11-28' });
+
+    expect((await budgets()).of(travel.id)?.members[0]).toMatchObject({
+      dailyAllowanceSatang: 1000,
+      remainingDailyAllowanceSatang: 0,
+      againstExpectedSatang: -34000,
+    });
+  });
+
+  it('keeps it off for a new budget, with nothing about days', async () => {
+    const { me, travel, setBudgetOf, setHouseholdBudget, shopping, budgets } = await household();
+    await setBudgetOf(travel.id, [[me.id, '2800']]);
+    await setHouseholdBudget(shopping.id, '2800');
+
+    const { of, householdOf } = await budgets();
+    const nothingAboutDays = {
+      dailyAllowanceSatang: null,
+      remainingDailyAllowanceSatang: null,
+      expectedSpentSatang: null,
+      againstExpectedSatang: null,
+    };
+    expect([of(travel.id)?.dailyAllowanceEnabled, of(shopping.id)?.dailyAllowanceEnabled]).toEqual([false, false]);
+    expect(of(travel.id)?.members[0]).toMatchObject(nothingAboutDays);
+    expect(householdOf(shopping.id)?.household).toMatchObject(nothingAboutDays);
+  });
+
+  it('turns it off again on the same day it was turned on', async () => {
+    const { me, travel, api, budgets } = await household();
+    await api.put(`/budgets/${travel.id}`, { members: [{ memberId: me.id, amount: '2800' }], dailyAllowanceEnabled: true });
+
+    await api.put(`/budgets/${travel.id}`, { members: [{ memberId: me.id, amount: '2800' }], dailyAllowanceEnabled: false });
+
+    const row = (await budgets()).of(travel.id);
+    expect([row?.dailyAllowanceEnabled, row?.members[0].dailyAllowanceSatang]).toEqual([false, null]);
+  });
+
+  it('has no remaining daily allowance in a cycle that has ended or not started, like the food budget', async () => {
+    const { me, travel, api, budgets } = await household();
+    clock.set(TENTH_OF_NOVEMBER_IN_BANGKOK);
+    await api.put(`/budgets/${travel.id}`, { members: [{ memberId: me.id, amount: '3100' }], dailyAllowanceEnabled: true });
+    clock.set(SECOND_OF_DECEMBER_IN_BANGKOK);
+
+    expect((await budgets('?cycle=2026-11-01')).of(travel.id)?.members[0]).toMatchObject({
+      dailyAllowanceSatang: 10000,
+      remainingDailyAllowanceSatang: null,
+      expectedSpentSatang: 310000,
+    });
+    expect((await budgets('?cycle=2026-12-25')).of(travel.id)?.members[0]).toMatchObject({
+      remainingDailyAllowanceSatang: null,
+      expectedSpentSatang: 0,
+    });
+  });
+
+  it('keeps the food daily allowance on, and answers it by the food rule that saves what was not eaten', async () => {
+    const { me, food, record, api, budgets } = await household();
+
+    const turnedOff = await api.put(`/budgets/${food.id}`, { members: [{ memberId: me.id, amount: '7000' }], dailyAllowanceEnabled: false });
+    expect([turnedOff.status, turnedOff.body]).toEqual([
+      400,
+      { code: 'FOOD_DAILY_ALLOWANCE_ALWAYS_ON', message: 'งบค่ากินเปิดงบต่อวันไว้เสมอ' },
+    ]);
+    expect((await budgets()).rows).toEqual([]);
+
+    await api.put(`/budgets/${food.id}`, { members: [{ memberId: me.id, amount: '7000' }] });
+    await record({ amount: '300', categoryId: food.id, mealKind: 'MAIN_MEAL', date: '2026-11-28' });
+
+    const row = (await budgets()).of(food.id);
+    expect(row?.dailyAllowanceEnabled).toBe(true);
+    expect(row?.members[0]).toMatchObject({ dailyAllowanceSatang: 25000, remainingDailyAllowanceSatang: 25000, expectedSpentSatang: 150000 });
+  });
+
+  it.each([['yes'], [1], [null]])('refuses %j as whether the daily allowance is on', async (dailyAllowanceEnabled) => {
+    const { me, travel, api, budgets } = await household();
+
+    const reply = await api.put(`/budgets/${travel.id}`, { members: [{ memberId: me.id, amount: '2800' }], dailyAllowanceEnabled });
+
+    expect(reply.status).toBe(400);
+    expect(reply.body).toEqual({ code: 'INVALID_DAILY_ALLOWANCE', message: 'เลือกว่าจะเปิดงบต่อวันหรือไม่' });
     expect((await budgets()).rows).toEqual([]);
   });
 });

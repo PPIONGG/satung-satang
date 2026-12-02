@@ -1,6 +1,7 @@
 import { type Cycle, datesOf } from '../cycle';
 import { divideRoundingHalfAwayFromZero } from '../money';
-import { budgetForDays, type FoodSpending } from './food-breakdown';
+import { budgetForDays } from './food-breakdown';
+import type { Spending } from './spending';
 
 export interface FoodAllowance {
   remainingDailyAllowanceSatang: number | null;
@@ -12,7 +13,7 @@ export interface FoodAllowanceInput {
   budgetSatang: number;
   cycle: Cycle;
   today: string;
-  spending: Pick<FoodSpending, 'spentSatang' | 'spentOn'>;
+  spending: Spending;
 }
 
 function allowanceOfDay(leftSatang: number, daysLeftWithTheDay: number, dailyAllowanceSatang: number): number {

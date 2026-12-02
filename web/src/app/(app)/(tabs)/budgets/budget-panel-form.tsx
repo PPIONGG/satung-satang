@@ -2,7 +2,7 @@
 
 import { type FormEvent, useState } from 'react';
 import { MemberMark } from '@/components/member-mark';
-import { chipClass, confirmDangerButtonClass, dangerButtonClass, fieldBoxClass, fieldBoxInputClass, secondaryButtonClass } from '@/components/page-parts';
+import { chipClass, confirmDangerButtonClass, dangerButtonClass, fieldBoxClass, fieldBoxInputClass, secondaryButtonClass, Switch } from '@/components/page-parts';
 import { PrimaryButton } from '@/components/primary-button';
 import type { BudgetScope, CategoryBudget, CategoryChoice, MemberWithSlot } from '@/lib/api';
 import { callApi } from '@/lib/browser-api';
@@ -45,10 +45,11 @@ export function BudgetPanelForm({
   const [scope, setScope] = useState<BudgetScope>(editing?.scope ?? 'PERSONAL');
   const [amounts, setAmounts] = useState(() => startingAmounts(household, editing));
   const [householdAmount, setHouseholdAmount] = useState(() => startingHouseholdAmount(editing));
+  const [dailyAllowanceEnabled, setDailyAllowanceEnabled] = useState(editing?.dailyAllowanceEnabled ?? false);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const hidden = editing?.category.hidden ?? false;
-  const request = budgetRequestOf({ scope, memberAmounts: amounts, householdAmount });
+  const request = budgetRequestOf({ scope, memberAmounts: amounts, householdAmount, dailyAllowanceEnabled });
 
   async function save(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -164,6 +165,20 @@ export function BudgetPanelForm({
           ))}
         </fieldset>
       )}
+
+      <div className="flex flex-col gap-1">
+        <Switch
+          label="เปิดงบต่อวัน"
+          checked={dailyAllowanceEnabled}
+          disabled={hidden}
+          describedBy="daily-allowance-hint"
+          onChange={(checked) => {
+            setDailyAllowanceEnabled(checked);
+            setError(null);
+          }}
+        />
+        <p id="daily-allowance-hint" className="text-caption text-ink-2">แสดงงบต่อวัน ใช้ได้วันละ และเส้นถึงวันนี้ควรใช้ถึงไหน เหมาะกับหมวดที่ใช้ทุกวัน</p>
+      </div>
 
       {error && (
         <p role="alert" className="text-body text-over">

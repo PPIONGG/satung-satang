@@ -3,15 +3,16 @@ import { ApiError } from '../api-error';
 import { Member } from '../auth/auth.guard';
 import { FOOD_AND_DRINKS_KEY } from '../categories/default-categories';
 import { CLOCK, type Clock } from '../clock';
-import { type Cycle, daysElapsed, isWithin } from '../cycle';
+import { type Cycle, isWithin } from '../cycle';
 import { UUID } from '../entries/entry-fields';
 import { householdMembersSeenBy } from '../members/household-members';
 import type { CurrentMember } from '../members/member';
-import { divideRoundingHalfAwayFromZero, parseBahtAmount } from '../money';
+import { parseBahtAmount } from '../money';
 import { PrismaService } from '../prisma.service';
 import { budgetsOfCycle, recordBudgetChange } from './budget-history';
+import { dailyAllowanceStatusOf } from './daily-allowance';
 import { foodAllowanceOf } from './food-allowance';
-import { budgetForDays, dailyFoodOf, foodBreakdownOf, type FoodSpending, foodSpendingOf } from './food-breakdown';
+import { dailyFoodOf, foodBreakdownOf, type FoodSpending, foodSpendingOf } from './food-breakdown';
 import { fieldsOf } from '../request-body';
 import { datesWithin, requestedCycle } from '../requested-cycle';
 import { loadCycleStartDay } from '../settings/cycle-start-day';
@@ -36,23 +37,22 @@ function budgetStatus(budgetSatang: number | null, spending: FoodSpending, cycle
       againstExpectedSatang: null,
     };
   }
-  const dailyAllowanceSatang = divideRoundingHalfAwayFromZero(budgetSatang, cycle.days);
-  const expectedSpentSatang = budgetForDays(budgetSatang, daysElapsed(cycle, today), cycle.days);
+  const daily = dailyAllowanceStatusOf({ rule: 'FOOD', budgetSatang, spending, cycle, today });
   const allowance = foodAllowanceOf({ budgetSatang, cycle, today, spending });
-  const todaysAllowanceSatang = todayIsInCycle ? allowance.remainingDailyAllowanceSatang : null;
+  const todaysAllowanceSatang = daily.remainingDailyAllowanceSatang;
   return {
     budgetSatang,
     spentSatang: spending.spentSatang,
     remainingSatang: budgetSatang - spending.spentSatang,
     overBudget: spending.spentSatang > budgetSatang,
-    dailyAllowanceSatang,
+    dailyAllowanceSatang: daily.dailyAllowanceSatang,
     spentTodaySatang,
     todayAgainstRemainingDailyAllowanceSatang: todaysAllowanceSatang === null ? null : todaysAllowanceSatang - spending.spentTodaySatang,
     remainingDailyAllowanceSatang: todaysAllowanceSatang,
     savedSatang: allowance.savedSatang,
     spendableSatang: allowance.spendableSatang,
-    expectedSpentSatang,
-    againstExpectedSatang: expectedSpentSatang - spending.spentSatang,
+    expectedSpentSatang: daily.expectedSpentSatang,
+    againstExpectedSatang: daily.againstExpectedSatang,
   };
 }
 

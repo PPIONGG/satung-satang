@@ -66,6 +66,45 @@ export function Line({ label, value, note, over }: { label: string; value: strin
   );
 }
 
+export function Switch({
+  label,
+  checked,
+  disabled,
+  describedBy,
+  onChange,
+}: {
+  label: string;
+  checked: boolean;
+  disabled?: boolean;
+  describedBy?: string;
+  onChange: (checked: boolean) => void;
+}) {
+  return (
+    <button
+      type="button"
+      role="switch"
+      aria-checked={checked}
+      aria-describedby={describedBy}
+      disabled={disabled}
+      onClick={() => onChange(!checked)}
+      className="flex min-h-11 w-full items-center justify-between gap-3 text-left disabled:text-ink-2"
+    >
+      <span className="text-label">{label}</span>
+      <span
+        aria-hidden="true"
+        className={cn(
+          'inline-flex h-7 w-12 shrink-0 items-center rounded-full border-2',
+          disabled ? 'border-line bg-btn-off' : checked ? 'border-primary-edge bg-primary' : 'border-edge bg-track',
+        )}
+      >
+        <span
+          className={cn('size-5 rounded-full motion-safe:transition-transform', checked ? 'translate-x-5.5 bg-on-primary' : 'translate-x-0.5 bg-edge')}
+        />
+      </span>
+    </button>
+  );
+}
+
 export function NoContentYet() {
   return <p className={cn(cardClass, 'p-4 text-body text-ink-2')}>หน้านี้ยังไม่มีเนื้อหา</p>;
 }

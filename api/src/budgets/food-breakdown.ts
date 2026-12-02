@@ -1,7 +1,7 @@
 import type { MealKind } from '@prisma/client';
 import { type Cycle, datesOf } from '../cycle';
 import { divideRoundingHalfAwayFromZero } from '../money';
-import { calendarDateOf } from '../thai-time';
+import { type Spending, spendingOf } from './spending';
 
 export interface FoodSpendingEntry {
   date: Date;
@@ -9,30 +9,17 @@ export interface FoodSpendingEntry {
   shares: { memberId: string; amountSatang: number }[];
 }
 
-export interface FoodSpending {
-  spentSatang: number;
+export interface FoodSpending extends Spending {
   spentTodaySatang: number;
-  spentOn: ReadonlyMap<string, number>;
 }
 
 function shareOf(entry: FoodSpendingEntry, memberId: string): number {
   return entry.shares.find((share) => share.memberId === memberId)?.amountSatang ?? 0;
 }
 
-export function foodSpentOnDates(entries: FoodSpendingEntry[], memberId: string): Map<string, number> {
-  const spentOn = new Map<string, number>();
-  for (const entry of entries) {
-    const date = calendarDateOf(entry.date);
-    spentOn.set(date, (spentOn.get(date) ?? 0) + shareOf(entry, memberId));
-  }
-  return spentOn;
-}
-
 export function foodSpendingOf(entries: FoodSpendingEntry[], memberId: string, today: string): FoodSpending {
-  const spentOn = foodSpentOnDates(entries, memberId);
-  let spentSatang = 0;
-  for (const spentThatDaySatang of spentOn.values()) spentSatang += spentThatDaySatang;
-  return { spentSatang, spentTodaySatang: spentOn.get(today) ?? 0, spentOn };
+  const spending = spendingOf(entries, (entry) => shareOf(entry, memberId));
+  return { ...spending, spentTodaySatang: spending.spentOn.get(today) ?? 0 };
 }
 
 export function foodBreakdownOf(entries: FoodSpendingEntry[], memberId: string) {
@@ -61,7 +48,7 @@ export interface MemberInCycle {
 }
 
 export function dailyFoodOf(entries: FoodSpendingEntry[], { memberId, budgetSatang, cycle, today }: MemberInCycle) {
-  const spentOn = foodSpentOnDates(entries, memberId);
+  const { spentOn } = spendingOf(entries, (entry) => shareOf(entry, memberId));
   let spentSoFarSatang = 0;
   return datesOf(cycle).map((date, index) => {
     const expectedSoFarSatang = budgetSatang === null ? null : budgetForDays(budgetSatang, index + 1, cycle.days);
