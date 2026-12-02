@@ -1,4 +1,5 @@
 import { brandColours, pigColours } from './brand';
+import type { PigMoodName } from './pig-mood';
 
 export type IconDetail = 'full' | 'small';
 
@@ -58,18 +59,53 @@ function earsAndHead(detail: IconDetail): string {
   ].join('');
 }
 
-function face(detail: IconDetail): string {
-  const small = detail === 'small';
-  const cheekOpacity = small ? 0.8 : 0.55;
-  const cheeks = [70, 170]
-    .map((cx) => ellipse({ cx, cy: 144, rx: 13, ry: 8 }, `fill="${pigColours.cheek}" opacity="${cheekOpacity}"`))
-    .join('');
-
+function openEyes(small: boolean): string {
   const eyeSize = small ? { rx: 11, ry: 13 } : { rx: 9, ry: 11 };
   const eyes = [92, 148].map((cx) => ellipse({ cx, cy: 114, ...eyeSize }, `fill="${pigColours.eye}"`)).join('');
   const eyeShine = small
     ? '<circle cx="88" cy="108" r="4"/><circle cx="144" cy="108" r="4"/>'
     : '<circle cx="89" cy="109" r="3.4"/><circle cx="95" cy="118" r="1.6"/><circle cx="145" cy="109" r="3.4"/><circle cx="151" cy="118" r="1.6"/>';
+  return eyes + `<g fill="#FFFFFF">${eyeShine}</g>`;
+}
+
+function outlinePath(d: string): string {
+  return `<path d="${d}" fill="none" stroke="${pigColours.outline}" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/>`;
+}
+
+interface Expression {
+  eyes: string;
+  mouth: string;
+  worryMarks: string;
+}
+
+const iconExpression: Record<IconDetail, Expression> = {
+  full: { eyes: openEyes(false), mouth: outlinePath('M111 175 q9 8 18 0'), worryMarks: '' },
+  small: { eyes: openEyes(true), mouth: '', worryMarks: '' },
+};
+
+const moodExpressions: Record<PigMoodName, Expression> = {
+  glad: {
+    eyes: outlinePath('M82 117 q10 -13 20 0') + outlinePath('M138 117 q10 -13 20 0'),
+    mouth: outlinePath('M106 173 q14 15 28 0'),
+    worryMarks: '',
+  },
+  coping: iconExpression.full,
+  worried: {
+    eyes: openEyes(false),
+    mouth: outlinePath('M110 180 q10 -9 20 0'),
+    worryMarks:
+      outlinePath('M78 99 L102 91') +
+      outlinePath('M162 99 L138 91') +
+      `<path d="M184 92 q-8 12 0 16 q8 -4 0 -16 Z" fill="${pigColours.sweat}" stroke="${pigColours.outline}" stroke-width="3" stroke-linejoin="round"/>`,
+  },
+};
+
+function face(detail: IconDetail, expression: Expression): string {
+  const small = detail === 'small';
+  const cheekOpacity = small ? 0.8 : 0.55;
+  const cheeks = [70, 170]
+    .map((cx) => ellipse({ cx, cy: 144, rx: 13, ry: 8 }, `fill="${pigColours.cheek}" opacity="${cheekOpacity}"`))
+    .join('');
 
   const snout: Ellipse = small ? { cx: 120, cy: 152, rx: 32, ry: 23 } : { cx: 120, cy: 148, rx: 27, ry: 19 };
   const nostril = small ? { rx: 5.5, ry: 8.5, gap: 11 } : { rx: 4, ry: 6.5, gap: 9 };
@@ -81,19 +117,27 @@ function face(detail: IconDetail): string {
       ),
     )
     .join('');
-  const smile = small
-    ? ''
-    : `<path d="M111 175 q9 8 18 0" fill="none" stroke="${pigColours.outline}" stroke-width="4" stroke-linecap="round"/>`;
-
   return [
     `<g transform="translate(0 ${faceDrop})">`,
     cheeks,
-    eyes,
-    `<g fill="#FFFFFF">${eyeShine}</g>`,
+    expression.eyes,
     ellipse(snout, `fill="${pigColours.snout}" stroke="${pigColours.outline}" stroke-width="${strokes[detail].snout}"`),
     nostrils,
-    smile,
+    expression.mouth,
+    expression.worryMarks,
     '</g>',
+  ].join('');
+}
+
+const PIG_FIGURE_VIEWBOX = '18 26 204 194';
+
+export function pigFigureSvg(mood: PigMoodName): string {
+  return [
+    `<svg xmlns="http://www.w3.org/2000/svg" viewBox="${PIG_FIGURE_VIEWBOX}" width="100%" height="100%" aria-hidden="true">`,
+    stickerBacking('full'),
+    earsAndHead('full'),
+    face('full', moodExpressions[mood]),
+    '</svg>',
   ].join('');
 }
 
@@ -108,7 +152,7 @@ export function appIconSvg(size: number, detail: IconDetail): string {
     `<g transform="translate(${offsetX} ${offsetY}) scale(${scale})">`,
     stickerBacking(detail),
     earsAndHead(detail),
-    face(detail),
+    face(detail, iconExpression[detail]),
     '</g></svg>',
   ].join('');
 }

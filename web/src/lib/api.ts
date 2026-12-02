@@ -74,6 +74,7 @@ export interface Cycle {
 
 export interface CycleSummary {
   cycle: Cycle;
+  today: CalendarDate | null;
   incomeSatang: number;
   expenseSatang: number;
   balanceSatang: number;

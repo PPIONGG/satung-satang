@@ -4,6 +4,7 @@ import { cardClass, Line, ScreenTitle } from '@/components/page-parts';
 import { apiGet, type FoodBudget, type MemberFoodBudget } from '@/lib/api';
 import { formatBaht, formatSignedBaht } from '@/lib/format';
 import { satangToBahtText } from '@/lib/money';
+import { todayAgainstAllowance } from '@/lib/todays-food';
 import { SetBudgetForm } from './set-budget-form';
 import { cn } from '@/lib/utils';
 
@@ -32,15 +33,8 @@ export default async function FoodBudgetPage({ searchParams }: { searchParams: P
   );
 }
 
-function todayLabel(row: MemberFoodBudget): string | null {
-  if (row.todayAgainstDailyAllowanceSatang === null) return null;
-  return row.todayAgainstDailyAllowanceSatang < 0
-    ? `เกินงบต่อวัน ${formatBaht(-row.todayAgainstDailyAllowanceSatang)}`
-    : `อยู่ในงบต่อวัน เหลือ ${formatBaht(row.todayAgainstDailyAllowanceSatang)}`;
-}
-
 function MemberBudget({ row }: { row: MemberFoodBudget }) {
-  const today = todayLabel(row);
+  const today = todayAgainstAllowance(row.todayAgainstDailyAllowanceSatang);
 
   return (
     <section aria-label={`งบค่ากินของ${row.member.displayName}`} className={cn(cardClass, 'flex flex-col gap-3 p-4 sm:p-5')}>
@@ -65,7 +59,7 @@ function MemberBudget({ row }: { row: MemberFoodBudget }) {
           <dl className="flex flex-col">
             <Line label="งบต่อวัน" value={formatBaht(row.dailyAllowanceSatang ?? 0)} />
             {row.spentTodaySatang !== null && (
-              <Line label="ค่ากินของวันนี้" value={formatBaht(row.spentTodaySatang)} note={today ?? undefined} over={(row.todayAgainstDailyAllowanceSatang ?? 0) < 0} />
+              <Line label="ค่ากินของวันนี้" value={formatBaht(row.spentTodaySatang)} note={today?.text} over={today?.over} />
             )}
             {row.remainingDailyAllowanceSatang !== null && (
               <Line label="ใช้ได้วันละ" value={formatBaht(row.remainingDailyAllowanceSatang)} note="ถึงสิ้นรอบบัญชี รวมวันนี้" />

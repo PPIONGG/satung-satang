@@ -81,3 +81,7 @@ export function cyclesNamedInYear(year: number, cycleStartDay: number): Cycle[] 
   while (cycles.length < MONTHS_IN_YEAR) cycles.push(nextCycle(cycles[cycles.length - 1], cycleStartDay));
   return cycles;
 }
+
+export function isWithin(cycle: Cycle, date: string): boolean {
+  return date >= cycle.start && date <= cycle.end;
+}

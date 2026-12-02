@@ -1,5 +1,5 @@
 import { ImageResponse } from 'next/og';
-import { appIconSvg, type IconDetail } from './app-icon-art';
+import { appIconSvg, type IconDetail } from './pig-art';
 
 export const installIconSizes = [192, 512] as const;
 export const faviconSize = 32;

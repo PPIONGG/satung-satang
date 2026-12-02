@@ -21,4 +21,5 @@ export const pigColours = {
   sticker: '#FFF9F2',
   eye: '#3B2A33',
   cheek: '#FF7F9E',
+  sweat: '#7FC4E8',
 } as const;

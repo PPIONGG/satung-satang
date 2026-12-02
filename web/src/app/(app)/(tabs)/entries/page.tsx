@@ -4,7 +4,7 @@ import { CycleSwitcher, cycleQuery } from '@/components/cycle-switcher';
 import { cardClass, ScreenTitle } from '@/components/page-parts';
 import { apiGet, type Cycle, type Entry } from '@/lib/api';
 import { ownershipLabel } from '@/lib/entry-ownership';
-import { entryTypeLabel } from '@/lib/entry-types';
+import { entryKindLabel } from '@/lib/entry-types';
 import { formatBaht, formatDayHeading } from '@/lib/format';
 import { cn } from '@/lib/utils';
 
@@ -80,9 +80,7 @@ function EntryRow({ entry, justRecorded }: { entry: Entry; justRecorded: boolean
               <span className="shrink-0 rounded-full bg-primary-soft px-2 text-caption font-semibold text-ink">เพิ่งบันทึก</span>
             )}
           </span>
-          <span className="text-caption text-ink-2">
-            {[entryTypeLabel(entry.type), entry.category?.name].filter(Boolean).join(' · ')}
-          </span>
+          <span className="text-caption text-ink-2">{entryKindLabel(entry)}</span>
           <span className="text-caption text-ink-2">{ownershipLabel(entry)}</span>
           {entry.note && <span className="text-caption wrap-break-word text-ink-2">{entry.note}</span>}
         </div>

@@ -1,6 +1,6 @@
 import { Controller, Get, Inject, Query } from '@nestjs/common';
 import { CLOCK, type Clock } from '../clock';
-import { daysElapsed } from '../cycle';
+import { daysElapsed, isWithin } from '../cycle';
 import { divideRoundingHalfAwayFromZero } from '../money';
 import { PrismaService } from '../prisma.service';
 import { requestedCycle } from '../requested-cycle';
@@ -34,7 +34,8 @@ export class CycleSummaryController {
     const incomeSatang = totals.totalOf('INCOME');
     const expenseSatang = totals.totalOf('EXPENSE');
     const balanceSatang = incomeSatang - expenseSatang;
-    const daysCounted = daysElapsed(cycle, thaiDate(now));
+    const today = thaiDate(now);
+    const daysCounted = daysElapsed(cycle, today);
     const [byMember, byCategory, largest] = await Promise.all([
       expenseByMember(this.prisma, cycle, expenseSatang),
       expenseByCategory(this.prisma, cycle, expenseSatang),
@@ -42,6 +43,7 @@ export class CycleSummaryController {
     ]);
     return {
       cycle,
+      today: isWithin(cycle, today) ? today : null,
       incomeSatang,
       expenseSatang,
       balanceSatang,

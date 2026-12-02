@@ -22,7 +22,7 @@ export const closeButtonClass = '-mr-2 flex size-11 items-center justify-center 
 
 export const iconButtonClass = cn('inline-flex size-11 shrink-0 items-center justify-center rounded-full border-2 border-line bg-card text-ink', liftsOnHover);
 
-const chipLookClass = cn('inline-flex min-h-11 items-center justify-center rounded-full border-2 border-transparent bg-btn-off py-2 text-center text-body text-ink', liftsOnHover, 'aria-pressed:border-ink aria-pressed:bg-primary aria-pressed:font-semibold aria-pressed:text-on-primary');
+const chipLookClass = cn('inline-flex min-h-11 items-center justify-center rounded-full border-2 border-transparent bg-btn-off py-2 text-center text-body text-ink', liftsOnHover, 'aria-pressed:border-ink aria-pressed:bg-primary aria-pressed:font-semibold aria-pressed:text-on-primary', 'aria-selected:border-ink aria-selected:bg-primary aria-selected:font-semibold aria-selected:text-on-primary');
 
 export const chipClass = cn(chipLookClass, 'px-4');
 

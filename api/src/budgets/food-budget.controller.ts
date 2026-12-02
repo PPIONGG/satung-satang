@@ -4,7 +4,7 @@ import { ApiError } from '../api-error';
 import { Member } from '../auth/auth.guard';
 import { FOOD_AND_DRINKS_KEY } from '../categories/default-categories';
 import { CLOCK, type Clock } from '../clock';
-import { type Cycle, daysElapsed } from '../cycle';
+import { type Cycle, daysElapsed, isWithin } from '../cycle';
 import { UUID } from '../entries/entry-fields';
 import type { CurrentMember } from '../members/member';
 import { divideRoundingHalfAwayFromZero, parseBahtAmount } from '../money';
@@ -16,7 +16,7 @@ import { loadCycleStartDay } from '../settings/cycle-start-day';
 import { storedDateOf, thaiDate } from '../thai-time';
 
 function budgetStatus(budgetSatang: number | null, spending: FoodSpending, cycle: Cycle, today: string) {
-  const todayIsInCycle = today >= cycle.start && today <= cycle.end;
+  const todayIsInCycle = isWithin(cycle, today);
   const spentTodaySatang = todayIsInCycle ? spending.spentTodaySatang : null;
   if (budgetSatang === null) {
     return {

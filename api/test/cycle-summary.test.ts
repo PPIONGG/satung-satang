@@ -210,6 +210,22 @@ describe('รายจ่ายเฉลี่ยต่อวัน', () => {
   });
 });
 
+describe('วันนี้', () => {
+  it('names today by the Thai calendar when today is in the cycle, even just after midnight in Thailand', async () => {
+    const { summary } = await household();
+    clock.set(new Date('2026-12-02T17:30:00.000Z'));
+
+    expect((await summary()).today).toBe('2026-12-03');
+  });
+
+  it('has no today for a cycle that has ended or has not started', async () => {
+    const { summary } = await household();
+
+    expect((await summary('?cycle=2026-11-01')).today).toBeNull();
+    expect((await summary('?cycle=2026-12-25')).today).toBeNull();
+  });
+});
+
 describe('คำขอที่ไม่ถูกต้อง', () => {
   it.each(['2026-02-30', 'december', ''])('refuses %j as the date of a cycle', async (cycle) => {
     const { api } = await household();

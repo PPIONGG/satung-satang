@@ -116,7 +116,7 @@ test('editing an entry changes the summaries', async ({ page }) => {
   await openTab(page, 'หน้าหลัก', '/');
   await expectDashboard(page, { expense: '฿250', member1: '฿125', member2: '฿125' });
 
-  await page.getByRole('link', { name: /ข้าวเย็นสมมุติ/ }).click();
+  await page.getByRole('link', { name: /ข้าวเย็นสมมุติ/ }).first().click();
   await page.getByRole('button', { name: 'แก้ไข' }).click();
   const panel = page.getByRole('dialog', { name: 'แก้ไขรายการ' });
   await expect(panel.getByLabel('จำนวนเงิน')).toHaveValue('250');
@@ -144,7 +144,7 @@ test('deleting an entry changes the summaries', async ({ page }) => {
   await openTab(page, 'หน้าหลัก', '/');
   await expectDashboard(page, { expense: '฿350', member1: '฿225', member2: '฿125' });
 
-  await page.getByRole('link', { name: /ข้าวเย็นกินด้วยกัน/ }).click();
+  await page.getByRole('link', { name: /ข้าวเย็นกินด้วยกัน/ }).first().click();
   await page.getByRole('button', { name: 'ลบรายการ' }).click();
   await page.getByRole('button', { name: 'ยืนยันลบ' }).click();
   await expect(page).toHaveURL(/\/entries\?cycle=/);
