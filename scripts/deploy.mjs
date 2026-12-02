@@ -2,15 +2,20 @@ import { execFileSync } from 'node:child_process';
 import { readFileSync } from 'node:fs';
 
 const HOST = 'satung-vps';
-const APP_DIR = '/srv/satung-satang';
+const VPS_DEPLOY_SCRIPT = readFileSync('deploy/vps/deploy.sh');
 const checkOnly = process.argv.includes('--check');
+const rebuild = process.argv.includes('--rebuild');
 
 function run(command, args) {
   return execFileSync(command, args, { encoding: 'utf8' }).trim();
 }
 
-function onVps(script) {
-  return run('ssh', ['-o', 'BatchMode=yes', HOST, script]);
+function runDeployScriptOnVps(args, stdio) {
+  return execFileSync('ssh', ['-o', 'BatchMode=yes', HOST, 'bash', '-s', '--', ...args], {
+    input: VPS_DEPLOY_SCRIPT,
+    encoding: 'utf8',
+    stdio,
+  });
 }
 
 function stop(reason) {
@@ -27,15 +32,12 @@ const ci = run('gh', ['run', 'list', '--commit', head, '--workflow', 'CI', '--js
 if (!ci) stop(`no CI run found for ${head.slice(0, 7)}.`);
 if (ci !== 'completed success') stop(`CI for ${head.slice(0, 7)} is "${ci}", not green. Wait for it or fix it.`);
 
-const live = onVps(`cd ${APP_DIR} && git rev-parse HEAD`);
+const live = runDeployScriptOnVps(['--live'], ['pipe', 'pipe', 'inherit']).trim();
 console.log(`ready: ${live.slice(0, 7)} -> ${head.slice(0, 7)}, CI green`);
 if (checkOnly) process.exit(0);
 
 try {
-  execFileSync('ssh', ['-o', 'BatchMode=yes', HOST, 'bash', '-s', '--', head], {
-    input: readFileSync('deploy/vps/deploy.sh'),
-    stdio: ['pipe', 'inherit', 'inherit'],
-  });
+  runDeployScriptOnVps(rebuild ? [head, '--rebuild'] : [head], ['pipe', 'inherit', 'inherit']);
 } catch (error) {
   process.exit(error.status ?? 1);
 }

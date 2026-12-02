@@ -56,14 +56,15 @@ push ขึ้น `main` แล้วรอ เมื่อ CI ของ commit 
 
 ทั้ง workflow และคำสั่งด้วยมือรัน `deploy/vps/deploy.sh` บน VPS ซึ่งทำตามลำดับนี้ และหยุดทันทีเมื่อขั้นไหนไม่ผ่าน:
 
-1. ไม่ทำอะไรถ้า commit ที่สั่งไม่ใช่ปลายสุดของ `origin/main` แล้ว (commit ใหม่กว่าจะ deploy แทน) หรือขึ้นอยู่แล้ว
-2. ดูไฟล์ที่เปลี่ยนจาก commit ที่ขึ้นอยู่ (`deploy/vps/classify-changes.sh`):
+1. ไม่ทำอะไรถ้า commit ที่สั่งไม่ใช่ปลายสุดของ `origin/main` แล้ว (commit ใหม่กว่าจะ deploy แทน) หรือขึ้นอยู่แล้ว ถ้ามี deploy อื่นกำลังรันอยู่ (`.git/deploy.lock`) จะหยุด
+2. ดูไฟล์ที่เปลี่ยนจาก commit ที่ deploy สำเร็จล่าสุด (`.git/deployed-commit` บน VPS ไม่ใช่ `HEAD` ของ checkout) ด้วย `deploy/vps/classify-changes.sh`:
    - **มี migration ใหม่ใน `api/prisma/migrations/`:** workflow หยุดและขึ้นสีแดง ต้อง deploy ด้วยมือ
-   - **ไม่แตะสิ่งที่ build เป็น image** (`api/`, `web/`, `package.json`, `pnpm-workspace.yaml`, `pnpm-lock.yaml`, `docker-compose.prod.yml`): เลื่อน checkout บน VPS ไปที่ commit ใหม่โดยไม่ build
+   - **ไม่แตะสิ่งที่ build เป็น image** (`api/`, `web/`, `package.json`, `pnpm-workspace.yaml`, `pnpm-lock.yaml`, `docker-compose.prod.yml`, `.dockerignore`): เลื่อน checkout บน VPS ไปที่ commit ใหม่โดยไม่ build
 3. สั่งสำรองฐานข้อมูลบน VPS
 4. `git merge --ff-only` ไปที่ commit นั้น
 5. `docker compose -f docker-compose.prod.yml up -d --build`
 6. รอจน `/login` ตอบ 200 แล้วรอจน `/api/status` ที่ไม่มี session ตอบ 401 อย่างละไม่เกิน 15 ครั้ง ห่างกัน 2 วินาที (`deploy/vps/wait-for-status.sh`) เพราะ API อาจยังไม่พร้อมแม้หน้าเว็บขึ้นแล้ว จากนั้นพิมพ์สถานะ container กับ log ของ API
+7. ถ้าผ่าน จึงบันทึก commit ลง `.git/deployed-commit` ถ้าล้ม ไฟล์นี้ยังเป็น commit เดิม สั่ง deploy ซ้ำได้
 
 ### deploy ด้วยมือ
 
@@ -74,7 +75,7 @@ pnpm deploy:vps --check
 pnpm deploy:vps
 ```
 
-`scripts/deploy.mjs` ไม่ยอม deploy ถ้า `HEAD` ไม่ตรงกับ `origin/main` หรือ CI ของ commit นั้นยังไม่เขียว (`--check` หยุดหลังขั้นนี้) แล้วส่ง `deploy/vps/deploy.sh` จากเครื่องไปรันบน VPS ซึ่งยอมให้ migration ขึ้นได้
+`scripts/deploy.mjs` ไม่ยอม deploy ถ้า `HEAD` ไม่ตรงกับ `origin/main` หรือ CI ของ commit นั้นยังไม่เขียว (`--check` หยุดหลังขั้นนี้) แล้วส่ง `deploy/vps/deploy.sh` จากเครื่องไปรันบน VPS ซึ่งยอมให้ migration ขึ้นได้ ใช้ `pnpm deploy:vps --rebuild` เมื่อต้องการ build ใหม่ทั้งที่ commit นั้นขึ้นอยู่แล้ว
 
 ### ตั้ง deploy อัตโนมัติครั้งแรก
 
@@ -85,6 +86,12 @@ workflow ใช้ SSH key ที่ VPS ยอมให้รันได้แ
 | `DEPLOY_SSH_KEY` | private key ของ key ที่จำกัดคำสั่งแล้ว |
 | `DEPLOY_HOST` | ชื่อหรือ IP ของ VPS |
 | `DEPLOY_KNOWN_HOSTS` | host key ของ VPS จาก `~/.ssh/known_hosts` |
+
+บรรทัดใน `/root/.ssh/authorized_keys` บน VPS หน้าตาแบบนี้ (path ต้องเต็ม เพราะคำสั่งรันจาก home ของ root):
+
+```text
+restrict,command="/srv/satung-satang/deploy/vps/deploy.sh --from-ci" ssh-ed25519 <public key> satung-github-deploy
+```
 
 ต้อง deploy ด้วยมือหนึ่งครั้งก่อน ให้ `deploy/vps/deploy.sh` อยู่บน VPS แล้วจึงสร้าง key ใส่ `authorized_keys` และตั้ง secrets ถ้าจะเปลี่ยน key ให้ทำขั้นเหล่านี้ซ้ำ แล้วลบบรรทัดของ key เก่าออกจาก `authorized_keys`
 

@@ -13,7 +13,7 @@ test('a new migration needs a person to deploy it, even alongside other app chan
 });
 
 test('changes to the API, the web app or what their images are built from need a rebuild', () => {
-  for (const file of ['api/src/main.ts', 'web/src/app/page.tsx', 'api/prisma/schema.prisma', 'pnpm-lock.yaml', 'package.json', 'pnpm-workspace.yaml', 'docker-compose.prod.yml']) {
+  for (const file of ['api/src/main.ts', 'web/src/app/page.tsx', 'api/prisma/schema.prisma', 'pnpm-lock.yaml', 'package.json', 'pnpm-workspace.yaml', 'docker-compose.prod.yml', '.dockerignore']) {
     assert.equal(classify('README.md', file), 'app', file);
   }
 });

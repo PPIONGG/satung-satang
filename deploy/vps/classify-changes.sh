@@ -8,7 +8,7 @@ while IFS= read -r file || [[ -n "$file" ]]; do
       echo migration
       exit 0
       ;;
-    api/* | web/* | package.json | pnpm-workspace.yaml | pnpm-lock.yaml | docker-compose.prod.yml)
+    api/* | web/* | package.json | pnpm-workspace.yaml | pnpm-lock.yaml | docker-compose.prod.yml | .dockerignore)
       kind=app
       ;;
   esac
