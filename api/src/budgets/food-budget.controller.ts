@@ -9,13 +9,14 @@ import { UUID } from '../entries/entry-fields';
 import type { CurrentMember } from '../members/member';
 import { divideRoundingHalfAwayFromZero, parseBahtAmount } from '../money';
 import { PrismaService } from '../prisma.service';
-import { dailyFoodOf, expectedSpentBy, foodBreakdownOf, type FoodSpending, foodSpendingOf } from './food-breakdown';
+import { foodAllowanceOf } from './food-allowance';
+import { dailyFoodOf, expectedSpentBy, foodBreakdownOf, type FoodSpending, foodSpendingOf, foodSpentOnDates } from './food-breakdown';
 import { fieldsOf } from '../request-body';
 import { datesWithin, requestedCycle } from '../requested-cycle';
 import { loadCycleStartDay } from '../settings/cycle-start-day';
 import { storedDateOf, thaiDate } from '../thai-time';
 
-function budgetStatus(budgetSatang: number | null, spending: FoodSpending, cycle: Cycle, today: string) {
+function budgetStatus(budgetSatang: number | null, spending: FoodSpending, spentOn: ReadonlyMap<string, number>, cycle: Cycle, today: string) {
   const todayIsInCycle = isWithin(cycle, today);
   const spentTodaySatang = todayIsInCycle ? spending.spentTodaySatang : null;
   if (budgetSatang === null) {
@@ -28,15 +29,16 @@ function budgetStatus(budgetSatang: number | null, spending: FoodSpending, cycle
       spentTodaySatang,
       todayAgainstDailyAllowanceSatang: null,
       remainingDailyAllowanceSatang: null,
+      savedSatang: null,
+      spendableSatang: null,
       expectedSpentSatang: null,
       againstExpectedSatang: null,
     };
   }
   const dailyAllowanceSatang = divideRoundingHalfAwayFromZero(budgetSatang, cycle.days);
-  const daysPassed = daysElapsed(cycle, today);
-  const daysLeftWithToday = cycle.days - daysPassed + 1;
-  const expectedSpentSatang = expectedSpentBy(budgetSatang, daysPassed, cycle.days);
-  const leftBeforeTodaySatang = budgetSatang - (spending.spentSatang - spending.spentTodaySatang);
+  const expectedSpentSatang = expectedSpentBy(budgetSatang, daysElapsed(cycle, today), cycle.days);
+  const allowance = foodAllowanceOf({ budgetSatang, cycle, today, spentOn, spentSatang: spending.spentSatang });
+  const todaysAllowanceSatang = todayIsInCycle ? allowance.remainingDailyAllowanceSatang : null;
   return {
     budgetSatang,
     spentSatang: spending.spentSatang,
@@ -44,10 +46,10 @@ function budgetStatus(budgetSatang: number | null, spending: FoodSpending, cycle
     overBudget: spending.spentSatang > budgetSatang,
     dailyAllowanceSatang,
     spentTodaySatang,
-    todayAgainstDailyAllowanceSatang: todayIsInCycle ? dailyAllowanceSatang - spending.spentTodaySatang : null,
-    remainingDailyAllowanceSatang: todayIsInCycle
-      ? divideRoundingHalfAwayFromZero(Math.max(leftBeforeTodaySatang, 0), daysLeftWithToday)
-      : null,
+    todayAgainstDailyAllowanceSatang: todaysAllowanceSatang === null ? null : todaysAllowanceSatang - spending.spentTodaySatang,
+    remainingDailyAllowanceSatang: todaysAllowanceSatang,
+    savedSatang: allowance.savedSatang,
+    spendableSatang: allowance.spendableSatang,
     expectedSpentSatang,
     againstExpectedSatang: expectedSpentSatang - spending.spentSatang,
   };
@@ -85,6 +87,7 @@ export class FoodBudgetController {
         const status = budgetStatus(
           budgets.find((budget) => budget.memberId === member.id)?.amountSatang ?? null,
           foodSpendingOf(foodEntries, member.id, storedDateOf(today)),
+          foodSpentOnDates(foodEntries, member.id),
           cycle,
           today,
         );

@@ -115,6 +115,8 @@ export interface MemberFoodBudget {
   spentTodaySatang: number | null;
   todayAgainstDailyAllowanceSatang: number | null;
   remainingDailyAllowanceSatang: number | null;
+  savedSatang: number | null;
+  spendableSatang: number | null;
   expectedSpentSatang: number | null;
   againstExpectedSatang: number | null;
   dailyFood: DailyFood[];

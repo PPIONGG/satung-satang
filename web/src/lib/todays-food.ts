@@ -8,7 +8,7 @@ export interface AllowanceNote {
 export function todayAgainstAllowance(todayAgainstDailyAllowanceSatang: number | null): AllowanceNote | null {
   if (todayAgainstDailyAllowanceSatang === null) return null;
   if (todayAgainstDailyAllowanceSatang < 0) {
-    return { over: true, text: `เกินงบต่อวัน ${formatBaht(-todayAgainstDailyAllowanceSatang)}` };
+    return { over: true, text: `เกินที่ใช้ได้วันนี้ ${formatBaht(-todayAgainstDailyAllowanceSatang)}` };
   }
-  return { over: false, text: `อยู่ในงบต่อวัน เหลือ ${formatBaht(todayAgainstDailyAllowanceSatang)}` };
+  return { over: false, text: `วันนี้ยังใช้ได้อีก ${formatBaht(todayAgainstDailyAllowanceSatang)}` };
 }

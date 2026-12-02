@@ -211,3 +211,26 @@ test('a meal recorded from the food budget screen updates that screen without le
   await expect(page).toHaveURL(/\/food-budget$/);
   await expectFoodSpent(page, { member1: '฿90', member2: '฿90' });
 });
+
+function satangOf(baht: string): number {
+  return Math.round(Number(baht.replace(/[฿,]/g, '')) * 100);
+}
+
+async function spendableAndSaved(budget: Locator): Promise<{ spendable: number; saved: number }> {
+  const spendable = budget.getByText('งบที่ยังใช้ได้', { exact: true }).locator('xpath=following-sibling::span[1]');
+  const saved = budget.getByText(/^ประหยัดได้ /).locator('.money');
+  return { spendable: satangOf(await spendable.innerText()), saved: satangOf(await saved.innerText()) };
+}
+
+test('a meal eaten today lowers what is still spendable on the food budget screen, and leaves what was saved', async ({ page }) => {
+  await page.goto('/food-budget');
+  const budget = page.getByRole('region', { name: `งบค่ากินของ${MEMBER_1.displayName}` });
+  const before = await spendableAndSaved(budget);
+  expect(before.spendable + before.saved).toBe(satangOf(FOOD_BUDGET.shown));
+
+  await recordMeal(page, { title: 'ขนมสมมุติ', amount: '50', splitMethod: 'SOLO' });
+  await page.reload();
+
+  await expect(budget).toContainText('ใช้ไป ฿50 จากงบ');
+  expect(await spendableAndSaved(budget)).toEqual({ spendable: before.spendable - 5000, saved: before.saved });
+});

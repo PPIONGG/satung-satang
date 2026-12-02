@@ -54,12 +54,17 @@ export interface MemberInCycle {
   today: string;
 }
 
-export function dailyFoodOf(entries: FoodSpendingEntry[], { memberId, budgetSatang, cycle, today }: MemberInCycle) {
+export function foodSpentOnDates(entries: FoodSpendingEntry[], memberId: string): Map<string, number> {
   const spentOn = new Map<string, number>();
   for (const entry of entries) {
     const date = calendarDateOf(entry.date);
     spentOn.set(date, (spentOn.get(date) ?? 0) + shareOf(entry, memberId));
   }
+  return spentOn;
+}
+
+export function dailyFoodOf(entries: FoodSpendingEntry[], { memberId, budgetSatang, cycle, today }: MemberInCycle) {
+  const spentOn = foodSpentOnDates(entries, memberId);
   let spentSoFarSatang = 0;
   return datesOf(cycle).map((date, index) => {
     const expectedSoFarSatang = budgetSatang === null ? null : expectedSpentBy(budgetSatang, index + 1, cycle.days);

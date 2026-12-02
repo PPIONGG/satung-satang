@@ -76,9 +76,12 @@ function MemberBudget({ row, today, slot }: { row: MemberFoodBudget; today: Cale
         </p>
       ) : (
         <div className={cn(tileClass, 'flex flex-col gap-2', row.overBudget && 'bg-over-soft')}>
-          <span className="text-label">{row.overBudget ? 'ใช้เกินงบของรอบบัญชีนี้แล้ว' : 'งบที่เหลือ'}</span>
+          <span className="text-label">{row.overBudget ? 'ใช้เกินงบของรอบบัญชีนี้แล้ว' : 'งบที่ยังใช้ได้'}</span>
           <span className={cn('money text-input-amount wrap-anywhere', row.overBudget && 'text-over')}>
-            {formatSignedBaht(row.remainingSatang ?? 0)}
+            {formatSignedBaht(row.spendableSatang ?? 0)}
+          </span>
+          <span className="text-body">
+            ประหยัดได้ <span className="money">{formatBaht(row.savedSatang ?? 0)}</span>
           </span>
           <span className="text-caption text-ink-2">
             ใช้ไป {formatBaht(row.spentSatang)} จากงบ {formatBaht(row.budgetSatang)}

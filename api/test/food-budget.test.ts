@@ -35,6 +35,8 @@ interface BudgetRow {
   spentTodaySatang: number | null;
   todayAgainstDailyAllowanceSatang: number | null;
   remainingDailyAllowanceSatang: number | null;
+  savedSatang: number | null;
+  spendableSatang: number | null;
   expectedSpentSatang: number | null;
   againstExpectedSatang: number | null;
   dailyFood: { date: string; spentSatang: number | null; spentSoFarSatang: number | null; expectedSoFarSatang: number | null }[];
@@ -50,6 +52,7 @@ async function household() {
   const record = async (fields: Record<string, unknown>) => {
     const reply = await api.post('/entries', { title: 'รายการทดสอบ', ...fields });
     expect(reply.status).toBe(201);
+    return reply.body.entry as { id: string };
   };
   const meal = (amount: string, fields: Record<string, unknown> = {}) =>
     record({ amount, categoryId: food.id, mealKind: 'MAIN_MEAL', ...fields });
@@ -90,6 +93,8 @@ describe('ตั้งงบค่ากินรายคน', () => {
         spentTodaySatang: 0,
         todayAgainstDailyAllowanceSatang: null,
         remainingDailyAllowanceSatang: null,
+        savedSatang: null,
+        spendableSatang: null,
         expectedSpentSatang: null,
         againstExpectedSatang: null,
         byMealKind: { mainMealSatang: 0, snackAndDrinkSatang: 0, unspecifiedSatang: 0 },
@@ -106,6 +111,8 @@ describe('ตั้งงบค่ากินรายคน', () => {
         spentTodaySatang: 0,
         todayAgainstDailyAllowanceSatang: null,
         remainingDailyAllowanceSatang: null,
+        savedSatang: null,
+        spendableSatang: null,
         expectedSpentSatang: null,
         againstExpectedSatang: null,
         byMealKind: { mainMealSatang: 0, snackAndDrinkSatang: 0, unspecifiedSatang: 0 },
@@ -223,14 +230,26 @@ describe('งบต่อวันและค่ากินของวัน�
     expect(theirs.dailyAllowanceSatang).toBe(3571);
   });
 
-  it('says how far under the daily allowance today is', async () => {
+  it('says how far under the remaining daily allowance of today today is', async () => {
     const { me, meal, setBudget, budgets } = await household();
     await setBudget(me.id, '5600');
     await meal('120');
     await meal('100', { splitMethod: 'HALF' });
-    await meal('900', { date: '2026-12-01' });
 
     expect((await budgets()).mine).toMatchObject({ spentTodaySatang: 17000, todayAgainstDailyAllowanceSatang: 3000 });
+  });
+
+  it('compares today with the remaining daily allowance of today, not the daily allowance, once an earlier day went over', async () => {
+    const { me, meal, setBudget, budgets } = await household();
+    await setBudget(me.id, '5600');
+    await meal('900', { date: '2026-12-01' });
+    await meal('170');
+
+    expect((await budgets()).mine).toMatchObject({
+      dailyAllowanceSatang: 20000,
+      remainingDailyAllowanceSatang: 16957,
+      todayAgainstDailyAllowanceSatang: -43,
+    });
   });
 
   it('says how far over the daily allowance today is', async () => {
@@ -253,28 +272,61 @@ describe('งบต่อวันและค่ากินของวัน�
 });
 
 describe('ใช้ได้วันละ', () => {
-  it('divides what is left, not counting today, by the days left with today', async () => {
+  it('is the daily allowance on the first day of the cycle', async () => {
+    const { me, setBudget, budgets } = await household();
+    await setBudget(me.id, '7000');
+    clock.set(new Date('2026-11-27T05:00:00.000Z'));
+
+    expect((await budgets()).mine).toMatchObject({ dailyAllowanceSatang: 25000, remainingDailyAllowanceSatang: 25000 });
+  });
+
+  it('spreads what a day went over its allowance over the days left, and saves what a day stayed under it', async () => {
     const { me, meal, setBudget, budgets } = await household();
-    await setBudget(me.id, '5600');
-    await meal('150', { date: '2026-11-28' });
-    await meal('450', { date: '2026-11-30' });
-    await meal('170');
+    await setBudget(me.id, '7000');
+    await meal('100', { date: '2026-11-27' });
+    await meal('300', { date: '2026-11-28' });
+    clock.set(new Date('2026-11-29T05:00:00.000Z'));
 
     expect((await budgets()).mine).toMatchObject({
-      spentSatang: 77000,
-      remainingSatang: 483000,
-      remainingDailyAllowanceSatang: 21739,
+      spentSatang: 40000,
+      remainingDailyAllowanceSatang: 24808,
+      savedSatang: 15000,
+      spendableSatang: 645000,
     });
   });
 
-  it('is the whole budget left on the last day of the cycle', async () => {
+  it('does not grow after a day that stayed under it', async () => {
+    const { me, meal, setBudget, budgets } = await household();
+    await setBudget(me.id, '5600');
+    await meal('50', { date: '2026-11-27' });
+    clock.set(new Date('2026-11-28T05:00:00.000Z'));
+
+    expect((await budgets()).mine).toMatchObject({ remainingDailyAllowanceSatang: 20000, savedSatang: 15000 });
+  });
+
+  it('counts a day as over when it spent more than its own lowered allowance, even under the daily allowance', async () => {
+    const { me, meal, setBudget, budgets } = await household();
+    await setBudget(me.id, '7000');
+    await meal('300', { date: '2026-11-27' });
+    await meal('249', { date: '2026-11-28' });
+    clock.set(new Date('2026-11-29T05:00:00.000Z'));
+
+    expect((await budgets()).mine).toMatchObject({ remainingDailyAllowanceSatang: 24812, savedSatang: 0 });
+  });
+
+  it('is what was neither spent nor saved on the last day of the cycle', async () => {
     const { me, meal, setBudget, budgets } = await household();
     await setBudget(me.id, '5600');
     await meal('600', { date: '2026-11-30' });
     clock.set(new Date('2026-12-24T05:00:00.000Z'));
     await meal('40');
 
-    expect((await budgets()).mine.remainingDailyAllowanceSatang).toBe(500000);
+    expect((await budgets()).mine).toMatchObject({
+      remainingDailyAllowanceSatang: 18333,
+      savedSatang: 481667,
+      spendableSatang: 14333,
+      todayAgainstDailyAllowanceSatang: 14333,
+    });
   });
 
   it('is nothing when the budget was already overspent before today', async () => {
@@ -282,7 +334,102 @@ describe('ใช้ได้วันละ', () => {
     await setBudget(me.id, '500');
     await meal('600', { date: '2026-11-30' });
 
-    expect((await budgets()).mine).toMatchObject({ overBudget: true, remainingDailyAllowanceSatang: 0 });
+    expect((await budgets()).mine).toMatchObject({ overBudget: true, remainingDailyAllowanceSatang: 0, savedSatang: 0 });
+  });
+});
+
+describe('ประหยัดได้', () => {
+  it('counts every day without food before today as saved in full', async () => {
+    const { me, setBudget, budgets } = await household();
+    await setBudget(me.id, '5600');
+
+    expect((await budgets()).mine).toMatchObject({ savedSatang: 100000, spendableSatang: 460000, remainingDailyAllowanceSatang: 20000 });
+  });
+
+  it('does not count today until the day is over', async () => {
+    const { me, meal, setBudget, budgets } = await household();
+    await setBudget(me.id, '5600');
+    await meal('50');
+
+    expect((await budgets()).mine).toMatchObject({ savedSatang: 100000, spendableSatang: 455000, todayAgainstDailyAllowanceSatang: 15000 });
+
+    clock.advanceDays(1);
+
+    expect((await budgets()).mine.savedSatang).toBe(115000);
+  });
+
+  it('counts only the member own share of a meal eaten together', async () => {
+    const { me, meal, setBudget, budgets } = await household();
+    await setBudget(me.id, '5600');
+    await meal('300', { splitMethod: 'HALF', date: '2026-11-27' });
+    clock.set(new Date('2026-11-28T05:00:00.000Z'));
+
+    expect((await budgets()).mine).toMatchObject({ savedSatang: 5000, remainingDailyAllowanceSatang: 20000 });
+  });
+
+  it('works the whole cycle out again when a meal is recorded late, edited, or deleted', async () => {
+    const { api, me, food, meal, setBudget, budgets } = await household();
+    await setBudget(me.id, '5600');
+
+    const late = await meal('300', { date: '2026-11-28' });
+
+    expect((await budgets()).mine).toMatchObject({ savedSatang: 78845, remainingDailyAllowanceSatang: 19615 });
+
+    const edited = await api.put(`/entries/${late.id}`, {
+      type: 'EXPENSE',
+      amount: '150',
+      categoryId: food.id,
+      mealKind: 'MAIN_MEAL',
+      title: 'รายการทดสอบ',
+      date: '2026-11-28',
+    });
+    expect(edited.status).toBe(200);
+
+    expect((await budgets()).mine).toMatchObject({ savedSatang: 85000, remainingDailyAllowanceSatang: 20000 });
+
+    expect((await api.delete(`/entries/${late.id}`)).status).toBe(204);
+
+    expect((await budgets()).mine).toMatchObject({ savedSatang: 100000, remainingDailyAllowanceSatang: 20000 });
+  });
+
+  it('works the whole cycle out again with a budget changed mid-cycle', async () => {
+    const { me, setBudget, setBudgetOn, budgets } = await household();
+    await setBudgetOn(new Date('2026-11-28T05:00:00.000Z'), me.id, '5600');
+
+    await setBudget(me.id, '7000');
+
+    expect((await budgets()).mine).toMatchObject({ savedSatang: 125000, remainingDailyAllowanceSatang: 25000, spendableSatang: 575000 });
+  });
+
+  it('counts every day of a cycle that has ended', async () => {
+    const { me, meal, setBudgetOn, budgets } = await household();
+    await setBudgetOn(TENTH_OF_NOVEMBER_IN_BANGKOK, me.id, '3100');
+    await meal('50', { date: '2026-11-20' });
+
+    expect((await budgets('?cycle=2026-11-01')).mine).toMatchObject({ savedSatang: 305000, spendableSatang: 0 });
+  });
+
+  it('is never more than the budget less what was spent in the cycle', async () => {
+    const { me, meal, setBudgetOn, budgets } = await household();
+    await setBudgetOn(TENTH_OF_NOVEMBER_IN_BANGKOK, me.id, '3100');
+    await meal('3050', { date: '2026-11-26' });
+
+    expect((await budgets('?cycle=2026-11-01')).mine).toMatchObject({ savedSatang: 5000, spendableSatang: 0 });
+  });
+
+  it('is nothing in a cycle that ended over budget, however much the days before saved', async () => {
+    const { me, meal, setBudgetOn, budgets } = await household();
+    await setBudgetOn(TENTH_OF_NOVEMBER_IN_BANGKOK, me.id, '3100');
+    await meal('3200', { date: '2026-11-26' });
+
+    expect((await budgets('?cycle=2026-11-01')).mine).toMatchObject({ overBudget: true, savedSatang: 0, spendableSatang: -10000 });
+  });
+
+  it('is nothing yet in a cycle that has not started, leaving the whole budget to spend', async () => {
+    const { me, setBudget, budgets } = await household();
+    await setBudget(me.id, '3300');
+
+    expect((await budgets('?cycle=2026-12-25')).mine).toMatchObject({ savedSatang: 0, spendableSatang: 330000 });
   });
 });
 
@@ -471,7 +618,7 @@ describe('การปัดเศษของงบต่อวัน', () => {
     await setBudget(me.id, '5600');
     await meal('599.90', { date: '2026-11-30' });
 
-    expect((await budgets()).mine.remainingDailyAllowanceSatang).toBe(21740);
+    expect((await budgets()).mine.remainingDailyAllowanceSatang).toBe(18334);
   });
 });
 
@@ -553,7 +700,7 @@ describe('ประวัติของงบค่ากิน', () => {
     expect(reply.status).toBe(200);
     const { body, mine } = await budgets();
     expect(body.cycle).toMatchObject({ start: '2026-11-27', end: '2026-12-24' });
-    expect(mine).toMatchObject({ budgetSatang: 560000, dailyAllowanceSatang: 20000, remainingDailyAllowanceSatang: 22391 });
+    expect(mine).toMatchObject({ budgetSatang: 560000, dailyAllowanceSatang: 20000, remainingDailyAllowanceSatang: 18958 });
     expect(mine.dailyFood[0].expectedSoFarSatang).toBe(20000);
     expect((await budgets('?cycle=2026-11-01')).mine).toMatchObject({ budgetSatang: 310000, dailyAllowanceSatang: 10000 });
     expect((await budgets('?cycle=2026-10-01')).mine.budgetSatang).toBeNull();
