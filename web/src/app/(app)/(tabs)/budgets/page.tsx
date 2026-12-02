@@ -127,9 +127,8 @@ function MemberBudget({
             spentSatang={row.spentSatang}
             expectedSpentSatang={row.expectedSpentSatang ?? 0}
             colour={colours.bar}
-            showsWord={false}
+            note={line}
           />
-          {line && <span className={cn('text-label', line.over ? 'font-semibold text-over' : 'text-ink-2')}>{line.text}</span>}
         </div>
       )}
 

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { foodDayReadout, lineMessage } from './food-pace';
+import { budgetBarNote, foodDayReadout, lineMessage } from './food-pace';
 
 const BAHT = 100;
 const withBudget = { overBudget: false, remainingSatang: 4600 * BAHT, expectedSpentSatang: 1200 * BAHT };
@@ -52,5 +52,30 @@ describe('foodDayReadout', () => {
     expect(foodDayReadout({ date: '2026-12-03', spentSatang: null, spentSoFarSatang: null, expectedSoFarSatang: 1400 * BAHT })).toBe(
       'พฤ. 3 ธ.ค. ยังไม่ถึง',
     );
+  });
+});
+
+describe('budgetBarNote', () => {
+  const noDailyAllowance = { overBudget: false, remainingSatang: 500 * BAHT, expectedSpentSatang: null, againstExpectedSatang: null };
+
+  it('says how far over the budget it is, with or without the daily allowance', () => {
+    expect(budgetBarNote({ ...noDailyAllowance, overBudget: true, remainingSatang: -120 * BAHT, overBudgetSatang: 120 * BAHT })).toEqual({
+      over: true,
+      text: 'เกินงบ ฿120',
+    });
+    expect(
+      budgetBarNote({ ...withBudget, overBudget: true, remainingSatang: -120 * BAHT, againstExpectedSatang: -900 * BAHT, overBudgetSatang: 120 * BAHT }),
+    ).toEqual({ over: true, text: 'เกินงบ ฿120' });
+  });
+
+  it('speaks about the line while within the budget and the daily allowance is on', () => {
+    expect(budgetBarNote({ ...withBudget, againstExpectedSatang: -345 * BAHT, overBudgetSatang: null })).toEqual({
+      over: true,
+      text: 'เกินเส้นไป ฿345',
+    });
+  });
+
+  it('has nothing to say within a budget without the daily allowance', () => {
+    expect(budgetBarNote({ ...noDailyAllowance, overBudgetSatang: null })).toBeNull();
   });
 });

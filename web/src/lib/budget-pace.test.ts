@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { budgetPace } from './budget-pace';
+import { budgetPace, overWordBesideBar } from './budget-pace';
 
 const BAHT = 100;
 const halfwayThroughThreeThousand = { budgetSatang: 3000 * BAHT, expectedSpentSatang: 1500 * BAHT };
@@ -48,5 +48,25 @@ describe('budgetPace', () => {
     expect(budgetPace({ budgetSatang: 3000 * BAHT, spentSatang: 2900 * BAHT })).toEqual({ fill: 2900 / 3000, line: null, state: 'within' });
     expect(budgetPace({ budgetSatang: 3000 * BAHT, spentSatang: 3000 * BAHT + 1 })).toMatchObject({ fill: 1, line: null, state: 'over' });
     expect(budgetPace({ budgetSatang: 0, spentSatang: 1 })).toEqual({ fill: 1, line: null, state: 'over' });
+  });
+});
+
+describe('คำว่าเกินข้างแถบงบ', () => {
+  it('says the bar is past the line or over the budget when nothing under it says so', () => {
+    expect(overWordBesideBar('ahead', null)).toBe('เกินเส้น');
+    expect(overWordBesideBar('over', null)).toBe('เกินงบ');
+  });
+
+  it('says it even when the note under the bar is not about being over', () => {
+    expect(overWordBesideBar('ahead', { over: false, text: 'ต่ำกว่าเส้น ฿10' })).toBe('เกินเส้น');
+  });
+
+  it('leaves it to the note under the bar when that note already says it is over', () => {
+    expect(overWordBesideBar('ahead', { over: true, text: 'เกินเส้นไป ฿345' })).toBeNull();
+    expect(overWordBesideBar('over', { over: true, text: 'เกินงบ ฿120' })).toBeNull();
+  });
+
+  it('says nothing while the spending is within the pace', () => {
+    expect(overWordBesideBar('within', null)).toBeNull();
   });
 });

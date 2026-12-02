@@ -33,3 +33,18 @@ export function budgetPace({
     state,
   };
 }
+
+export interface BarNote {
+  over: boolean;
+  text: string;
+}
+
+const OVER_WORD: Record<Exclude<PaceState, 'within'>, string> = {
+  ahead: 'เกินเส้น',
+  over: 'เกินงบ',
+};
+
+export function overWordBesideBar(state: PaceState, note: BarNote | null): string | null {
+  if (state === 'within' || note?.over) return null;
+  return OVER_WORD[state];
+}

@@ -12,6 +12,11 @@ export function lineMessage(row: LineStatus): AllowanceNote | null {
   return { over: false, text: `ต่ำกว่าเส้น ${formatBaht(row.againstExpectedSatang)}` };
 }
 
+export function budgetBarNote(status: LineStatus & { overBudgetSatang: number | null }): AllowanceNote | null {
+  if (status.overBudgetSatang !== null) return { over: true, text: `เกินงบ ${formatBaht(status.overBudgetSatang)}` };
+  return lineMessage(status);
+}
+
 export function foodDayReadout(day: DailyFood): string {
   const name = formatWeekdayAndDay(day.date);
   if (day.spentSatang === null) return `${name} ยังไม่ถึง`;

@@ -12,3 +12,5 @@ playwright-report/
 *.xlsx
 .obsidian/
 web/src/app/(scratch)/
+
+*.try-without-backup
