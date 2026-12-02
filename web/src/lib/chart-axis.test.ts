@@ -1,5 +1,14 @@
 import { describe, expect, it } from 'vitest';
-import { axisPosition, barExtent, cappedAxis, fullRangeAxis, lineRuns, referencePlacement } from './chart-axis';
+import {
+  anyClipped,
+  axisPosition,
+  barExtent,
+  cappedAxis,
+  clippedLabelRoom,
+  fullRangeAxis,
+  lineRuns,
+  referencePlacement,
+} from './chart-axis';
 
 const BAHT = 100;
 const PERCENT = 100;
@@ -129,5 +138,41 @@ describe('referencePlacement', () => {
 
   it('pins a reference line above the ceiling to the top and says it is above', () => {
     expect(referencePlacement(2522.5 * BAHT, axis)).toEqual({ position: 1, aboveCeiling: true });
+  });
+});
+
+describe('anyClipped', () => {
+  const axis = { floor: 0, ceiling: 100 * BAHT, ticks: [0, 50 * BAHT, 100 * BAHT] };
+
+  it('is true once one value goes past the ceiling', () => {
+    expect(anyClipped([20 * BAHT, 101 * BAHT], axis)).toBe(true);
+  });
+
+  it('is false for values up to the ceiling and for days with no value', () => {
+    expect(anyClipped([100 * BAHT, null], axis)).toBe(false);
+  });
+});
+
+describe('clippedLabelRoom', () => {
+  it('gives the first of thirty columns room only as wide as twice its distance from the left edge', () => {
+    expect(clippedLabelRoom(0, 30)).toEqual({ fromEdge: 'left', width: 1 / 30 });
+  });
+
+  it('gives the last of thirty columns room measured from the right edge', () => {
+    const room = clippedLabelRoom(29, 30);
+
+    expect(room.fromEdge).toBe('right');
+    expect(room.width).toBeCloseTo(1 / 30);
+  });
+
+  it('gives a column a quarter of the way in half the chart', () => {
+    const room = clippedLabelRoom(1, 4);
+
+    expect(room.fromEdge).toBe('left');
+    expect(room.width).toBeCloseTo(0.75);
+  });
+
+  it('gives the middle column of an odd count the whole chart', () => {
+    expect(clippedLabelRoom(2, 5)).toEqual({ fromEdge: 'left', width: 1 });
   });
 });

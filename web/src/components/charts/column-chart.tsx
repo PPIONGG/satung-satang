@@ -1,7 +1,16 @@
 'use client';
 
 import { useState } from 'react';
-import { type Axis, axisPosition, barExtent, type LinePoint, lineRuns, referencePlacement } from '@/lib/chart-axis';
+import {
+  anyClipped,
+  type Axis,
+  axisPosition,
+  barExtent,
+  clippedLabelRoom,
+  type LinePoint,
+  lineRuns,
+  referencePlacement,
+} from '@/lib/chart-axis';
 import { initialReadoutIndex, type ReadoutPoint } from '@/lib/chart-readout';
 import { cn } from '@/lib/utils';
 import { type ChartColour, colourVar } from './chart-colour';
@@ -77,23 +86,17 @@ function Bar({ bar, axis }: { bar: ChartBar; axis: Axis }) {
   );
 }
 
-function hasClippedBar(column: ChartColumn, axis: Axis): boolean {
-  return (column.bars ?? []).some((bar) => bar.value !== null && barExtent(bar.value, axis).clipped);
-}
-
 function ClippedLabel({ text, index, count }: { text: string; index: number; count: number }) {
-  const centre = (index + 0.5) / count;
-  const nearerLeftEdge = centre <= 0.5;
-  const roomCentredOnColumn = 2 * (nearerLeftEdge ? centre : 1 - centre);
+  const room = clippedLabelRoom(index, count);
 
   return (
     <span
       aria-hidden="true"
       className={cn(
         'pointer-events-none absolute bottom-full flex',
-        nearerLeftEdge ? 'left-0' : 'right-0 flex-row-reverse',
+        room.fromEdge === 'left' ? 'left-0' : 'right-0 flex-row-reverse',
       )}
-      style={{ width: percent(roomCentredOnColumn) }}
+      style={{ width: percent(room.width) }}
     >
       <span className="money mx-auto shrink-0 text-caption whitespace-nowrap text-ink">{text}</span>
     </span>
@@ -224,7 +227,10 @@ export function ColumnChart({
         {columns.map(
           (column, index) =>
             column.clippedLabel &&
-            hasClippedBar(column, axis) && (
+            anyClipped(
+              (column.bars ?? []).map((bar) => bar.value),
+              axis,
+            ) && (
               <ClippedLabel key={column.key} text={column.clippedLabel} index={index} count={columns.length} />
             ),
         )}

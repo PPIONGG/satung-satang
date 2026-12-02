@@ -76,6 +76,20 @@ export function barExtent(value: number, axis: Axis): BarExtent {
   };
 }
 
+export function anyClipped(values: readonly (number | null)[], axis: Axis): boolean {
+  return values.some((value) => value !== null && barExtent(value, axis).clipped);
+}
+
+export interface ClippedLabelRoom {
+  fromEdge: 'left' | 'right';
+  width: number;
+}
+
+export function clippedLabelRoom(index: number, count: number): ClippedLabelRoom {
+  const centre = (index + 0.5) / count;
+  return centre <= 0.5 ? { fromEdge: 'left', width: 2 * centre } : { fromEdge: 'right', width: 2 * (1 - centre) };
+}
+
 export interface LinePoint {
   x: number;
   y: number;

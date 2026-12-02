@@ -1,6 +1,7 @@
 import { expect, test } from '@playwright/test';
 import { freshHousehold, MEMBER_1 } from '../support/household';
 import { horizontalOverflow, lowContrastText } from '../support/page-checks';
+import { cycleStartDayAtLeastDaysAgo } from '../support/thai-calendar';
 
 const SCREENS = ['/', '/entries', '/food-budget', '/year', '/settings', '/entries/new', '/settings/categories', '/settings/password'];
 const MAIN_MENU_SCREENS = ['/', '/entries', '/food-budget', '/year', '/settings'];
@@ -95,8 +96,7 @@ test('the amount over a clipped first-day bar stays inside the daily chart inste
     data: { username: MEMBER_1.username, password: MEMBER_1.password },
   });
   expect(login.ok()).toBe(true);
-  const fiveDaysAgoInThailand = new Date(Date.now() + 7 * 60 * 60 * 1000 - 5 * 24 * 60 * 60 * 1000);
-  const startDay = Math.min(fiveDaysAgoInThailand.getUTCDate(), 28);
+  const startDay = cycleStartDayAtLeastDaysAgo(5);
   const settings = await page.request.put('/api/settings/cycle-start-day', { data: { cycleStartDay: startDay } });
   expect(settings.ok()).toBe(true);
   const summary = await page.request.get('/api/cycle-summary');
