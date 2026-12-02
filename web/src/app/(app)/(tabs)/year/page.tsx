@@ -13,6 +13,7 @@ import {
   formatThaiYear,
 } from '@/lib/format';
 import { cn } from '@/lib/utils';
+import { YearCharts } from './year-charts';
 
 export const metadata: Metadata = { title: 'สรุปทั้งปี' };
 
@@ -60,6 +61,10 @@ function Year({ summary }: { summary: YearSummary }) {
         <h2 className="text-section-title">ยอดรวมทั้งปี</h2>
         <YearFigures totals={summary.total} />
       </section>
+
+      <Section title="รายรับ รายจ่าย และอัตราการออม">
+        <YearCharts cycles={summary.cycles} />
+      </Section>
 
       <Section title="รายรอบบัญชี">
         <CycleTable summary={summary} />

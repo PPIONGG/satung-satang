@@ -51,6 +51,27 @@ for (const { width, menu } of WIDTHS) {
   });
 }
 
+for (const { width } of WIDTHS) {
+  test(`at ${width}px each cycle sits in the same column in both year charts`, async ({ page }) => {
+    await page.setViewportSize({ width, height: 900 });
+    await page.goto('/year');
+    const columnsOf = (name: string) =>
+      page
+        .getByRole('figure', { name })
+        .getByRole('button')
+        .evaluateAll((buttons) => buttons.map((button) => {
+          const box = button.getBoundingClientRect();
+          return [Math.round(box.left), Math.round(box.width)];
+        }));
+
+    const incomeAndExpense = await columnsOf('รายรับคู่รายจ่ายของแต่ละรอบบัญชี');
+    const savingsRate = await columnsOf('อัตราการออมของแต่ละรอบบัญชี');
+
+    expect(incomeAndExpense).toHaveLength(12);
+    expect(savingsRate).toEqual(incomeAndExpense);
+  });
+}
+
 for (const colorScheme of ['light', 'dark'] as const) {
   test(`text on every screen meets WCAG AA contrast in ${colorScheme} mode`, async ({ page }) => {
     await page.emulateMedia({ colorScheme, reducedMotion: 'reduce' });

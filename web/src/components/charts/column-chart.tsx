@@ -94,6 +94,7 @@ export function ColumnChart({
   onSelect,
   tickLabel,
   height = 160,
+  tickSizerLabels = [],
 }: {
   axis: Axis;
   columns: readonly ChartColumn[];
@@ -103,6 +104,7 @@ export function ColumnChart({
   onSelect: (index: number) => void;
   tickLabel: (tick: number) => string;
   height?: number;
+  tickSizerLabels?: readonly string[];
 }) {
   const showsAxisLabels = columns.some((column) => column.axisLabel);
   const referenceAt = reference && referencePlacement(reference.value, axis);
@@ -119,7 +121,11 @@ export function ColumnChart({
             {tickLabel(tick)}
           </span>
         ))}
-        <span className="money invisible block text-caption leading-none">{tickLabel(axis.ceiling)}</span>
+        {[tickLabel(axis.ceiling), tickLabel(axis.floor), ...tickSizerLabels].map((label, index) => (
+          <span key={index} className="money invisible block h-0 overflow-hidden text-caption leading-none whitespace-nowrap">
+            {label}
+          </span>
+        ))}
       </div>
 
       <div className="relative" style={{ height }}>

@@ -1,4 +1,5 @@
 export const SATANG_PER_BAHT = 100;
+export const BASIS_POINTS_PER_PERCENT = 100;
 const groupedDigits = new Intl.NumberFormat('en-US');
 const shortThaiDate = new Intl.DateTimeFormat('th-TH', {
   day: 'numeric',
@@ -62,6 +63,12 @@ export function formatCycleName(namedAfter: string): string {
 }
 
 const thaiShortMonthAndYear = new Intl.DateTimeFormat('th-TH', { month: 'short', year: '2-digit', timeZone: 'UTC' });
+
+const thaiShortMonth = new Intl.DateTimeFormat('th-TH', { month: 'short', timeZone: 'UTC' });
+
+export function formatCycleMonthShort(namedAfter: string): string {
+  return thaiShortMonth.format(firstDayOfCycleMonth(namedAfter));
+}
 
 export function formatShortCycleName(namedAfter: string): string {
   return thaiShortMonthAndYear.format(firstDayOfCycleMonth(namedAfter));
