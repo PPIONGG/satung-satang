@@ -1,0 +1,198 @@
+<title>สตุ้งสตางค์ ทำอะไรได้บ้าง</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Mali:wght@600;700&family=Sarabun:wght@400;600;700&family=IBM+Plex+Mono:wght@500;600&display=swap" rel="stylesheet">
+<style>
+/* VOICE everyday: a friendly catalogue of what the app does for the household, doubling as a play-test checklist
+   IDEA the app's own "หมูออมใจ" look: warm paper, sticker pig, capsule chips
+   PICTURE a phone showing the home screen; tiles beside it jump to each group of abilities and fill as items get ticked
+   COLOUR warm paper #FFF9F2, ink #3B2A33, peach #FF8360, member blue #3E6FD0 and yellow #F4C042, over pink #C0265F
+   TYPE Mali for headings, Sarabun for text, IBM Plex Mono for numbers
+   LAYOUT laptop: title, progress and group tiles left, phone right; then one card per group. phone: title, phone, groups */
+:root{color-scheme:light dark;--bg:light-dark(#FFF9F2,#1C1C1C);--card:light-dark(#FFFFFF,#262626);--paper:light-dark(#FFF3EA,#1C1C1C);--ink:light-dark(#3B2A33,#F1F1EF);--ink2:light-dark(#6A5560,#A9AAA5);--line:light-dark(#F1E4DA,#3B3B3A);--primary:#FF8360;--pedge:#D9643F;--psoft:light-dark(#FFE6DC,#3D2A24);--m1:light-dark(#3E6FD0,#86AEF5);--m2:#F4C042;--m2e:light-dark(#9A6A00,#B98512);--over:light-dark(#C0265F,#FF8B8B);--oversoft:light-dark(#FCE3EC,#3A2326);--track:light-dark(#F3E7DD,#3A3A38);--halo:light-dark(#FFE7EE,#2E2428)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.6 Sarabun,system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3{font-family:Mali,Sarabun,sans-serif;line-height:1.15;letter-spacing:-.01em;margin:0}
+.num{font-family:"IBM Plex Mono",ui-monospace,monospace;font-variant-numeric:tabular-nums}
+.band{padding-block:clamp(24px,4vw,56px);padding-left:max(5vw,16px,env(safe-area-inset-left,0px));padding-right:max(5vw,16px,env(safe-area-inset-right,0px))}
+.wrap{max-width:1100px;margin:0 auto}
+.top{display:grid;gap:clamp(24px,4vw,56px);align-items:start}
+@media(min-width:820px){.top{grid-template-columns:minmax(0,1.3fr) minmax(0,1fr)}}
+h1{font-size:clamp(34px,5vw,52px)}
+.lead{font-size:18px;color:var(--ink2);margin:14px 0 20px;max-width:36em}
+.meter{background:var(--card);border:2px solid var(--line);border-radius:22px;padding:16px 20px}
+.meter b{font-size:clamp(28px,4vw,36px)}
+.bar{height:12px;border-radius:99px;background:var(--track);overflow:hidden;margin:8px 0}
+.bar i{display:block;height:100%;background:var(--primary);border-radius:99px;transition:width .3s}
+.tools{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}
+.chip{font:inherit;font-weight:600;border:2px solid var(--line);background:var(--card);color:var(--ink);border-radius:99px;padding:8px 16px;min-height:44px;cursor:pointer}
+.chip[aria-pressed=true]{background:var(--psoft);border-color:var(--ink)}
+.chip:focus-visible,.item input:focus-visible,.tile:focus-visible{outline:3px solid var(--m1);outline-offset:2px}
+.note{font-size:14px;color:var(--ink2);margin:10px 0 0}
+.tiles{display:grid;grid-template-columns:repeat(auto-fit,minmax(9.5em,1fr));gap:8px;margin-top:16px}
+.tile{display:block;background:var(--card);border:2px solid var(--line);border-radius:18px;padding:10px 12px;color:var(--ink);text-decoration:none;font-weight:600;line-height:1.3}
+.tile small{display:block;color:var(--ink2);font-weight:400;margin-top:2px}
+.tile i{display:block;height:6px;border-radius:99px;background:var(--track);overflow:hidden;margin-top:8px}
+.tile i s{display:block;height:100%;background:var(--primary)}
+.phone{justify-self:center;width:min(300px,100%);background:var(--card);border:3px solid var(--ink);border-radius:40px;padding:14px 14px 0;box-shadow:0 6px 0 var(--ink)}
+.screen{background:var(--bg);border-radius:28px 28px 0 0;padding:14px 12px 0;overflow:hidden}
+.cyc{text-align:center;font-size:13px;font-weight:700}
+.hero{display:flex;gap:10px;align-items:center;background:var(--card);border:2px solid var(--line);border-radius:22px;padding:12px;margin:10px 0}
+.hero svg{width:88px;height:88px;flex:none}
+.hero small{display:block;color:var(--ink2);font-size:12px}
+.hero strong{font-size:24px}
+.today{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.today div{background:var(--card);border:2px solid var(--line);border-radius:16px;padding:8px 10px;font-size:12px}
+.today b{display:block;font-size:15px}
+.sq{display:inline-block;width:9px;height:9px;background:var(--m1);margin-right:4px}
+.ci{display:inline-block;width:10px;height:10px;border-radius:50%;background:var(--m2);border:1.5px solid var(--m2e);margin-right:4px}
+.days{display:flex;align-items:flex-end;gap:3px;height:54px;margin:12px 0 4px}
+.days i{flex:1;background:var(--track);border-radius:3px 3px 0 0}
+.days i.o{background:var(--over)}
+.fab{display:flex;justify-content:flex-end;padding:6px 4px 14px}
+.fab b{width:46px;height:46px;border-radius:50%;background:var(--primary);border:2px solid var(--ink);box-shadow:0 3px 0 var(--pedge);display:grid;place-items:center;font-size:26px;color:#3B2A33}
+.sec{background:var(--card);border:2px solid var(--line);border-radius:28px;padding:clamp(18px,3vw,28px);margin-bottom:18px;scroll-margin-top:16px}
+.sec header{display:flex;flex-wrap:wrap;justify-content:space-between;gap:4px 16px;align-items:baseline}
+.sec h2{font-size:clamp(24px,3vw,30px)}
+.count{font-size:14px;color:var(--ink2);white-space:nowrap}
+.intro{color:var(--ink2);margin:6px 0 8px}
+.item{display:grid;grid-template-columns:28px minmax(0,1fr);gap:4px 10px;padding:14px 0;border-top:1px solid var(--line)}
+.item input{width:22px;height:22px;margin:4px 0 0;accent-color:var(--primary);cursor:pointer}
+.item label{cursor:pointer;display:grid;gap:4px}
+.item .a{font-weight:700;font-size:17px}
+.item .row{display:grid;grid-template-columns:5.2em minmax(0,1fr);gap:8px;color:var(--ink2)}
+.item .row b{color:var(--ink);font-weight:600}
+.item .ex{font-size:14px;background:var(--paper);border-radius:10px;padding:4px 10px;justify-self:start;color:var(--ink2)}
+.item.done .a{text-decoration:line-through;text-decoration-color:var(--primary);text-decoration-thickness:2px}
+.hide-done .item.done{display:none}
+.tag{display:inline-block;font-size:12px;font-weight:700;border-radius:99px;padding:0 8px;margin-left:6px;vertical-align:2px;background:var(--oversoft);color:var(--over)}
+.nots{display:grid;gap:10px}
+@media(min-width:720px){.nots{grid-template-columns:1fr 1fr}}
+.not{background:var(--paper);border-radius:18px;padding:12px 16px}
+.not b{display:block}
+.not span{color:var(--ink2);font-size:15px}
+.foot{color:var(--ink2);font-size:15px}
+.foot code{font:500 14px "IBM Plex Mono",monospace;background:var(--paper);padding:2px 6px;border-radius:6px;overflow-wrap:anywhere}
+@media(max-width:480px){.item .row{grid-template-columns:1fr;gap:0}}
+@media(prefers-reduced-motion:reduce){.bar i{transition:none}}
+</style>
+
+<div class="band"><div class="wrap top">
+  <div>
+    <h1>สตุ้งสตางค์ ทำอะไรได้บ้าง</h1>
+    <p class="lead">ทุกอย่างที่แอปทำให้บ้านได้ตอนนี้ แต่ละข้อบอกว่าทำอะไรได้ ทำยังไง และได้ผลอะไร ติ๊กข้อที่ลองแล้ว ข้อไหนอยากได้เพิ่มหรือขัดใจ เปิด GitHub issue ติดป้าย <b>needs-triage</b></p>
+    <div class="meter">
+      <div>ลองแล้ว <b class="num" id="done">0</b> <span class="num">/ <span id="total">0</span></span> อย่าง</div>
+      <div class="bar"><i id="fill" style="width:0"></i></div>
+      <div class="tools">
+        <button class="chip" id="hideDone" aria-pressed="false">ซ่อนข้อที่ลองแล้ว</button>
+        <button class="chip" id="reset">ล้างเครื่องหมาย</button>
+      </div>
+      <p class="note">เครื่องหมายเก็บในเบราว์เซอร์เครื่องนี้เท่านั้น</p>
+    </div>
+    <nav class="tiles" id="tiles" aria-label="หมวดของความสามารถ"></nav>
+  </div>
+  <div class="phone" aria-hidden="true">
+    <div class="screen">
+      <div class="cyc">รอบเดือนธันวาคม 2569</div>
+      <div class="hero">
+        <svg viewBox="0 0 100 100"><circle cx="50" cy="52" r="46" fill="var(--halo)"/><path d="M24 30 L30 12 L42 26Z M76 30 L70 12 L58 26Z" fill="#FFA6BE" stroke="#3B2A33" stroke-width="4" stroke-linejoin="round"/><circle cx="50" cy="54" r="32" fill="#FFB8CA" stroke="#3B2A33" stroke-width="4"/><path d="M36 46q4-5 8 0M56 46q4-5 8 0" fill="none" stroke="#3B2A33" stroke-width="4" stroke-linecap="round"/><ellipse cx="50" cy="62" rx="12" ry="9" fill="#FF8FAB" stroke="#3B2A33" stroke-width="3.5"/><circle cx="46" cy="62" r="2.2" fill="#3B2A33"/><circle cx="54" cy="62" r="2.2" fill="#3B2A33"/><path d="M42 75q8 6 16 0" fill="none" stroke="#3B2A33" stroke-width="3.5" stroke-linecap="round"/></svg>
+        <div><small>คงเหลือ</small><strong class="num">฿12,480</strong><small>ออมไว้ได้ 41% แล้ว อ้วนท้วนสบายใจ</small></div>
+      </div>
+      <div class="today"><div><span class="sq"></span>ค่ากินวันนี้<b class="num">฿185</b>อยู่ในงบต่อวัน</div><div><span class="ci"></span>ค่ากินวันนี้<b class="num">฿260</b><span style="color:var(--over)">เกินงบต่อวัน ฿10</span></div></div>
+      <div class="days" id="days"></div>
+      <div class="fab"><b>+</b></div>
+    </div>
+  </div>
+</div>
+<p class="wrap note">ตัวเลขในภาพและในตัวอย่างเป็นตัวเลขสมมุติ</p>
+</div>
+
+<div class="band" style="padding-top:0"><div class="wrap" id="sections"></div></div>
+
+<div class="band" style="padding-top:0"><div class="wrap">
+  <section class="sec" id="not-yet">
+    <header><h2>ยังทำไม่ได้</h2></header>
+    <p class="intro">เผื่อลองแล้วหาไม่เจอ ข้อที่มีใบงานรออยู่แล้วบอกเลขไว้ ที่เหลือถ้าอยากได้ เปิด issue ได้เลย</p>
+    <div class="nots" id="notList"></div>
+  </section>
+  <p class="foot">อ่านจากโค้ดเมื่อ 2 ธ.ค. 2569 ตรงกับเว็บจริงที่ <code>d78e67c</code> ยังไม่ได้ลองทุกข้อบนเว็บจริง ถ้าข้อไหนไม่ตรงกับที่เห็น นั่นก็เป็น issue ได้ ระวังข้อที่ติดป้าย "ระวัง" เพราะเล่นบนข้อมูลจริง</p>
+</div></div>
+
+<script>
+{
+const S=[
+{id:"record",title:"จดเงินเข้าออก",sub:"รายจ่าย รายรับ แก้ ลบ",intro:"หัวใจของแอป จดเสร็จในไม่กี่วินาทีแล้วยอดทุกหน้าเปลี่ยนตามทันที",items:[
+["จดรายจ่ายทันทีหลังจ่าย","กด + ใส่จำนวนเงิน เลือกหมวด ใส่ชื่อ แล้วบันทึก","คงเหลือ กราฟรายวัน และรายจ่ายตามหมวดบนหน้าหลักอัปเดตทันที","ซื้อของใช้ในบ้าน ฿350"],
+["จดรายรับ","เลือกประเภท รายรับ แล้วเลือกหมวดรายรับ","คงเหลือและอัตราการออมเพิ่ม หมูอาจอารมณ์ดีขึ้น","เงินเดือนเข้า"],
+["จดย้อนหลังวันที่ลืม","ในแผงบันทึกกดเลือกวันย้อนหลัง 6 วัน หรือวันอื่นจากปฏิทิน","รายการไปอยู่วันนั้นและรอบบัญชีของวันนั้น ลงวันในอนาคตไม่ได้"],
+["ใส่เศษสตางค์และหมายเหตุ","ใส่ทศนิยม 2 ตำแหน่ง และพิมพ์หมายเหตุถ้าอยาก","ยอดตรงกับที่จ่ายจริง หมายเหตุขึ้นในหน้ารายการ","฿89.50"],
+["จดตอนเน็ตหลุด","กดบันทึกตามปกติ","บันทึกไม่สำเร็จ แต่ที่กรอกไว้ยังอยู่ครบ ต่อเน็ตได้แล้วกดบันทึกอีกครั้ง"],
+["แก้รายการที่ลงผิด","เปิดรายการแล้วกดแก้ไข แก้ได้ทุกช่อง รวมรายการที่อีกคนจด","ยอดสรุปทุกหน้าเปลี่ยนตาม และบันทึกไว้ว่าใครแก้ล่าสุดเมื่อไหร่"],
+["ลบรายการที่ลงซ้ำ","เปิดรายการ กดลบ แล้วยืนยัน","รายการหายและยอดสรุปลดลง กู้คืนไม่ได้",null,1],
+["ไล่ดูว่ารอบนี้จดอะไรไปบ้าง","เปิดแท็บรายการ","เห็นรายการแยกตามวันพร้อมยอดใช้ของแต่ละวัน และกล่องสรุปจำนวนกับยอดของรายรับ รายจ่าย ให้ยืม รับคืน"]]},
+{id:"share",title:"ใช้เงินร่วมกันสองคน",sub:"หารครึ่ง แบ่งเอง จดแทน",intro:"จดยอดเต็มครั้งเดียว แอปคิดส่วนของแต่ละคนให้",items:[
+["หารครึ่งมื้อที่กินด้วยกัน","เลือกวิธีแบ่ง หารครึ่ง","เห็นส่วนของแต่ละคนก่อนกดบันทึก เศษ 1 สตางค์ตกเป็นของคนที่จด","มื้อเย็น ฿401 ได้คนละ ฿200.50"],
+["จ่ายด้วยกันแต่ไม่เท่ากัน","เลือก กำหนดเอง แล้วใส่ส่วนของแต่ละคน","แอปบอกว่ายังขาดหรือเกินยอดเต็มเท่าไหร่ ไม่ตรงยอดเต็มบันทึกไม่ได้","ยอด ฿500 แบ่ง 300 กับ 200"],
+["จดรายจ่ายแทนอีกคน","วิธีแบ่ง คนเดียว แล้วเลือกเป็นของอีกคน","รายจ่ายนับเป็นของอีกคนทั้งหมด ทั้งในยอดรายคนและงบค่ากิน"],
+["รู้ว่าใครใช้ไปเท่าไหร่","ดูส่วน รายจ่ายรายคน บนหน้าหลัก","แถบสองสีบอกยอดและเปอร์เซ็นต์ของแต่ละคน คิดจากส่วนที่แต่ละคนรับไป"],
+["รู้ว่ารายการไหนเป็นของใคร","ดูแถวในหน้ารายการ หรือแท็บรายการวันนี้ของแต่ละคน","มีเครื่องหมาย ■ หรือ ● และส่วนแบ่งของแต่ละคนในแถว"]]},
+{id:"loan",title:"ให้ยืมและรับคืน",sub:"ไม่ปนกับรายจ่าย",intro:"เงินที่ให้คนอื่นยืมไม่ได้หายไปไหน จึงแยกจากรายจ่าย",items:[
+["จดตอนให้คนอื่นยืมเงิน","เลือกประเภท ให้ยืม ใส่เงินและชื่อ","ไม่ถูกนับเป็นรายจ่าย คงเหลือไม่ลด ขึ้นเป็นแถวเล็กท้ายหน้าหลัก","เพื่อนยืม ฿1,000"],
+["จดตอนได้เงินคืน","เลือกประเภท รับคืน","ไม่ถูกนับเป็นรายรับ คงเหลือไม่เพิ่ม ขึ้นในแถวเดียวกัน"],
+["ดูยอดให้ยืมกับรับคืนของรอบ","ดูท้ายหน้าหลัก หรือกล่องสรุปในหน้ารายการ","เห็นยอดรวมทั้งสองแบบของรอบ แต่ไม่ได้บอกว่าใครยังค้างคืนอยู่เท่าไหร่"]]},
+{id:"food",title:"คุมค่ากิน",sub:"งบรายคน งบต่อวัน",intro:"หมวดเดียวที่ตั้งงบได้ตอนนี้ งบนับจากส่วนที่แต่ละคนกินจริง",items:[
+["ตั้งงบค่ากินต่อรอบของแต่ละคน","แท็บงบค่ากิน ใส่ยอดแล้วกดบันทึกงบ ตั้งให้อีกคนก็ได้","แอปคิดงบต่อวันให้ ขึ้นทั้งหน้างบค่ากินและหน้าหลัก แก้งบแล้วมีผลทั้งรอบปัจจุบัน รอบที่จบแล้วคงงบเดิม","งบ ฿6,000 รอบ 30 วัน ได้วันละ ฿200",1],
+["รู้ว่าวันนี้กินได้อีกเท่าไหร่","ดูการ์ดค่ากินวันนี้บนหน้าหลัก","บอกว่ายังอยู่ในงบต่อวัน เหลือเท่าไหร่ หรือเกินไปเท่าไหร่ และใช้ได้วันละเท่าไหร่ถึงสิ้นรอบ"],
+["รู้ว่ากินเร็วเกินไปไหม","ดูแถบงบที่มีเส้นดำ","เส้นบอกว่าถึงวันนี้ควรใช้ถึงไหน ถ้าเกินเส้นจะบอกว่าเกินไปเท่าไหร่"],
+["ดูค่ากินสะสมเป็นกราฟ","หน้างบค่ากิน แตะวันในกราฟ","เส้นค่ากินสะสมเทียบกับเส้นที่ควรใช้ แตะวันไหนก็เห็นยอดวันนั้น"],
+["แยกมื้อหลักกับขนมและเครื่องดื่ม","จดค่ากินแล้วเลือกชนิด (บังคับเลือก)","หน้างบค่ากินบอกว่าเงินค่ากินไปอยู่กับอะไรกี่เปอร์เซ็นต์"],
+["แยกกินด้วยกันกับกินคนเดียว","ไม่ต้องทำอะไร แอปดูจากวิธีแบ่ง","หน้างบค่ากินบอกสัดส่วนกินด้วยกันกับกินคนเดียว"],
+["มื้อที่หารกันไม่กินงบคนเดียว","หารครึ่งหรือแบ่งเองตอนจด","แต่ละคนเสียงบแค่ส่วนของตัวเอง"]]},
+{id:"overview",title:"ดูภาพรวมของรอบ",sub:"หมู กราฟ เทียบรอบก่อน",intro:"รอบบัญชีนับจากวันเงินเดือนเข้า หน้าหลักสรุปทั้งรอบในจอเดียว",items:[
+["เปิดแอปแล้วรู้ว่าเหลือเท่าไหร่","เปิดหน้าหลัก","เห็นคงเหลือ รายรับ รายจ่าย และหมูที่เปลี่ยนอารมณ์ตามอัตราการออม: ดีใจตั้งแต่ 40% พอไหว 20–39% กังวลต่ำกว่า 20%"],
+["รู้ตัวเมื่อใช้เกินรายรับ","ไม่ต้องทำอะไร","หัวข้อเปลี่ยนเป็น ใช้เกินรายรับของรอบ เป็นสีชมพูเข้ม พร้อมยอดที่เกิน"],
+["ดูว่าวันไหนใช้เยอะ","ดูกราฟแท่งรายจ่ายรายวัน แตะแท่ง","วันที่เกินค่าเฉลี่ยเป็นสีแดงอมชมพู แตะแล้วบอกยอดของวันนั้น วันจ่ายก้อนใหญ่ถูกตัดหัว แท่งวันอื่นจึงไม่แบน"],
+["ดูว่าเงินไปอยู่หมวดไหน","ดูส่วนรายจ่ายแยกตามหมวด","หมวดเรียงจากมากไปน้อยพร้อมเปอร์เซ็นต์"],
+["หารายการก้อนใหญ่","ดูรายจ่ายสูงสุด 5 อันดับ","ห้ารายการที่แพงที่สุดของรอบ แตะเพื่อดูรายละเอียด"],
+["เทียบกับรอบก่อน","ดูส่วนเทียบกับรอบบัญชีก่อนหน้า","รายรับและรายจ่ายเพิ่มขึ้นหรือลดลงกี่บาท กี่เปอร์เซ็นต์"],
+["ย้อนดูรอบเก่า","กด ก่อนหน้า หรือ ถัดไป ข้างชื่อรอบ","ทุกตัวเลข กราฟ และรายการเปลี่ยนเป็นของรอบนั้น"]]},
+{id:"year",title:"ดูทั้งปี",sub:"ยอดปี กราฟ ตารางหมวด",intro:"แทน Dashboard รายปีที่เคยทำใน Google Sheet",items:[
+["รู้ว่าทั้งปีออมได้เท่าไหร่","เปิดแท็บสรุปปี","ยอดรวมรายรับ รายจ่าย คงเหลือ และอัตราการออมของปี"],
+["ดูเดือนไหนเก็บได้ดี","แตะคอลัมน์ในกราฟ","กราฟแท่งรายรับคู่รายจ่ายกับกราฟเส้นอัตราการออมของทุกรอบ แตะแล้วเห็นตัวเลขของรอบนั้น"],
+["หาหมวดที่ค่อย ๆ แพงขึ้น","เลื่อนตารางรายรอบบัญชี","ทุกหมวดเทียบข้ามรอบในตารางเดียว มีคอลัมน์ทั้งปีท้ายตาราง"],
+["เจาะดูเดือนที่สงสัย","แตะชื่อรอบที่หัวตาราง","ไปหน้าหลักของรอบนั้น"],
+["ดูปีก่อน","กดเปลี่ยนปี","ทุกอย่างเปลี่ยนเป็นของปีนั้น"]]},
+{id:"setup",title:"ปรับให้เข้ากับบ้าน",sub:"หมวด วันเงินเดือนเข้า โหมดมืด",intro:"อยู่ในแท็บตั้งค่า",items:[
+["เพิ่มหมวดของตัวเอง","ตั้งค่า → จัดการหมวด ใส่ชื่อแล้วกดเพิ่ม","หมวดใหม่ขึ้นให้เลือกตอนจดทันที ชื่อซ้ำไม่ได้","เพิ่มหมวด ของขวัญ"],
+["เรียงหมวดที่ใช้บ่อยไว้บน","กดลูกศรขึ้นลงในจัดการหมวด","ปุ่มหมวดในแผงบันทึกเรียงตามนี้ หาเจอเร็วขึ้น"],
+["เปลี่ยนชื่อหมวด","กดเปลี่ยนชื่อ","รายการเก่าในหมวดนั้นขึ้นชื่อใหม่ทั้งหมด"],
+["เก็บหมวดที่เลิกใช้","กดซ่อน","หมวดหายจากแผงบันทึก แต่ยอดเก่ายังนับในสรุปทุกที่ เลิกซ่อนได้"],
+["ลบหมวดที่สร้างผิด","กดลบแล้วยืนยัน","ลบได้เฉพาะหมวดที่ยังไม่มีรายการ หมวดอาหารและเครื่องดื่มลบไม่ได้"],
+["ตั้งวันเงินเดือนเข้า","ตั้งค่า → รอบบัญชีเริ่มวันที่ แล้วยืนยัน","ทุกรอบรวมรอบเก่าคิดใหม่ วันที่ตรงเสาร์อาทิตย์เลื่อนไปวันศุกร์ก่อนหน้าให้เอง",null,1],
+["ใช้โหมดมืด","กดปุ่มโหมดมืด","ทั้งแอปเปลี่ยนเป็นพื้นมืด เครื่องนี้จำไว้"]]},
+{id:"account",title:"บัญชีและความปลอดภัย",sub:"เข้าระบบ เปลี่ยนรหัส",intro:"มีแค่สมาชิกสองคน ไม่มีหน้าสมัคร",items:[
+["เข้าระบบด้วยบัญชีของตัวเอง","ชื่อผู้ใช้กับรหัสผ่าน","อยู่ในระบบได้ 30 วันบนเครื่องเดิม ใช้อยู่เรื่อย ๆ ต่ออายุเอง"],
+["กันคนเดารหัสผ่าน","ไม่ต้องทำอะไร","ใส่ผิด 5 ครั้งใน 15 นาที ชื่อนั้นถูกล็อก 15 นาที",null,1],
+["เปลี่ยนรหัสผ่าน","ตั้งค่า → เปลี่ยนรหัสผ่าน ใส่รหัสเดิมและรหัสใหม่สองครั้ง","เครื่องอื่นที่เข้าระบบไว้ถูกออกทั้งหมด เครื่องนี้ยังอยู่",null,1],
+["ออกจากระบบ","ตั้งค่า → ออกจากระบบ","กลับไปหน้าเข้าระบบ"]]},
+{id:"device",title:"ใช้ได้ทุกจอ",sub:"iPhone แท็บเล็ต คอม",intro:"เป็นเว็บแอป ไม่ต้องลงผ่าน App Store",items:[
+["ติดตั้งบน iPhone เหมือนแอป","Safari → แชร์ → เพิ่มไปยังหน้าจอโฮม","ได้ไอคอนหมู เปิดเต็มจอไม่มีแถบที่อยู่"],
+["ใช้บนแท็บเล็ตหรือคอม","เปิดเว็บบนจอใหญ่","เมนูย้ายขึ้นบน แผงบันทึกเปิดด้านขวา หน้าหลักและหน้ารายการแบ่งเป็นสองคอลัมน์"]]}];
+const N=[["งบหมวดอื่นนอกจากค่ากิน","มีใบงานแล้ว #43–#46"],["รายการประจำ เช่น ค่าเช่า Subscription","รอคุยใน #4"],["กราฟแนวโน้มรายหมวดข้ามหลายรอบ","รอคุยใน #5 ตอนนี้ดูได้จากตารางสรุปปี"],["เป้าออมหรือฝากเงินเข้ากระปุก","รอคุยใน #6"],["คิดว่าใครติดเงินใครเท่าไหร่","ยังไม่มีในแผน แอปไม่ได้เก็บว่าใครเป็นคนจ่าย"],["ติดตามว่าคนที่ยืมยังค้างคืนเท่าไหร่","ยังไม่มีในแผน"],["ค้นหาหรือกรองรายการ","ยังไม่มีในแผน"],["ใช้ตอนไม่มีเน็ต","ตั้งใจไม่ทำ (ADR 0005)"],["แจ้งเตือนเมื่อใกล้เกินงบ","ตัดออกจากโปรเจกต์แล้ว"],["ส่งออกข้อมูลเป็นไฟล์","ยังไม่มีในแผน"],["ลบงบค่ากิน","ยังทำไม่ได้ ตั้งได้แค่ยอดที่มากกว่าศูนย์"]];
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+let saved={};try{saved=JSON.parse(localStorage.getItem("satung-tour-v2")||"{}")}catch(e){}
+const store=()=>{try{localStorage.setItem("satung-tour-v2",JSON.stringify(saved))}catch(e){}};
+document.getElementById("sections").innerHTML=S.map(s=>`<section class="sec" id="${s.id}"><header><h2>${esc(s.title)}</h2><span class="count" data-count="${s.id}"></span></header><p class="intro">${esc(s.intro)}</p>${s.items.map(([a,how,then,ex,warn],k)=>{const id=`${s.id}-${k}`;return `<div class="item" data-sec="${s.id}"><input type="checkbox" id="${id}"><label for="${id}"><span class="a">${esc(a)}${warn?'<span class="tag">ระวัง ข้อมูลจริง</span>':""}</span><span class="row"><b>ทำยังไง</b><span>${esc(how)}</span></span><span class="row"><b>ได้อะไร</b><span>${esc(then)}</span></span>${ex?`<span class="ex">ตัวอย่าง: ${esc(ex)}</span>`:""}</label></div>`}).join("")}</section>`).join("");
+document.getElementById("tiles").innerHTML=S.map(s=>`<a class="tile" href="#${s.id}">${esc(s.title)}<small>${esc(s.sub)}</small><i><s data-fill="${s.id}" style="width:0"></s></i></a>`).join("");
+document.getElementById("notList").innerHTML=N.map(([b,s])=>`<div class="not"><b>${esc(b)}</b><span>${esc(s)}</span></div>`).join("");
+document.getElementById("days").innerHTML=[30,42,18,55,26,90,34,22,48,30,64,20,38,28].map((h,i)=>`<i class="${i==5||i==10?"o":""}" style="height:${h}%"></i>`).join("");
+const boxes=[...document.querySelectorAll(".item input")];
+function update(){let done=0;const per={};boxes.forEach(b=>{const it=b.closest(".item"),sec=it.dataset.sec;per[sec]=per[sec]||[0,0];per[sec][1]++;it.classList.toggle("done",b.checked);if(b.checked){done++;per[sec][0]++}});document.getElementById("done").textContent=done;document.getElementById("total").textContent=boxes.length;document.getElementById("fill").style.width=(done/boxes.length*100)+"%";document.querySelectorAll("[data-count]").forEach(el=>{const [d,t]=per[el.dataset.count];el.textContent=`ลองแล้ว ${d}/${t}`});document.querySelectorAll("[data-fill]").forEach(el=>{const [d,t]=per[el.dataset.fill];el.style.width=(d/t*100)+"%"})}
+boxes.forEach(b=>{b.checked=!!saved[b.id];b.addEventListener("change",()=>{if(b.checked)saved[b.id]=1;else delete saved[b.id];store();update()})});
+const hd=document.getElementById("hideDone");hd.addEventListener("click",()=>{const on=hd.getAttribute("aria-pressed")!=="true";hd.setAttribute("aria-pressed",on);document.getElementById("sections").classList.toggle("hide-done",on)});
+const rs=document.getElementById("reset");let armed=false;rs.addEventListener("click",()=>{if(!armed){armed=true;rs.textContent="กดอีกครั้งเพื่อล้าง";setTimeout(()=>{armed=false;rs.textContent="ล้างเครื่องหมาย"},3000);return}saved={};store();boxes.forEach(b=>b.checked=false);armed=false;rs.textContent="ล้างเครื่องหมาย";update()});
+update();
+}
+</script>
