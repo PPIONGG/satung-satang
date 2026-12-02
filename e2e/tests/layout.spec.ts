@@ -88,3 +88,36 @@ for (const colorScheme of ['light', 'dark'] as const) {
     expect(await lowContrastText(page), `record panel in ${colorScheme} mode`).toEqual([]);
   });
 }
+
+test('the amount over a clipped first-day bar stays inside the daily chart instead of covering the y axis', async ({ page }) => {
+  const household = await freshHousehold();
+  const login = await page.request.post('/api/auth/login', {
+    data: { username: MEMBER_1.username, password: MEMBER_1.password },
+  });
+  expect(login.ok()).toBe(true);
+  const fiveDaysAgoInThailand = new Date(Date.now() + 7 * 60 * 60 * 1000 - 5 * 24 * 60 * 60 * 1000);
+  const startDay = Math.min(fiveDaysAgoInThailand.getUTCDate(), 28);
+  const settings = await page.request.put('/api/settings/cycle-start-day', { data: { cycleStartDay: startDay } });
+  expect(settings.ok()).toBe(true);
+  const summary = await page.request.get('/api/cycle-summary');
+  const firstDay: string = (await summary.json()).dailyExpenses[0].date;
+  for (const [date, amount] of [
+    [firstDay, '90000'],
+    [undefined, '120'],
+  ] as const) {
+    const entry = await page.request.post('/api/entries', {
+      data: { date, amount, categoryId: household.foodCategoryId, mealKind: 'MAIN_MEAL', title: 'ค่ากินสมมุติ', splitMethod: 'HALF' },
+    });
+    expect(entry.ok()).toBe(true);
+  }
+
+  await page.setViewportSize({ width: 390, height: 900 });
+  await page.goto('/');
+  const chart = page.locator('section', { has: page.getByRole('heading', { name: 'รายจ่ายรายวัน' }) });
+  const firstColumn = await chart.getByRole('button').first().boundingBox();
+  const label = await chart.getByText('฿90,000', { exact: true }).boundingBox();
+
+  expect(firstColumn).not.toBeNull();
+  expect(label).not.toBeNull();
+  expect(label!.x).toBeGreaterThanOrEqual(firstColumn!.x);
+});

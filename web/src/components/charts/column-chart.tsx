@@ -3,12 +3,12 @@
 import { useState } from 'react';
 import { type Axis, axisPosition, barExtent, type LinePoint, lineRuns, referencePlacement } from '@/lib/chart-axis';
 import { initialReadoutIndex, type ReadoutPoint } from '@/lib/chart-readout';
+import { cn } from '@/lib/utils';
 import { type ChartColour, colourVar } from './chart-colour';
 
 export interface ChartBar {
   value: number | null;
   colour: ChartColour;
-  clippedLabel?: string;
 }
 
 export interface ChartColumn {
@@ -16,6 +16,7 @@ export interface ChartColumn {
   spokenLabel: string;
   axisLabel?: string;
   bars?: ChartBar[];
+  clippedLabel?: string;
 }
 
 export interface ChartLine {
@@ -51,7 +52,7 @@ export function ChartReadout({ children }: { children: React.ReactNode }) {
   );
 }
 
-function heightPercent(fraction: number): string {
+function percent(fraction: number): string {
   return `${fraction * 100}%`;
 }
 
@@ -69,18 +70,32 @@ function Bar({ bar, axis }: { bar: ChartBar; axis: Axis }) {
     <span className="relative h-full flex-1">
       <span
         className="absolute inset-x-0 rounded-t-[3px]"
-        style={{ bottom: heightPercent(low), height: heightPercent(high - low), backgroundColor: colourVar(bar.colour) }}
+        style={{ bottom: percent(low), height: percent(high - low), backgroundColor: colourVar(bar.colour) }}
       />
-      {extent.clipped && (
-        <>
-          <span className="absolute inset-x-0 top-1.5 h-0.75 bg-card group-aria-pressed:bg-row-sel" />
-          {bar.clippedLabel && (
-            <span className="money absolute bottom-full left-1/2 -translate-x-1/2 text-caption whitespace-nowrap text-ink">
-              {bar.clippedLabel}
-            </span>
-          )}
-        </>
+      {extent.clipped && <span className="absolute inset-x-0 top-1.5 h-0.75 bg-card group-aria-pressed:bg-row-sel" />}
+    </span>
+  );
+}
+
+function hasClippedBar(column: ChartColumn, axis: Axis): boolean {
+  return (column.bars ?? []).some((bar) => bar.value !== null && barExtent(bar.value, axis).clipped);
+}
+
+function ClippedLabel({ text, index, count }: { text: string; index: number; count: number }) {
+  const centre = (index + 0.5) / count;
+  const nearerLeftEdge = centre <= 0.5;
+  const roomCentredOnColumn = 2 * (nearerLeftEdge ? centre : 1 - centre);
+
+  return (
+    <span
+      aria-hidden="true"
+      className={cn(
+        'pointer-events-none absolute bottom-full flex',
+        nearerLeftEdge ? 'left-0' : 'right-0 flex-row-reverse',
       )}
+      style={{ width: percent(roomCentredOnColumn) }}
+    >
+      <span className="money mx-auto shrink-0 text-caption whitespace-nowrap text-ink">{text}</span>
     </span>
   );
 }
@@ -116,7 +131,7 @@ export function ColumnChart({
           <span
             key={tick}
             className="money block translate-y-1/2 text-right text-caption leading-none text-ink-2"
-            style={{ position: 'absolute', right: 0, bottom: heightPercent(axisPosition(tick, axis)) }}
+            style={{ position: 'absolute', right: 0, bottom: percent(axisPosition(tick, axis)) }}
           >
             {tickLabel(tick)}
           </span>
@@ -199,13 +214,20 @@ export function ColumnChart({
                   <span
                     key={lineIndex}
                     className="absolute left-1/2 size-2.5 -translate-x-1/2 translate-y-1/2 rounded-full border-2 border-card"
-                    style={{ bottom: heightPercent(axisPosition(value, axis)), backgroundColor: colourVar(line.colour) }}
+                    style={{ bottom: percent(axisPosition(value, axis)), backgroundColor: colourVar(line.colour) }}
                   />
                 );
               })}
             </button>
           ))}
         </div>
+        {columns.map(
+          (column, index) =>
+            column.clippedLabel &&
+            hasClippedBar(column, axis) && (
+              <ClippedLabel key={column.key} text={column.clippedLabel} index={index} count={columns.length} />
+            ),
+        )}
         {reference && referenceAt?.aboveCeiling && (
           <span
             aria-hidden="true"

@@ -44,7 +44,8 @@ export function DailyExpenseChart({
             key: day.date,
             spokenLabel: dailyExpenseReadout(day),
             axisLabel: axisLabels[index],
-            bars: [{ value: day.expenseSatang, colour: dailyBarColour(day), clippedLabel: clippedBarLabel(day) }],
+            bars: [{ value: day.expenseSatang, colour: dailyBarColour(day) }],
+            clippedLabel: clippedBarLabel(day),
           }))}
           reference={
             averageSatang === null
