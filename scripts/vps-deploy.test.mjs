@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { execFileSync, spawnSync } from 'node:child_process';
-import { chmodSync, copyFileSync, existsSync, mkdirSync, mkdtempSync, readFileSync, writeFileSync } from 'node:fs';
+import { chmodSync, copyFileSync, existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, utimesSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { dirname, join, resolve } from 'node:path';
 import { beforeEach, test } from 'node:test';
@@ -38,7 +38,7 @@ function fakeCommand(name, body) {
   chmodSync(path, 0o755);
 }
 
-function run(args, { sshCommand, loginStatus = '200', apiStatus = '401', buildFails = false } = {}) {
+function run(args, { sshCommand, loginStatus = '200', apiStatus = '401', buildFails = false, backup = 'works' } = {}) {
   const env = {
     ...process.env,
     APP_DIR: live,
@@ -49,6 +49,7 @@ function run(args, { sshCommand, loginStatus = '200', apiStatus = '401', buildFa
     FAKE_LOGIN_STATUS: loginStatus,
     FAKE_API_STATUS: apiStatus,
     FAKE_BUILD_FAILS: buildFails ? 'yes' : 'no',
+    FAKE_BACKUP: backup,
   };
   if (sshCommand === undefined) delete env.SSH_ORIGINAL_COMMAND;
   else env.SSH_ORIGINAL_COMMAND = sshCommand;
@@ -73,7 +74,10 @@ beforeEach(() => {
   mkdirSync(join(root, 'backups'));
   writeFileSync(join(root, 'backups', 'satung-1.dump'), '');
   writeFileSync(join(root, 'proxy.env'), 'SATUNG_DOMAIN=satung.example.invalid\n');
-  fakeCommand('systemctl', 'exit 0');
+  fakeCommand(
+    'systemctl',
+    'case $FAKE_BACKUP in fails) exit 1 ;; leaves-nothing) exit 0 ;; *) touch "$BACKUP_DIR/satung-$RANDOM$RANDOM.dump" ;; esac',
+  );
   fakeCommand('docker', 'if [[ "$*" == *" up "* && $FAKE_BUILD_FAILS == yes ]]; then exit 1; fi');
   fakeCommand('curl', 'if [[ "${@: -1}" == */login ]]; then echo "$FAKE_LOGIN_STATUS"; else echo "$FAKE_API_STATUS"; fi');
 
@@ -88,6 +92,7 @@ beforeEach(() => {
   }
   commit({ 'README.md': 'first\n' });
   execFileSync('git', ['clone', '-q', origin, live]);
+  writeFileSync(join(live, '.git', 'deployed-commit'), `${git(live, 'rev-parse', 'HEAD')}\n`);
 });
 
 test('refuses anything from CI that is not a full commit SHA', () => {
@@ -240,4 +245,70 @@ test('a deploy by hand with --rebuild rebuilds even when the commit is already l
 
   assert.equal(result.status, 0, result.output);
   assert.equal(rebuilt(result), true);
+});
+
+test('stops when the live commit was never recorded, instead of trusting the checkout', () => {
+  rmSync(join(live, '.git', 'deployed-commit'));
+  const appChange = commit({ 'api/src/main.ts': 'export {};\n' });
+
+  const result = deployFromCi(appChange);
+
+  assert.equal(result.status, 1);
+  assert.match(result.output, /deployed-commit/);
+  assert.equal(rebuilt(result), false);
+});
+
+test('stops before moving the checkout when the backup fails', () => {
+  const before = git(live, 'rev-parse', 'HEAD');
+  const appChange = commit({ 'api/src/main.ts': 'export {};\n' });
+
+  const result = deployFromCi(appChange, { backup: 'fails' });
+
+  assert.equal(result.status, 1);
+  assert.equal(rebuilt(result), false);
+  assert.equal(git(live, 'rev-parse', 'HEAD'), before);
+});
+
+test('stops when the backup reports success but leaves no new file', () => {
+  const appChange = commit({ 'api/src/main.ts': 'export {};\n' });
+
+  const result = deployFromCi(appChange, { backup: 'leaves-nothing' });
+
+  assert.equal(result.status, 1);
+  assert.match(result.output, /no new file/);
+  assert.equal(rebuilt(result), false);
+});
+
+test('a /login that never answers 200 fails the deploy and keeps the old commit recorded', () => {
+  const before = deployedCommit();
+  const appChange = commit({ 'web/src/page.tsx': 'export {};\n' });
+
+  const result = deployFromCi(appChange, { loginStatus: '502' });
+
+  assert.equal(result.status, 1);
+  assert.match(result.output, /\/login answered 502/);
+  assert.equal(deployedCommit(), before);
+});
+
+test('stops when the change classifier fails, even if it printed a known answer', () => {
+  writeFiles(live, { 'deploy/vps/classify-changes.sh': 'echo none\nexit 1\n' });
+  const appChange = commit({ 'api/src/main.ts': 'export {};\n' });
+
+  const result = deployFromCi(appChange);
+
+  assert.equal(result.status, 1);
+  assert.equal(rebuilt(result), false);
+});
+
+test('clears a lock left behind longer than any deploy can take', () => {
+  const lock = join(live, '.git', 'deploy.lock');
+  mkdirSync(lock);
+  const twoHoursAgo = new Date(Date.now() - 2 * 60 * 60 * 1000);
+  utimesSync(lock, twoHoursAgo, twoHoursAgo);
+  const docsOnly = commit({ 'docs/a.md': 'a\n' });
+
+  const result = deployFromCi(docsOnly);
+
+  assert.equal(result.status, 0, result.output);
+  assert.equal(deployedCommit(), docsOnly);
 });

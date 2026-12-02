@@ -8,6 +8,7 @@ DEPLOYED_FILE=$APP_DIR/.git/deployed-commit
 LOCK_DIR=$APP_DIR/.git/deploy.lock
 COMPOSE=(docker compose -f docker-compose.prod.yml)
 STATUS_ATTEMPTS=15
+STALE_LOCK_MINUTES=60
 
 stop() {
   echo "deploy: $*" >&2
@@ -15,17 +16,37 @@ stop() {
 }
 
 deployed_commit() {
-  cat "$DEPLOYED_FILE" 2>/dev/null || git rev-parse HEAD
+  [[ -f $DEPLOYED_FILE ]] || stop "$DEPLOYED_FILE is missing, so the live commit is unknown. Check the site, then write the commit it runs into that file."
+  cat "$DEPLOYED_FILE"
+}
+
+record_deployed() {
+  echo "$1" > "$DEPLOYED_FILE"
 }
 
 take_lock() {
+  if [[ -n $(find "$LOCK_DIR" -maxdepth 0 -mmin +"$STALE_LOCK_MINUTES" 2>/dev/null) ]]; then
+    echo "deploy: clearing a lock older than $STALE_LOCK_MINUTES minutes"
+    rmdir "$LOCK_DIR"
+  fi
   mkdir "$LOCK_DIR" 2>/dev/null || stop "another deploy is running. If none is, remove $LOCK_DIR on the VPS."
   trap 'rmdir "$LOCK_DIR"' EXIT
 }
 
+back_up_database() {
+  local started=$APP_DIR/.git/backup-started new_backup
+  touch "$started"
+  systemctl start satung-backup.service
+  new_backup=$(find "$BACKUP_DIR" -maxdepth 1 -name 'satung-*.dump' -newer "$started" -print | sed -n 1p)
+  rm -f "$started"
+  [[ -n $new_backup ]] || stop "the backup service finished but left no new file in $BACKUP_DIR."
+  echo "backup: ${new_backup##*/}"
+}
+
 classify_changes() {
-  local changes
-  changes=$(git diff --name-only "$1" "$2" | bash deploy/vps/classify-changes.sh)
+  local changed_files changes
+  changed_files=$(git diff --name-only "$1" "$2") || stop "could not list the files changed from ${1:0:7} to ${2:0:7}."
+  changes=$(printf '%s\n' "$changed_files" | bash deploy/vps/classify-changes.sh) || stop "the change classifier failed."
   case $changes in
     migration | app | none) echo "$changes" ;;
     *) stop "could not classify the changes from ${1:0:7} to ${2:0:7} (got '$changes')." ;;
@@ -34,8 +55,7 @@ classify_changes() {
 
 rebuild_and_check() {
   local sha=$1 domain login api_without_session
-  systemctl start satung-backup.service
-  echo "backup: $(ls -t "$BACKUP_DIR" | sed -n 1p)"
+  back_up_database
   git merge --ff-only --quiet "$sha"
   "${COMPOSE[@]}" up -d --build --quiet-pull 2>&1 | tail -3
 
@@ -80,7 +100,6 @@ main() {
 
   local deployed changes
   deployed=$(deployed_commit)
-  echo "$deployed" > "$DEPLOYED_FILE"
   if [[ $deployed == "$sha" && $rebuild == false ]]; then
     echo "deploy: ${sha:0:7} is already live."
     exit 0
@@ -95,13 +114,13 @@ main() {
 
   if [[ $changes == none && $rebuild == false ]]; then
     git merge --ff-only --quiet "$sha"
-    echo "$sha" > "$DEPLOYED_FILE"
+    record_deployed "$sha"
     echo "deployed ${sha:0:7}: no app changes, nothing rebuilt"
     exit 0
   fi
 
   rebuild_and_check "$sha"
-  echo "$sha" > "$DEPLOYED_FILE"
+  record_deployed "$sha"
   echo "deployed ${sha:0:7}: /login 200, /api/status 401 without a session"
 }
 

@@ -1,25 +1,39 @@
 import { execFileSync } from 'node:child_process';
 import { bashCommandFromStdin, commandParts } from './shell-command-parts.mjs';
 
-const pushes = commandParts(bashCommandFromStdin()).some((part) => /^git\s+(-C\s+\S+\s+)?push\b/.test(part));
-if (!pushes) process.exit(0);
+const GIT_PUSH = /^git\s+(?:-[cC]\s+\S+\s+)*push\b/;
+
+function block(reason) {
+  process.stderr.write(`${reason} If the owner wants to push without a review, they push from their own terminal.\n`);
+  process.exit(2);
+}
+
+if (!commandParts(bashCommandFromStdin()).some((part) => GIT_PUSH.test(part))) process.exit(0);
 
 const git = (...args) => execFileSync('git', args, { encoding: 'utf8', stdio: ['ignore', 'pipe', 'ignore'] }).trim();
-const upstream = (() => {
+
+function unpushedRange() {
   try {
-    return git('rev-parse', '--abbrev-ref', '@{upstream}');
+    return `${git('rev-parse', '--abbrev-ref', '@{upstream}')}..HEAD`;
   } catch {
-    return 'origin/main';
+    return 'origin/main..HEAD';
   }
-})();
+}
 
-if (!git('rev-list', `${upstream}..HEAD`)) process.exit(0);
-if (git('log', '-1', '--format=%(trailers:key=Review-findings,valueonly)', 'HEAD')) process.exit(0);
+let range;
+let reviewFindings;
+try {
+  range = unpushedRange();
+  if (!git('rev-list', range)) process.exit(0);
+  reviewFindings = git('log', '-1', '--format=%(trailers:key=Review-findings,valueonly)', 'HEAD');
+} catch {
+  block('The review check could not tell which commits are unpushed, so it blocks this push.');
+}
 
-process.stderr.write(
-  `The newest commit has no Review-findings trailer, so these commits have not been reviewed. ` +
-    `Run the code-review skill on ${upstream}..HEAD, fix what it finds, then mark the newest commit with ` +
-    `git commit --amend --no-edit --trailer "Review-findings: <n>", where <n> is how many findings the review reported (0 if none). ` +
-    `If the owner wants to push without a review, they push from their own terminal.\n`,
-);
-process.exit(2);
+if (!reviewFindings) {
+  block(
+    `The newest commit has no Review-findings trailer, so ${range} has not been reviewed. ` +
+      `Run the code-review skill on ${range}, fix what it finds, then mark the newest commit with ` +
+      `git commit --amend --no-edit --trailer "Review-findings: <n>", where <n> is how many findings the review reported (0 if none).`,
+  );
+}

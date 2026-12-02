@@ -86,6 +86,13 @@ function Bar({ bar, axis }: { bar: ChartBar; axis: Axis }) {
   );
 }
 
+function hasClippedBar(column: ChartColumn, axis: Axis): boolean {
+  return anyClipped(
+    (column.bars ?? []).map((bar) => bar.value),
+    axis,
+  );
+}
+
 function ClippedLabel({ text, index, count }: { text: string; index: number; count: number }) {
   const room = clippedLabelRoom(index, count);
 
@@ -227,10 +234,7 @@ export function ColumnChart({
         {columns.map(
           (column, index) =>
             column.clippedLabel &&
-            anyClipped(
-              (column.bars ?? []).map((bar) => bar.value),
-              axis,
-            ) && (
+            hasClippedBar(column, axis) && (
               <ClippedLabel key={column.key} text={column.clippedLabel} index={index} count={columns.length} />
             ),
         )}

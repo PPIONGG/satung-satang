@@ -165,7 +165,7 @@ describe('clippedLabelRoom', () => {
     expect(room.width).toBeCloseTo(1 / 30);
   });
 
-  it('gives a column a quarter of the way in half the chart', () => {
+  it('gives the second of four columns three quarters of the chart, measured from the left edge', () => {
     const room = clippedLabelRoom(1, 4);
 
     expect(room.fromEdge).toBe('left');

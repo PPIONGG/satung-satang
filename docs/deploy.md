@@ -93,6 +93,8 @@ workflow ใช้ SSH key ที่ VPS ยอมให้รันได้แ
 restrict,command="/srv/satung-satang/deploy/vps/deploy.sh --from-ci" ssh-ed25519 <public key> satung-github-deploy
 ```
 
+ครั้งแรกหลังมี `deploy.sh` ฉบับที่ใช้ `.git/deployed-commit` ให้เปิดเว็บดูว่าทำงานปกติ แล้วบันทึก commit ที่ขึ้นอยู่: `git -C /srv/satung-satang rev-parse HEAD > /srv/satung-satang/.git/deployed-commit` ถ้าไม่มีไฟล์นี้ สคริปต์จะหยุดทุกครั้ง
+
 ต้อง deploy ด้วยมือหนึ่งครั้งก่อน ให้ `deploy/vps/deploy.sh` อยู่บน VPS แล้วจึงสร้าง key ใส่ `authorized_keys` และตั้ง secrets ถ้าจะเปลี่ยน key ให้ทำขั้นเหล่านี้ซ้ำ แล้วลบบรรทัดของ key เก่าออกจาก `authorized_keys`
 
 API ใช้ migration ล่าสุดกับฐานข้อมูลเองตอนเริ่ม ข้อมูลอยู่ใน volume `satung-satang_db-data` จึงไม่หายเมื่อ deploy ซ้ำหรือเริ่ม container ใหม่ ห้ามใช้ `docker compose down -v` เพราะจะลบ volume นี้

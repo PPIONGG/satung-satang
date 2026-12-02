@@ -84,3 +84,20 @@ test('ignores git push written inside a heredoc body such as a commit message', 
 test('lets a push through when nothing is waiting to be pushed', () => {
   assert.equal(hookAnswer('git push origin main').status, 0);
 });
+
+test('spots a push with git options before the subcommand', () => {
+  commit('feat: something new');
+
+  assert.equal(hookAnswer('git -c push.default=current push').status, 2);
+  assert.equal(hookAnswer(`git -C ${clone} push origin main`).status, 2);
+});
+
+test('blocks the push when it cannot tell what is unpushed', () => {
+  git('remote', 'remove', 'origin');
+  commit('feat: something new');
+
+  const answer = hookAnswer('git push');
+
+  assert.equal(answer.status, 2);
+  assert.match(answer.message, /could not tell/);
+});
