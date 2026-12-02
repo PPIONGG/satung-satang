@@ -101,3 +101,23 @@ test('blocks the push when it cannot tell what is unpushed', () => {
   assert.equal(answer.status, 2);
   assert.match(answer.message, /could not tell/);
 });
+
+test('blocks a Review-findings line that a blank line keeps out of the trailers, on any unpushed commit', () => {
+  commit('feat: something new\n\nReview-findings: 4\n\nCo-Authored-By: Someone <someone@example.invalid>');
+  commit('fix: address review\n\nReview-findings: 0\nCo-Authored-By: Someone <someone@example.invalid>');
+
+  const answer = hookAnswer('git push origin main');
+
+  assert.equal(answer.status, 2);
+  assert.match(answer.message, /not a trailer/);
+  assert.match(answer.message, /feat: something new/);
+});
+
+test('blocks the newest commit when its only Review-findings line is outside the trailers', () => {
+  commit('feat: something new\n\nReview-findings: 2\n\nCo-Authored-By: Someone <someone@example.invalid>');
+
+  const answer = hookAnswer('git push origin main');
+
+  assert.equal(answer.status, 2);
+  assert.match(answer.message, /not a trailer/);
+});

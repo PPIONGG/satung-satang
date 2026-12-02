@@ -7,7 +7,7 @@ import { callApi } from '@/lib/browser-api';
 import type { CalendarDate } from '@/lib/format';
 import { cn } from '@/lib/utils';
 
-const ALREADY_DELETED = 404;
+const ALREADY_DELETED = 'ENTRY_NOT_FOUND';
 
 export function DeleteEntryButton({ entryId, entryDate }: { entryId: string; entryDate: CalendarDate }) {
   const router = useRouter();
@@ -20,7 +20,7 @@ export function DeleteEntryButton({ entryId, entryDate }: { entryId: string; ent
     setBusy(true);
     setError(null);
     const result = await callApi<undefined>('DELETE', `/entries/${entryId}`);
-    if (result.ok || result.status === ALREADY_DELETED) {
+    if (result.ok || result.code === ALREADY_DELETED) {
       router.push(`/entries?cycle=${entryDate}`);
       router.refresh();
       return;

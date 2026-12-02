@@ -20,14 +20,34 @@ function unpushedRange() {
   }
 }
 
+const REVIEW_FINDINGS_LINE = /^Review-findings:/m;
+
+function misplacedReviewFindings(commits) {
+  return commits.filter((sha) => {
+    const message = git('log', '-1', '--format=%B', sha);
+    const trailer = git('log', '-1', '--format=%(trailers:key=Review-findings,valueonly)', sha);
+    return REVIEW_FINDINGS_LINE.test(message) && !trailer;
+  });
+}
+
 let range;
 let reviewFindings;
+let misplaced;
 try {
   range = unpushedRange();
-  if (!git('rev-list', range)) process.exit(0);
+  const commits = git('rev-list', range).split('\n').filter(Boolean);
+  if (commits.length === 0) process.exit(0);
+  misplaced = misplacedReviewFindings(commits).map((sha) => git('log', '-1', '--format=%h %s', sha));
   reviewFindings = git('log', '-1', '--format=%(trailers:key=Review-findings,valueonly)', 'HEAD');
 } catch {
   block('The review check could not tell which commits are unpushed, so it blocks this push.');
+}
+
+if (misplaced.length > 0) {
+  block(
+    `Review-findings is not a trailer in ${misplaced.join(', ')}: a blank line separates it from the last paragraph, ` +
+      `so git log cannot count it. Put it in the same paragraph as Co-Authored-By, or add it with git commit --trailer "Review-findings: <n>".`,
+  );
 }
 
 if (!reviewFindings) {
