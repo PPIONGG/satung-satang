@@ -4,7 +4,7 @@ import { ApiError } from '../api-error';
 import { Member } from '../auth/auth.guard';
 import { FOOD_AND_DRINKS_KEY } from '../categories/default-categories';
 import { CLOCK, type Clock } from '../clock';
-import { type Cycle, cycleOf, daysElapsed, isWithin } from '../cycle';
+import { type Cycle, daysElapsed, isWithin } from '../cycle';
 import { UUID } from '../entries/entry-fields';
 import type { CurrentMember } from '../members/member';
 import { divideRoundingHalfAwayFromZero, parseBahtAmount } from '../money';
@@ -107,22 +107,18 @@ export class FoodBudgetController {
     if (!food) throw new ApiError(409, 'FOOD_CATEGORY_MISSING', 'ยังไม่มีหมวดอาหารและเครื่องดื่ม ให้สร้างหมวดตั้งต้นก่อน');
 
     const now = this.clock.now();
-    const currentCycle = cycleOf(thaiDate(now), await loadCycleStartDay(this.prisma));
-    const personalFoodBudget = { categoryId: food.id, memberId: member.id };
-    const effectiveFrom = storedDateOf(currentCycle.start);
-    await this.prisma.budget.deleteMany({ where: { ...personalFoodBudget, effectiveFrom: { gt: effectiveFrom } } });
-
-    const updated = { scope: 'PERSONAL' as const, amountSatang, dailyAllowanceEnabled: true, updatedById: editor.id, updatedAt: now };
-    const fromCurrentCycle = { categoryId_memberId_effectiveFrom: { ...personalFoodBudget, effectiveFrom } };
+    const changedToday = { categoryId: food.id, memberId: member.id, effectiveFrom: storedDateOf(thaiDate(now)) };
+    const changedValue = { amountSatang, updatedById: editor.id, updatedAt: now };
+    const todaysChange = { categoryId_memberId_effectiveFrom: changedToday };
     const budget = await this.prisma.budget
       .upsert({
-        where: fromCurrentCycle,
-        create: { ...personalFoodBudget, effectiveFrom, ...updated },
-        update: updated,
+        where: todaysChange,
+        create: { ...changedToday, scope: 'PERSONAL', dailyAllowanceEnabled: true, ...changedValue },
+        update: changedValue,
       })
       .catch((error: unknown) => {
         if (!(error instanceof Prisma.PrismaClientKnownRequestError) || error.code !== 'P2002') throw error;
-        return this.prisma.budget.update({ where: fromCurrentCycle, data: updated });
+        return this.prisma.budget.update({ where: todaysChange, data: changedValue });
       });
     return { budget: { memberId: member.id, budgetSatang: budget.amountSatang } };
   }
