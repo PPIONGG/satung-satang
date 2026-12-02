@@ -1,3 +1,5 @@
+import { formatPercent } from './format';
+
 const NARROWEST_LABELLED_PERCENT = 14;
 
 export interface SegmentPart {
@@ -17,4 +19,8 @@ const BASIS_POINTS_OF_WHOLE = 10_000;
 
 export function shareOfBasisPoints(basisPoints: number | null): number {
   return basisPoints === null ? 0 : basisPoints / BASIS_POINTS_OF_WHOLE;
+}
+
+export function percentOfWhole(part: number, whole: number): string {
+  return whole === 0 ? '' : formatPercent(Math.round((part * BASIS_POINTS_OF_WHOLE) / whole));
 }

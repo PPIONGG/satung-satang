@@ -218,8 +218,6 @@ function Summary({
             <FoodBudgets
               rows={foodBudget.data.members}
               household={household}
-              daysPassed={summary.daysCounted}
-              daysInCycle={summary.cycle.days}
               href={cyclePath('/food-budget', summary.cycle.start)}
             />
           ) : (

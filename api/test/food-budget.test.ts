@@ -29,6 +29,9 @@ interface BudgetRow {
   spentTodaySatang: number | null;
   todayAgainstDailyAllowanceSatang: number | null;
   remainingDailyAllowanceSatang: number | null;
+  expectedSpentSatang: number | null;
+  againstExpectedSatang: number | null;
+  dailyFood: { date: string; spentSatang: number | null; spentSoFarSatang: number | null; expectedSoFarSatang: number | null }[];
 }
 
 async function household() {
@@ -72,8 +75,11 @@ describe('ตั้งงบค่ากินรายคน', () => {
         spentTodaySatang: 0,
         todayAgainstDailyAllowanceSatang: null,
         remainingDailyAllowanceSatang: null,
+        expectedSpentSatang: null,
+        againstExpectedSatang: null,
         byMealKind: { mainMealSatang: 0, snackAndDrinkSatang: 0, unspecifiedSatang: 0 },
         bySharing: { sharedMealSatang: 0, soloMealSatang: 0 },
+        dailyFood: expect.any(Array),
       },
       {
         member: { id: partner.id, displayName: PARTNER.displayName },
@@ -85,8 +91,11 @@ describe('ตั้งงบค่ากินรายคน', () => {
         spentTodaySatang: 0,
         todayAgainstDailyAllowanceSatang: null,
         remainingDailyAllowanceSatang: null,
+        expectedSpentSatang: null,
+        againstExpectedSatang: null,
         byMealKind: { mainMealSatang: 0, snackAndDrinkSatang: 0, unspecifiedSatang: 0 },
         bySharing: { sharedMealSatang: 0, soloMealSatang: 0 },
+        dailyFood: expect.any(Array),
       },
     ]);
   });
@@ -290,6 +299,147 @@ describe('งบค่ากินของรอบบัญชีอื่น'
 
     expect(reply.status).toBe(400);
     expect(reply.body).toEqual({ code: 'INVALID_DATE', message: 'วันที่ไม่ถูกต้อง' });
+  });
+});
+
+describe('ค่ากินรายวัน', () => {
+  it('lists every day of the cycle with what the member spent on food, and nothing for days still to come', async () => {
+    const { budgets } = await household();
+
+    const { mine } = await budgets();
+
+    expect(mine.dailyFood).toHaveLength(28);
+    expect(mine.dailyFood[0]).toMatchObject({ date: '2026-11-27', spentSatang: 0 });
+    expect(mine.dailyFood[5]).toMatchObject({ date: '2026-12-02', spentSatang: 0 });
+    expect(mine.dailyFood[6]).toMatchObject({ date: '2026-12-03', spentSatang: null, spentSoFarSatang: null });
+  });
+
+  it('counts only each member own share of a meal eaten together', async () => {
+    const { meal, budgets } = await household();
+    await meal('300', { splitMethod: 'HALF', date: '2026-11-28' });
+    await meal('45', { date: '2026-11-28' });
+
+    const { mine, theirs } = await budgets();
+
+    expect(mine.dailyFood[1]).toMatchObject({ date: '2026-11-28', spentSatang: 19500 });
+    expect(theirs.dailyFood[1]).toMatchObject({ date: '2026-11-28', spentSatang: 15000 });
+  });
+
+  it('puts a meal recorded just after midnight in Thailand on the new Thai day', async () => {
+    const { meal, budgets } = await household();
+    clock.set(new Date('2026-12-01T17:30:00.000Z'));
+    await meal('60');
+
+    const { mine } = await budgets();
+
+    expect(mine.dailyFood[4]).toMatchObject({ date: '2026-12-01', spentSatang: 0 });
+    expect(mine.dailyFood[5]).toMatchObject({ date: '2026-12-02', spentSatang: 6000 });
+  });
+
+  it('leaves out other categories, and adds up to the food spent in the cycle', async () => {
+    const { travel, record, meal, budgets } = await household();
+    await meal('120.50', { date: '2026-11-27' });
+    await meal('80', { date: '2026-11-30', splitMethod: 'HALF' });
+    await meal('999', { date: '2026-11-26' });
+    await record({ amount: '700', categoryId: travel.id, date: '2026-11-30' });
+
+    const { mine } = await budgets();
+    const sum = mine.dailyFood.reduce((total, day) => total + (day.spentSatang ?? 0), 0);
+
+    expect(mine.dailyFood[3]).toMatchObject({ date: '2026-11-30', spentSatang: 4000 });
+    expect(mine.spentSatang).toBe(16050);
+    expect(sum).toBe(16050);
+  });
+});
+
+describe('วันนี้ของงบค่ากิน', () => {
+  it('names today when it is in the cycle, and nothing for another cycle', async () => {
+    const { budgets } = await household();
+
+    expect((await budgets()).body.today).toBe('2026-12-02');
+    expect((await budgets('?cycle=2026-11-01')).body.today).toBeNull();
+  });
+});
+
+describe('ค่ากินสะสมเทียบเส้นที่ควรใช้', () => {
+  it('adds up the food spent day by day, and stops at today', async () => {
+    const { meal, budgets } = await household();
+    await meal('100', { date: '2026-11-27' });
+    await meal('50', { date: '2026-11-29' });
+    await meal('30');
+
+    const days = (await budgets()).mine.dailyFood;
+
+    expect(days.slice(0, 3).map((day) => day.spentSoFarSatang)).toEqual([10000, 10000, 15000]);
+    expect(days[5].spentSoFarSatang).toBe(18000);
+    expect(days[6].spentSoFarSatang).toBeNull();
+  });
+
+  it('ends the line at the whole budget even when the daily allowance had to be rounded', async () => {
+    const { me, setBudget, budgets } = await household();
+    await setBudget(me.id, '5000');
+
+    const { mine } = await budgets('?cycle=2026-11-01');
+
+    expect(mine.dailyAllowanceSatang).toBe(16129);
+    expect(mine.dailyFood[30].expectedSoFarSatang).toBe(500000);
+    expect(mine.expectedSpentSatang).toBe(500000);
+  });
+
+  it('draws the line of what should have been spent as the daily allowance times the days, for every day of the cycle', async () => {
+    const { me, setBudget, budgets } = await household();
+    await setBudget(me.id, '5600');
+
+    const days = (await budgets()).mine.dailyFood;
+
+    expect(days[0].expectedSoFarSatang).toBe(20000);
+    expect(days[5].expectedSoFarSatang).toBe(120000);
+    expect(days[27].expectedSoFarSatang).toBe(560000);
+  });
+
+  it('says where spending should be by today, and how far under it spending is, or how far over it as a negative amount', async () => {
+    const { me, meal, setBudget, budgets } = await household();
+    await setBudget(me.id, '5600');
+    await meal('1000', { date: '2026-11-28' });
+
+    expect((await budgets()).mine).toMatchObject({ expectedSpentSatang: 120000, againstExpectedSatang: 20000 });
+
+    await meal('200.50', { date: '2026-11-29' });
+
+    expect((await budgets()).mine.againstExpectedSatang).toBe(-50);
+  });
+
+  it('is on the line exactly when spending equals it', async () => {
+    const { me, meal, setBudget, budgets } = await household();
+    await setBudget(me.id, '5600');
+    await meal('1200', { date: '2026-11-28' });
+
+    expect((await budgets()).mine.againstExpectedSatang).toBe(0);
+  });
+
+  it('expects nothing spent yet in a cycle that has not started', async () => {
+    const { me, setBudget, budgets } = await household();
+    await setBudget(me.id, '5600');
+
+    expect((await budgets('?cycle=2026-12-25')).mine).toMatchObject({ expectedSpentSatang: 0, againstExpectedSatang: 0 });
+  });
+
+  it('compares with every day of a cycle that has ended', async () => {
+    const { me, meal, setBudget, budgets } = await household();
+    await setBudget(me.id, '3100');
+    await meal('3000', { date: '2026-11-20' });
+
+    expect((await budgets('?cycle=2026-11-01')).mine).toMatchObject({ expectedSpentSatang: 310000, againstExpectedSatang: 10000 });
+  });
+
+  it('has no line for a member without a budget', async () => {
+    const { budgets } = await household();
+
+    const { mine } = await budgets();
+
+    expect(mine.againstExpectedSatang).toBeNull();
+    expect(mine.expectedSpentSatang).toBeNull();
+    expect(mine.dailyFood.every((day) => day.expectedSoFarSatang === null)).toBe(true);
   });
 });
 

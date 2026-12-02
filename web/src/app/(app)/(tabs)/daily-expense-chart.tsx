@@ -57,7 +57,7 @@ export function DailyExpenseChart({
         />
       </div>
       {averageSatang !== null && (
-        <LegendLine dashed>ค่าเฉลี่ยวันละ {formatBaht(averageSatang)}</LegendLine>
+        <LegendLine swatch="dashed">ค่าเฉลี่ยวันละ {formatBaht(averageSatang)}</LegendLine>
       )}
     </div>
   );

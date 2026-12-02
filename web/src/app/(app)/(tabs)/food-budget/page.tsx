@@ -1,12 +1,19 @@
 import type { Metadata } from 'next';
+import { BudgetBar } from '@/components/charts/budget-bar';
+import { type Segment, SegmentBar } from '@/components/charts/segment-bar';
 import { CycleSwitcher, cycleQuery } from '@/components/cycle-switcher';
+import { MemberMark } from '@/components/member-mark';
 import { cardClass, Line, ScreenTitle } from '@/components/page-parts';
 import { apiGet, type FoodBudget, type MemberFoodBudget } from '@/lib/api';
-import { formatBaht, formatSignedBaht } from '@/lib/format';
+import { type CalendarDate, formatBaht, formatSignedBaht } from '@/lib/format';
+import { lineMessage } from '@/lib/food-pace';
+import { memberColours, type MemberSlot, memberSlotOf } from '@/lib/member-slot';
 import { satangToBahtText } from '@/lib/money';
+import { percentOfWhole } from '@/lib/segments';
 import { todayAgainstAllowance } from '@/lib/todays-food';
-import { SetBudgetForm } from './set-budget-form';
 import { cn } from '@/lib/utils';
+import { FoodSoFarChart } from './food-so-far-chart';
+import { SetBudgetForm } from './set-budget-form';
 
 export const metadata: Metadata = { title: 'งบค่ากิน' };
 
@@ -20,9 +27,19 @@ export default async function FoodBudgetPage({ searchParams }: { searchParams: P
       {result.ok ? (
         <>
           <CycleSwitcher cycle={result.data.cycle} page="/food-budget" />
-          {result.data.members.map((row) => (
-            <MemberBudget key={row.member.id} row={row} />
-          ))}
+          <div className="grid gap-section lg:grid-cols-2">
+            {result.data.members.map((row) => (
+              <MemberBudget
+                key={row.member.id}
+                row={row}
+                today={result.data.today}
+                slot={memberSlotOf(
+                  result.data.members.map((member) => member.member),
+                  row.member.id,
+                )}
+              />
+            ))}
+          </div>
         </>
       ) : (
         <p role="alert" className="text-body text-over">
@@ -33,57 +50,114 @@ export default async function FoodBudgetPage({ searchParams }: { searchParams: P
   );
 }
 
-function MemberBudget({ row }: { row: MemberFoodBudget }) {
-  const today = todayAgainstAllowance(row.todayAgainstDailyAllowanceSatang);
+function setBudgetFormId(memberId: string): string {
+  return `set-budget-${memberId}`;
+}
+
+function MemberBudget({ row, today, slot }: { row: MemberFoodBudget; today: CalendarDate | null; slot: MemberSlot | null }) {
+  const colours = memberColours(slot);
+  const todayNote = todayAgainstAllowance(row.todayAgainstDailyAllowanceSatang);
+  const line = lineMessage(row);
 
   return (
-    <section aria-label={`งบค่ากินของ${row.member.displayName}`} className={cn(cardClass, 'flex flex-col gap-3 p-4 sm:p-5')}>
-      <h2 className="text-section-title">{row.member.displayName}</h2>
+    <section aria-label={`งบค่ากินของ${row.member.displayName}`} className={cn(cardClass, 'flex min-w-0 flex-col gap-4 p-4 sm:p-5')}>
+      <h2 className="flex items-center gap-2 text-section-title">
+        <MemberMark slot={slot} />
+        {row.member.displayName}
+      </h2>
 
       {row.budgetSatang === null ? (
         <p className="text-body text-ink-2">
           ยังไม่ได้ตั้งงบค่ากิน ใช้ไปแล้ว {formatBaht(row.spentSatang)} ในรอบบัญชีนี้
-          {row.spentTodaySatang !== null && ` วันนี้ ${formatBaht(row.spentTodaySatang)}`}
+          {row.spentTodaySatang !== null && ` วันนี้ ${formatBaht(row.spentTodaySatang)}`}{' '}
+          <a href={`#${setBudgetFormId(row.member.id)}`} className="text-ink underline">
+            ไปตั้งงบ
+          </a>
         </p>
       ) : (
-        <>
-          <div className={cn('flex flex-col gap-1 rounded-tile px-4 py-3', row.overBudget ? 'bg-over-soft' : 'bg-paper')}>
-            <span className="text-label">{row.overBudget ? 'ใช้เกินงบของรอบบัญชีนี้แล้ว' : 'งบที่เหลือ'}</span>
-            <span className={cn('money text-input-amount wrap-anywhere', row.overBudget ? 'text-over' : '')}>
-              {formatSignedBaht(row.remainingSatang ?? 0)}
-            </span>
-            <span className="text-caption text-ink-2">
-              ใช้ไป {formatBaht(row.spentSatang)} จากงบ {formatBaht(row.budgetSatang)}
-            </span>
-          </div>
-          <dl className="flex flex-col">
-            <Line label="งบต่อวัน" value={formatBaht(row.dailyAllowanceSatang ?? 0)} />
-            {row.spentTodaySatang !== null && (
-              <Line label="ค่ากินของวันนี้" value={formatBaht(row.spentTodaySatang)} note={today?.text} over={today?.over} />
-            )}
-            {row.remainingDailyAllowanceSatang !== null && (
-              <Line label="ใช้ได้วันละ" value={formatBaht(row.remainingDailyAllowanceSatang)} note="ถึงสิ้นรอบบัญชี รวมวันนี้" />
-            )}
-          </dl>
-        </>
+        <div className={cn('flex flex-col gap-2 rounded-tile px-4 py-3', row.overBudget ? 'bg-over-soft' : 'bg-paper')}>
+          <span className="text-label">{row.overBudget ? 'ใช้เกินงบของรอบบัญชีนี้แล้ว' : 'งบที่เหลือ'}</span>
+          <span className={cn('money text-input-amount wrap-anywhere', row.overBudget && 'text-over')}>
+            {formatSignedBaht(row.remainingSatang ?? 0)}
+          </span>
+          <span className="text-caption text-ink-2">
+            ใช้ไป {formatBaht(row.spentSatang)} จากงบ {formatBaht(row.budgetSatang)}
+          </span>
+          <BudgetBar
+            description={`งบค่ากินของ${row.member.displayName}`}
+            budgetSatang={row.budgetSatang}
+            spentSatang={row.spentSatang}
+            expectedSpentSatang={row.expectedSpentSatang ?? 0}
+            colour={colours.bar}
+            showsWord={false}
+          />
+          {line && <span className={cn('text-label', line.over ? 'font-semibold text-over' : 'text-ink-2')}>{line.text}</span>}
+        </div>
       )}
 
-      <dl aria-label="แจกแจงค่ากิน" className="flex flex-col">
-        <Line label="มื้อหลัก" value={formatBaht(row.byMealKind.mainMealSatang)} />
-        <Line label="ขนมและเครื่องดื่ม" value={formatBaht(row.byMealKind.snackAndDrinkSatang)} />
-        {row.byMealKind.unspecifiedSatang > 0 && (
-          <Line label="ไม่ได้ระบุชนิดค่ากิน" value={formatBaht(row.byMealKind.unspecifiedSatang)} />
-        )}
-        <Line label="กินด้วยกัน" value={formatBaht(row.bySharing.sharedMealSatang)} />
-        <Line label="กินคนเดียว" value={formatBaht(row.bySharing.soloMealSatang)} />
-      </dl>
-
-      <SetBudgetForm
-        key={`${row.member.id}:${row.budgetSatang}`}
-        memberId={row.member.id}
+      <FoodSoFarChart
+        days={row.dailyFood}
+        today={today}
+        colour={colours.bar}
         memberName={row.member.displayName}
-        currentBudget={row.budgetSatang === null ? '' : satangToBahtText(row.budgetSatang)}
       />
+
+      {row.budgetSatang !== null && (
+        <dl className="flex flex-col">
+          <Line label="งบต่อวัน" value={formatBaht(row.dailyAllowanceSatang ?? 0)} />
+          {row.spentTodaySatang !== null && (
+            <Line label="ค่ากินของวันนี้" value={formatBaht(row.spentTodaySatang)} note={todayNote?.text} over={todayNote?.over} />
+          )}
+          {row.remainingDailyAllowanceSatang !== null && (
+            <Line label="ใช้ได้วันละ" value={formatBaht(row.remainingDailyAllowanceSatang)} note="ถึงสิ้นรอบบัญชี รวมวันนี้" />
+          )}
+        </dl>
+      )}
+
+      <FoodBreakdown row={row} />
+
+      <div id={setBudgetFormId(row.member.id)}>
+        <SetBudgetForm
+          key={`${row.member.id}:${row.budgetSatang}`}
+          memberId={row.member.id}
+          memberName={row.member.displayName}
+          currentBudget={row.budgetSatang === null ? '' : satangToBahtText(row.budgetSatang)}
+        />
+      </div>
     </section>
+  );
+}
+
+type Part = Omit<Segment, 'percentText' | 'valueText'>;
+
+function segmentsOf(parts: Part[], wholeSatang: number): Segment[] {
+  return parts.map((part) => ({
+    ...part,
+    percentText: percentOfWhole(part.value, wholeSatang),
+    valueText: formatBaht(part.value),
+  }));
+}
+
+function FoodBreakdown({ row }: { row: MemberFoodBudget }) {
+  if (row.spentSatang === 0) {
+    return <p className="text-body text-ink-2">รอบบัญชีนี้ยังไม่มีค่ากิน</p>;
+  }
+  const meals: Part[] = [
+    { label: 'มื้อหลัก', value: row.byMealKind.mainMealSatang, colour: 'seg-a', textColour: 'on-seg-a' },
+    { label: 'ขนมและเครื่องดื่ม', value: row.byMealKind.snackAndDrinkSatang, colour: 'seg-b', textColour: 'on-seg-b' },
+  ];
+  if (row.byMealKind.unspecifiedSatang > 0) {
+    meals.push({ label: 'ไม่ได้ระบุชนิดค่ากิน', value: row.byMealKind.unspecifiedSatang, colour: 'seg-c', textColour: 'on-seg-c' });
+  }
+  const sharing: Part[] = [
+    { label: 'กินด้วยกัน', value: row.bySharing.sharedMealSatang, colour: 'seg-a', textColour: 'on-seg-a' },
+    { label: 'กินคนเดียว', value: row.bySharing.soloMealSatang, colour: 'seg-b', textColour: 'on-seg-b' },
+  ];
+
+  return (
+    <div aria-label="แจกแจงค่ากิน" role="group" className="flex flex-col gap-4">
+      <SegmentBar title="ชนิดค่ากิน" segments={segmentsOf(meals, row.spentSatang)} />
+      <SegmentBar title="กินด้วยกันหรือกินคนเดียว" segments={segmentsOf(sharing, row.spentSatang)} />
+    </div>
   );
 }

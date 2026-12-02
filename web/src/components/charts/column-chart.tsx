@@ -22,6 +22,7 @@ export interface ChartLine {
   values: readonly (number | null)[];
   colour: ChartColour;
   dashed?: boolean;
+  dotOnlySelected?: boolean;
 }
 
 export interface ChartReference {
@@ -187,6 +188,7 @@ export function ColumnChart({
               {lines.map((line, lineIndex) => {
                 const value = line.values[index];
                 if (value === null || value === undefined) return null;
+                if (line.dotOnlySelected && selectedIndex !== index) return null;
                 return (
                   <span
                     key={lineIndex}

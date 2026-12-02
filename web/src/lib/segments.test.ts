@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { segmentLayout, shareOfBasisPoints } from './segments';
+import { percentOfWhole, segmentLayout, shareOfBasisPoints } from './segments';
 
 describe('segmentLayout', () => {
   it('sizes each part by its share of the total', () => {
@@ -36,5 +36,16 @@ describe('shareOfBasisPoints', () => {
 
   it('is nothing when there is no share to show', () => {
     expect(shareOfBasisPoints(null)).toBe(0);
+  });
+});
+
+describe('percentOfWhole', () => {
+  it('writes a part as a percent of the whole, to two decimals at most', () => {
+    expect(percentOfWhole(1, 3)).toBe('33.33%');
+    expect(percentOfWhole(50, 100)).toBe('50%');
+  });
+
+  it('writes nothing when the whole is nothing', () => {
+    expect(percentOfWhole(0, 0)).toBe('');
   });
 });

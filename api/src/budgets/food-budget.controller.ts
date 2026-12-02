@@ -9,7 +9,7 @@ import { UUID } from '../entries/entry-fields';
 import type { CurrentMember } from '../members/member';
 import { divideRoundingHalfAwayFromZero, parseBahtAmount } from '../money';
 import { PrismaService } from '../prisma.service';
-import { foodBreakdownOf, type FoodSpending, foodSpendingOf } from './food-breakdown';
+import { dailyFoodOf, expectedSpentBy, foodBreakdownOf, type FoodSpending, foodSpendingOf } from './food-breakdown';
 import { fieldsOf } from '../request-body';
 import { datesWithin, requestedCycle } from '../requested-cycle';
 import { loadCycleStartDay } from '../settings/cycle-start-day';
@@ -28,10 +28,14 @@ function budgetStatus(budgetSatang: number | null, spending: FoodSpending, cycle
       spentTodaySatang,
       todayAgainstDailyAllowanceSatang: null,
       remainingDailyAllowanceSatang: null,
+      expectedSpentSatang: null,
+      againstExpectedSatang: null,
     };
   }
   const dailyAllowanceSatang = divideRoundingHalfAwayFromZero(budgetSatang, cycle.days);
-  const daysLeftWithToday = cycle.days - daysElapsed(cycle, today) + 1;
+  const daysPassed = daysElapsed(cycle, today);
+  const daysLeftWithToday = cycle.days - daysPassed + 1;
+  const expectedSpentSatang = expectedSpentBy(budgetSatang, daysPassed, cycle.days);
   const leftBeforeTodaySatang = budgetSatang - (spending.spentSatang - spending.spentTodaySatang);
   return {
     budgetSatang,
@@ -44,6 +48,8 @@ function budgetStatus(budgetSatang: number | null, spending: FoodSpending, cycle
     remainingDailyAllowanceSatang: todayIsInCycle
       ? divideRoundingHalfAwayFromZero(Math.max(leftBeforeTodaySatang, 0), daysLeftWithToday)
       : null,
+    expectedSpentSatang,
+    againstExpectedSatang: expectedSpentSatang - spending.spentSatang,
   };
 }
 
@@ -70,16 +76,21 @@ export class FoodBudgetController {
 
     return {
       cycle,
-      members: members.map((member) => ({
-        member,
-        ...budgetStatus(
+      today: isWithin(cycle, today) ? today : null,
+      members: members.map((member) => {
+        const status = budgetStatus(
           budgets.find((budget) => budget.memberId === member.id)?.amountSatang ?? null,
           foodSpendingOf(foodEntries, member.id, storedDateOf(today)),
           cycle,
           today,
-        ),
-        ...foodBreakdownOf(foodEntries, member.id),
-      })),
+        );
+        return {
+          member,
+          ...status,
+          ...foodBreakdownOf(foodEntries, member.id),
+          dailyFood: dailyFoodOf(foodEntries, { memberId: member.id, budgetSatang: status.budgetSatang, cycle, today }),
+        };
+      }),
     };
   }
 

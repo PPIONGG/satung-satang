@@ -11,18 +11,18 @@ export function BudgetBar({
   description,
   budgetSatang,
   spentSatang,
-  daysPassed,
-  daysInCycle,
+  expectedSpentSatang,
   colour = 'ok',
+  showsWord = true,
 }: {
   description: string;
   budgetSatang: number;
   spentSatang: number;
-  daysPassed: number;
-  daysInCycle: number;
+  expectedSpentSatang: number;
   colour?: ChartColour;
+  showsWord?: boolean;
 }) {
-  const pace = budgetPace({ budgetSatang, spentSatang, daysPassed, daysInCycle });
+  const pace = budgetPace({ budgetSatang, spentSatang, expectedSpentSatang });
   const word = overWord[pace.state];
 
   return (
@@ -40,7 +40,7 @@ export function BudgetBar({
           style={{ left: `${pace.line * 100}%` }}
         />
       </div>
-      {word && <span className="shrink-0 text-caption font-semibold text-over">{word}</span>}
+      {word && showsWord && <span className="shrink-0 text-caption font-semibold text-over">{word}</span>}
     </div>
   );
 }

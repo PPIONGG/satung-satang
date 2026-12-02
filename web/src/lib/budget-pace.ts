@@ -6,19 +6,20 @@ export interface BudgetPace {
   state: PaceState;
 }
 
+function shareOfBudget(satang: number, budgetSatang: number): number {
+  return Math.min(satang / budgetSatang, 1);
+}
+
 export function budgetPace({
   budgetSatang,
   spentSatang,
-  daysPassed,
-  daysInCycle,
+  expectedSpentSatang,
 }: {
   budgetSatang: number;
   spentSatang: number;
-  daysPassed: number;
-  daysInCycle: number;
+  expectedSpentSatang: number;
 }): BudgetPace {
-  const spentPastLine = spentSatang * daysInCycle > budgetSatang * daysPassed;
-  const state: PaceState = spentSatang > budgetSatang ? 'over' : spentPastLine ? 'ahead' : 'within';
-  const fill = budgetSatang > 0 ? Math.min(spentSatang / budgetSatang, 1) : spentSatang > 0 ? 1 : 0;
-  return { fill, line: daysPassed / daysInCycle, state };
+  const state: PaceState = spentSatang > budgetSatang ? 'over' : spentSatang > expectedSpentSatang ? 'ahead' : 'within';
+  if (budgetSatang <= 0) return { fill: spentSatang > 0 ? 1 : 0, line: 0, state };
+  return { fill: shareOfBudget(spentSatang, budgetSatang), line: shareOfBudget(expectedSpentSatang, budgetSatang), state };
 }

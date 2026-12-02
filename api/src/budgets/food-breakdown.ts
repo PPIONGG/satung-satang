@@ -1,4 +1,7 @@
 import type { MealKind } from '@prisma/client';
+import { type Cycle, datesOf } from '../cycle';
+import { divideRoundingHalfAwayFromZero } from '../money';
+import { calendarDateOf } from '../thai-time';
 
 export interface FoodSpendingEntry {
   date: Date;
@@ -38,4 +41,31 @@ export function foodBreakdownOf(entries: FoodSpendingEntry[], memberId: string) 
     else bySharing.soloMealSatang += shareSatang;
   }
   return { byMealKind, bySharing };
+}
+
+export function expectedSpentBy(budgetSatang: number, daysPassed: number, daysInCycle: number): number {
+  return divideRoundingHalfAwayFromZero(budgetSatang * daysPassed, daysInCycle);
+}
+
+export interface MemberInCycle {
+  memberId: string;
+  budgetSatang: number | null;
+  cycle: Cycle;
+  today: string;
+}
+
+export function dailyFoodOf(entries: FoodSpendingEntry[], { memberId, budgetSatang, cycle, today }: MemberInCycle) {
+  const spentOn = new Map<string, number>();
+  for (const entry of entries) {
+    const date = calendarDateOf(entry.date);
+    spentOn.set(date, (spentOn.get(date) ?? 0) + shareOf(entry, memberId));
+  }
+  let spentSoFarSatang = 0;
+  return datesOf(cycle).map((date, index) => {
+    const expectedSoFarSatang = budgetSatang === null ? null : expectedSpentBy(budgetSatang, index + 1, cycle.days);
+    if (date > today) return { date, spentSatang: null, spentSoFarSatang: null, expectedSoFarSatang };
+    const spentSatang = spentOn.get(date) ?? 0;
+    spentSoFarSatang += spentSatang;
+    return { date, spentSatang, spentSoFarSatang, expectedSoFarSatang };
+  });
 }

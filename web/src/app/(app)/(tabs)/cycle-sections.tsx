@@ -22,14 +22,10 @@ export function InlineFigure({ label, satang }: { label: string; satang: number 
 export function FoodBudgets({
   rows,
   household,
-  daysPassed,
-  daysInCycle,
   href,
 }: {
   rows: MemberFoodBudget[];
   household: HouseholdMember[];
-  daysPassed: number;
-  daysInCycle: number;
   href: string;
 }) {
   return (
@@ -57,15 +53,14 @@ export function FoodBudgets({
                 description={`งบค่ากินของ${row.member.displayName}`}
                 budgetSatang={row.budgetSatang}
                 spentSatang={row.spentSatang}
-                daysPassed={daysPassed}
-                daysInCycle={daysInCycle}
+                expectedSpentSatang={row.expectedSpentSatang ?? 0}
                 colour={memberColours(slot).bar}
               />
             )}
           </div>
         );
       })}
-      <LegendLine>เส้นบอกว่าถึงวันนี้ควรใช้ถึงไหน</LegendLine>
+      <LegendLine swatch="budget-line">เส้นบอกว่าถึงวันนี้ควรใช้ถึงไหน</LegendLine>
     </div>
   );
 }
