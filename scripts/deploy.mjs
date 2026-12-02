@@ -1,4 +1,5 @@
 import { execFileSync } from 'node:child_process';
+import { waitForStatus } from './wait-for-status.mjs';
 
 const HOST = 'satung-vps';
 const APP_DIR = '/srv/satung-satang';
@@ -37,12 +38,10 @@ onVps(`cd ${APP_DIR} && ${COMPOSE} up -d --build --quiet-pull 2>&1 | tail -3`);
 
 const domain = onVps("grep '^SATUNG_DOMAIN=' /srv/proxy/.env | cut -d= -f2");
 const statusOf = (path) => onVps(`curl -s -o /dev/null -w '%{http_code}' https://${domain}${path}`);
-let login = '';
-for (let attempt = 0; attempt < 15 && login !== '200'; attempt++) {
-  login = statusOf('/login');
-  if (login !== '200') run('sleep', ['2']);
-}
-const apiWithoutSession = statusOf('/api/status');
+const untilAnswers = (path, expected) =>
+  waitForStatus({ read: () => statusOf(path), expected, attempts: 15, pause: () => run('sleep', ['2']) });
+const login = untilAnswers('/login', '200');
+const apiWithoutSession = untilAnswers('/api/status', '401');
 console.log(onVps(`cd ${APP_DIR} && ${COMPOSE} ps --format '{{.Service}} {{.Status}}'`));
 console.log(onVps(`cd ${APP_DIR} && ${COMPOSE} logs --tail 20 api | grep -iE 'migration|listening|error' | tail -3`));
 if (login !== '200' || apiWithoutSession !== '401') {

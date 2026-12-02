@@ -65,7 +65,7 @@ pnpm deploy:vps
 2. สั่งสำรองฐานข้อมูลบน VPS
 3. `git pull --ff-only` บน VPS แล้วตรวจว่าได้ commit เดียวกัน
 4. `docker compose -f docker-compose.prod.yml up -d --build`
-5. ตรวจว่า `/login` ตอบ 200 และ `/api/status` ที่ไม่มี session ตอบ 401 แล้วพิมพ์สถานะ container กับ log ของ API
+5. รอจน `/login` ตอบ 200 แล้วรอจน `/api/status` ที่ไม่มี session ตอบ 401 อย่างละไม่เกิน 15 ครั้ง ห่างกัน 2 วินาที เพราะ API อาจยังไม่พร้อมแม้หน้าเว็บขึ้นแล้ว จากนั้นพิมพ์สถานะ container กับ log ของ API
 
 API ใช้ migration ล่าสุดกับฐานข้อมูลเองตอนเริ่ม ข้อมูลอยู่ใน volume `satung-satang_db-data` จึงไม่หายเมื่อ deploy ซ้ำหรือเริ่ม container ใหม่ ห้ามใช้ `docker compose down -v` เพราะจะลบ volume นี้
 
