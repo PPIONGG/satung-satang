@@ -52,20 +52,41 @@ docker compose -f docker-compose.prod.yml exec api node dist/cli/create-member.j
 
 ## Deploy เวอร์ชันใหม่
 
-รันจากเครื่องนักพัฒนาที่ root ของ repo โดยอยู่บน `main` ที่ push แล้ว:
+push ขึ้น `main` แล้วรอ เมื่อ CI ของ commit นั้นผ่าน workflow `Deploy` (`.github/workflows/deploy.yml`) จะ deploy ให้เอง (ADR 0021) ดูผลได้ในหน้า Actions และ GitHub ส่งอีเมลเมื่อ deploy ล้ม
+
+ทั้ง workflow และคำสั่งด้วยมือรัน `deploy/vps/deploy.sh` บน VPS ซึ่งทำตามลำดับนี้ และหยุดทันทีเมื่อขั้นไหนไม่ผ่าน:
+
+1. ไม่ทำอะไรถ้า commit ที่สั่งไม่ใช่ปลายสุดของ `origin/main` แล้ว (commit ใหม่กว่าจะ deploy แทน) หรือขึ้นอยู่แล้ว
+2. ดูไฟล์ที่เปลี่ยนจาก commit ที่ขึ้นอยู่ (`deploy/vps/classify-changes.sh`):
+   - **มี migration ใหม่ใน `api/prisma/migrations/`:** workflow หยุดและขึ้นสีแดง ต้อง deploy ด้วยมือ
+   - **ไม่แตะสิ่งที่ build เป็น image** (`api/`, `web/`, `package.json`, `pnpm-workspace.yaml`, `pnpm-lock.yaml`, `docker-compose.prod.yml`): เลื่อน checkout บน VPS ไปที่ commit ใหม่โดยไม่ build
+3. สั่งสำรองฐานข้อมูลบน VPS
+4. `git merge --ff-only` ไปที่ commit นั้น
+5. `docker compose -f docker-compose.prod.yml up -d --build`
+6. รอจน `/login` ตอบ 200 แล้วรอจน `/api/status` ที่ไม่มี session ตอบ 401 อย่างละไม่เกิน 15 ครั้ง ห่างกัน 2 วินาที (`deploy/vps/wait-for-status.sh`) เพราะ API อาจยังไม่พร้อมแม้หน้าเว็บขึ้นแล้ว จากนั้นพิมพ์สถานะ container กับ log ของ API
+
+### deploy ด้วยมือ
+
+ใช้เมื่อ commit มี migration ใหม่ หรือเมื่อ workflow ล้มแล้วอยากสั่งซ้ำ รันจากเครื่องนักพัฒนาที่ root ของ repo โดยอยู่บน `main` ที่ push แล้ว:
 
 ```sh
 pnpm deploy:vps --check
 pnpm deploy:vps
 ```
 
-`scripts/deploy.mjs` ทำตามลำดับนี้ และหยุดทันทีเมื่อขั้นไหนไม่ผ่าน:
+`scripts/deploy.mjs` ไม่ยอม deploy ถ้า `HEAD` ไม่ตรงกับ `origin/main` หรือ CI ของ commit นั้นยังไม่เขียว (`--check` หยุดหลังขั้นนี้) แล้วส่ง `deploy/vps/deploy.sh` จากเครื่องไปรันบน VPS ซึ่งยอมให้ migration ขึ้นได้
 
-1. ไม่ยอม deploy ถ้า `HEAD` ไม่ตรงกับ `origin/main` หรือ CI ของ commit นั้นยังไม่เขียว `--check` หยุดหลังขั้นนี้
-2. สั่งสำรองฐานข้อมูลบน VPS
-3. `git pull --ff-only` บน VPS แล้วตรวจว่าได้ commit เดียวกัน
-4. `docker compose -f docker-compose.prod.yml up -d --build`
-5. รอจน `/login` ตอบ 200 แล้วรอจน `/api/status` ที่ไม่มี session ตอบ 401 อย่างละไม่เกิน 15 ครั้ง ห่างกัน 2 วินาที เพราะ API อาจยังไม่พร้อมแม้หน้าเว็บขึ้นแล้ว จากนั้นพิมพ์สถานะ container กับ log ของ API
+### ตั้ง deploy อัตโนมัติครั้งแรก
+
+workflow ใช้ SSH key ที่ VPS ยอมให้รันได้แค่ `deploy/vps/deploy.sh --from-ci` (ตั้งด้วย `restrict,command=` ใน `authorized_keys`) key อยู่ใน secrets ของ environment `production` บน GitHub ซึ่งรับ deploy จาก `main` เท่านั้น:
+
+| secret | ค่า |
+| --- | --- |
+| `DEPLOY_SSH_KEY` | private key ของ key ที่จำกัดคำสั่งแล้ว |
+| `DEPLOY_HOST` | ชื่อหรือ IP ของ VPS |
+| `DEPLOY_KNOWN_HOSTS` | host key ของ VPS จาก `~/.ssh/known_hosts` |
+
+ต้อง deploy ด้วยมือหนึ่งครั้งก่อน ให้ `deploy/vps/deploy.sh` อยู่บน VPS แล้วจึงสร้าง key ใส่ `authorized_keys` และตั้ง secrets ถ้าจะเปลี่ยน key ให้ทำขั้นเหล่านี้ซ้ำ แล้วลบบรรทัดของ key เก่าออกจาก `authorized_keys`
 
 API ใช้ migration ล่าสุดกับฐานข้อมูลเองตอนเริ่ม ข้อมูลอยู่ใน volume `satung-satang_db-data` จึงไม่หายเมื่อ deploy ซ้ำหรือเริ่ม container ใหม่ ห้ามใช้ `docker compose down -v` เพราะจะลบ volume นี้
 

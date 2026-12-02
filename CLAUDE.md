@@ -20,4 +20,4 @@ Create every migration with `pnpm --filter api db:new-migration <name>`. It runs
 
 ## Production
 
-Deploy with `pnpm deploy:vps`. To read or add data on the live site, use `pnpm prod:sql` and `pnpm prod:entries`. See `docs/deploy.md`.
+A push to `main` deploys itself once CI passes. A commit that adds a migration stops there and needs `pnpm deploy:vps`, run only when the owner says so. To read or add data on the live site, use `pnpm prod:sql` and `pnpm prod:entries`. See `docs/deploy.md`.
