@@ -1,5 +1,5 @@
 import { Body, Controller, Delete, Get, HttpCode, HttpStatus, Inject, Param, Put, Query } from '@nestjs/common';
-import type { Category } from '@prisma/client';
+import type { BudgetScope, Category } from '@prisma/client';
 import { ApiError } from '../api-error';
 import { Member } from '../auth/auth.guard';
 import { inSetOrder } from '../categories/categories.controller';
@@ -15,9 +15,9 @@ import { fieldsOf } from '../request-body';
 import { datesWithin, requestedCycle } from '../requested-cycle';
 import { loadCycleStartDay } from '../settings/cycle-start-day';
 import { thaiDate } from '../thai-time';
-import { budgetsOfCycle, recordPersonalBudgetChange } from './budget-history';
+import { type BudgetHolderAmount, budgetsOfCycle, recordBudgetChange } from './budget-history';
 
-function personalBudgetStatus(budgetSatang: number, spentSatang: number) {
+function budgetStatus(budgetSatang: number, spentSatang: number) {
   const overBudget = spentSatang > budgetSatang;
   return {
     budgetSatang,
@@ -44,6 +44,24 @@ function parseMemberAmounts(raw: unknown, householdIds: readonly string[]): Map<
   return amounts;
 }
 
+function parseScope(raw: unknown): BudgetScope {
+  if (raw === undefined || raw === 'PERSONAL') return 'PERSONAL';
+  if (raw === 'HOUSEHOLD') return 'HOUSEHOLD';
+  throw new ApiError(400, 'INVALID_BUDGET_SCOPE', 'เลือกว่าเป็นงบรายคนหรืองบรวมของบ้าน');
+}
+
+type BudgetAmounts = { scope: 'PERSONAL'; memberAmounts: Map<string, number> } | { scope: 'HOUSEHOLD'; amountSatang: number };
+
+function amountsOfEveryHolder(householdMemberIds: readonly string[], amounts: BudgetAmounts | null): BudgetHolderAmount[] {
+  return [
+    ...householdMemberIds.map((memberId) => ({
+      memberId,
+      amountSatang: amounts?.scope === 'PERSONAL' ? (amounts.memberAmounts.get(memberId) ?? null) : null,
+    })),
+    { memberId: null, amountSatang: amounts?.scope === 'HOUSEHOLD' ? amounts.amountSatang : null },
+  ];
+}
+
 @Controller('budgets')
 export class BudgetsController {
   constructor(
@@ -56,25 +74,24 @@ export class BudgetsController {
     const now = this.clock.now();
     const today = thaiDate(now);
     const { cycle } = requestedCycle(dateInCycle, now, await loadCycleStartDay(this.prisma));
-    const [members, values] = await Promise.all([
-      householdMembersSeenBy(this.prisma, viewer.id),
-      budgetsOfCycle(this.prisma, cycle, { scope: 'PERSONAL' }),
-    ]);
+    const [members, values] = await Promise.all([householdMembersSeenBy(this.prisma, viewer.id), budgetsOfCycle(this.prisma, cycle)]);
     const categoryIds = [...new Set(values.map((value) => value.categoryId))];
     const [categories, expenses] = await Promise.all([
       this.prisma.category.findMany({ where: { id: { in: categoryIds } }, orderBy: inSetOrder, select: { id: true, name: true, hidden: true, key: true } }),
       this.prisma.entry.findMany({
         where: { categoryId: { in: categoryIds }, date: datesWithin(cycle) },
-        select: { categoryId: true, shares: { select: { memberId: true, amountSatang: true } } },
+        select: { categoryId: true, totalSatang: true, shares: { select: { memberId: true, amountSatang: true } } },
       }),
     ]);
 
+    const expensesOf = (categoryId: string) => expenses.filter((expense) => expense.categoryId === categoryId);
     const spentBy = (categoryId: string, memberId: string) =>
-      expenses
-        .filter((expense) => expense.categoryId === categoryId)
+      expensesOf(categoryId)
         .flatMap((expense) => expense.shares)
         .filter((share) => share.memberId === memberId)
         .reduce((spentSatang, share) => spentSatang + share.amountSatang, 0);
+    const spentByHousehold = (categoryId: string) =>
+      expensesOf(categoryId).reduce((spentSatang, expense) => spentSatang + expense.totalSatang, 0);
 
     return {
       cycle,
@@ -82,13 +99,24 @@ export class BudgetsController {
       changeable: cycle.end >= today,
       budgets: categories.map(({ key, ...category }) => {
         const ofCategory = values.filter((value) => value.categoryId === category.id);
-        return {
+        const common = {
           category: { ...category, system: isFoodAndDrinks({ key }) },
-          scope: 'PERSONAL' as const,
           dailyAllowanceEnabled: ofCategory.some((value) => value.dailyAllowanceEnabled),
+        };
+        const householdValue = ofCategory.find((value) => value.scope === 'HOUSEHOLD');
+        if (householdValue) {
+          return {
+            ...common,
+            scope: 'HOUSEHOLD' as const,
+            household: budgetStatus(householdValue.amountSatang, spentByHousehold(category.id)),
+          };
+        }
+        return {
+          ...common,
+          scope: 'PERSONAL' as const,
           members: members.flatMap((member) => {
             const value = ofCategory.find((candidate) => candidate.memberId === member.id);
-            return value ? [{ member, ...personalBudgetStatus(value.amountSatang, spentBy(category.id, member.id)) }] : [];
+            return value ? [{ member, ...budgetStatus(value.amountSatang, spentBy(category.id, member.id)) }] : [];
           }),
         };
       }),
@@ -100,24 +128,33 @@ export class BudgetsController {
     const category = await this.existingCategory(categoryId);
     if (category.kind !== 'EXPENSE') throw new ApiError(400, 'NOT_EXPENSE_CATEGORY', 'ตั้งงบได้เฉพาะหมวดรายจ่าย');
     if (category.hidden) throw new ApiError(400, 'CATEGORY_HIDDEN', 'หมวดนี้ซ่อนอยู่ ตั้งงบไม่ได้');
-    const household = await this.prisma.member.findMany({ select: { id: true } });
-    const amounts = parseMemberAmounts(
-      fieldsOf(body).members,
-      household.map((member) => member.id),
-    );
+    const householdMemberIds = await this.householdMemberIds();
+    const fields = fieldsOf(body);
+    const scope = parseScope(fields.scope);
+    if (scope === 'HOUSEHOLD' && isFoodAndDrinks(category)) {
+      throw new ApiError(400, 'FOOD_BUDGET_PERSONAL_ONLY', 'งบค่ากินตั้งได้แค่งบรายคน');
+    }
+    const amounts: BudgetAmounts =
+      scope === 'HOUSEHOLD'
+        ? { scope, amountSatang: parseBahtAmount(fields.amount) }
+        : { scope, memberAmounts: parseMemberAmounts(fields.members, householdMemberIds) };
 
-    await recordPersonalBudgetChange(this.prisma, {
+    await recordBudgetChange(this.prisma, {
       categoryId: category.id,
       dailyAllowanceEnabled: isFoodAndDrinks(category),
-      amounts: household.map((member) => ({ memberId: member.id, amountSatang: amounts.get(member.id) ?? null })),
+      amounts: amountsOfEveryHolder(householdMemberIds, amounts),
       updatedById: editor.id,
       updatedAt: this.clock.now(),
     });
     return {
-      budget: {
-        categoryId: category.id,
-        members: [...amounts].map(([memberId, budgetSatang]) => ({ memberId, budgetSatang })),
-      },
+      budget:
+        amounts.scope === 'HOUSEHOLD'
+          ? { categoryId: category.id, scope: amounts.scope, budgetSatang: amounts.amountSatang }
+          : {
+              categoryId: category.id,
+              scope: amounts.scope,
+              members: [...amounts.memberAmounts].map(([memberId, budgetSatang]) => ({ memberId, budgetSatang })),
+            },
     };
   }
 
@@ -127,16 +164,20 @@ export class BudgetsController {
     const category = await this.existingCategory(categoryId);
     const now = this.clock.now();
     const currentCycle = cycleOf(thaiDate(now), await loadCycleStartDay(this.prisma));
-    const current = await budgetsOfCycle(this.prisma, currentCycle, { categoryId: category.id, scope: 'PERSONAL' });
+    const current = await budgetsOfCycle(this.prisma, currentCycle, { categoryId: category.id });
     if (current.length === 0) throw new ApiError(404, 'BUDGET_NOT_FOUND', 'หมวดนี้ไม่มีงบในรอบบัญชีนี้');
-
-    await recordPersonalBudgetChange(this.prisma, {
+    await recordBudgetChange(this.prisma, {
       categoryId: category.id,
       dailyAllowanceEnabled: isFoodAndDrinks(category),
-      amounts: current.flatMap((value) => (value.memberId === null ? [] : [{ memberId: value.memberId, amountSatang: null }])),
+      amounts: amountsOfEveryHolder(await this.householdMemberIds(), null),
       updatedById: editor.id,
       updatedAt: now,
     });
+  }
+
+  private async householdMemberIds(): Promise<string[]> {
+    const members = await this.prisma.member.findMany({ select: { id: true } });
+    return members.map((member) => member.id);
   }
 
   private async existingCategory(id: string): Promise<Category> {

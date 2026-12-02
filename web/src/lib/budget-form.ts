@@ -1,4 +1,4 @@
-import type { CategoryChoice } from './api';
+import type { BudgetScope, CategoryChoice } from './api';
 
 export function categoriesToBudget(
   categories: readonly CategoryChoice[],
@@ -13,4 +13,19 @@ export function budgetMembersOf(amountsByMember: Record<string, string>): { memb
     const amount = text.trim();
     return amount === '' ? [] : [{ memberId, amount }];
   });
+}
+
+export type BudgetRequest = { scope: 'PERSONAL'; members: { memberId: string; amount: string }[] } | { scope: 'HOUSEHOLD'; amount: string };
+
+export function budgetRequestOf(form: {
+  scope: BudgetScope;
+  memberAmounts: Record<string, string>;
+  householdAmount: string;
+}): BudgetRequest | null {
+  if (form.scope === 'HOUSEHOLD') {
+    const amount = form.householdAmount.trim();
+    return amount === '' ? null : { scope: 'HOUSEHOLD', amount };
+  }
+  const members = budgetMembersOf(form.memberAmounts);
+  return members.length === 0 ? null : { scope: 'PERSONAL', members };
 }

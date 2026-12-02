@@ -61,6 +61,36 @@ test('a budget set for one member of another category shows how far over it they
   await expect(travelBudget(page).getByText('เกินงบ ฿120')).toBeVisible();
 });
 
+test('a household budget counts the full amount of a shared expense in one bar', async ({ page }) => {
+  await page.goto('/budgets');
+  await page.getByRole('button', { name: 'เพิ่มงบ' }).click();
+  const panel = page.getByRole('dialog', { name: 'เพิ่มงบ' });
+  await panel.getByRole('button', { name: 'เดินทางสมมุติ' }).click();
+  await panel.getByRole('button', { name: 'งบรวมของบ้าน' }).click();
+  await panel.getByLabel('งบของทั้งบ้าน').fill('1000');
+  await panel.getByRole('button', { name: 'บันทึกงบ' }).click();
+  await expect(panel).toBeHidden();
+  await expect(travelBudget(page)).toContainText('ทั้งบ้านใช้ไป ฿0 จาก ฿1,000');
+
+  await page.getByRole('button', { name: 'บันทึกรายการใหม่' }).click();
+  const recordPanel = page.getByRole('dialog', { name: 'บันทึกรายการ' });
+  await recordPanel.getByLabel('จำนวนเงิน').fill('1240');
+  await recordPanel.getByRole('button', { name: 'เดินทางสมมุติ' }).click();
+  await recordPanel.getByLabel('ชื่อรายการ').fill('ค่ารถสมมุติ');
+  await recordPanel.getByRole('button', { name: 'หารครึ่ง' }).click();
+  await recordPanel.getByRole('button', { name: 'บันทึก', exact: true }).click();
+  await expect(recordPanel).toBeHidden();
+
+  await expect(travelBudget(page)).toContainText('ใช้ไป ฿1,240 จาก ฿1,000');
+  await expect(travelBudget(page).getByText('เกินงบ ฿240')).toBeVisible();
+  await expect(travelBudget(page)).not.toContainText(MEMBER_1.displayName);
+
+  await page.getByRole('button', { name: 'แก้งบเดินทางสมมุติ' }).click();
+  const editPanel = page.getByRole('dialog', { name: 'แก้งบเดินทางสมมุติ' });
+  await expect(editPanel.getByRole('button', { name: 'งบรวมของบ้าน' })).toHaveAttribute('aria-pressed', 'true');
+  await expect(editPanel.getByLabel('งบของทั้งบ้าน')).toHaveValue('1000');
+});
+
 test('tapping a budget changes it for both members, and removing it asks first', async ({ page }) => {
   const budget = await page.request.put(`/api/budgets/${travelId}`, {
     data: { members: [{ memberId: household.member1.id, amount: '500' }] },

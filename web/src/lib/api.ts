@@ -136,8 +136,7 @@ export interface FoodBudget {
   members: MemberFoodBudget[];
 }
 
-export interface MemberBudget {
-  member: MemberWithSlot;
+export interface BudgetStatus {
   budgetSatang: number;
   spentSatang: number;
   remainingSatang: number;
@@ -145,12 +144,16 @@ export interface MemberBudget {
   overBudgetSatang: number | null;
 }
 
-export interface CategoryBudget {
-  category: Category & { hidden: boolean; system: boolean };
-  scope: 'PERSONAL';
-  dailyAllowanceEnabled: boolean;
-  members: MemberBudget[];
+export interface MemberBudget extends BudgetStatus {
+  member: MemberWithSlot;
 }
+
+export type BudgetScope = 'PERSONAL' | 'HOUSEHOLD';
+
+export type CategoryBudget = {
+  category: Category & { hidden: boolean; system: boolean };
+  dailyAllowanceEnabled: boolean;
+} & ({ scope: 'PERSONAL'; members: MemberBudget[] } | { scope: 'HOUSEHOLD'; household: BudgetStatus });
 
 export interface Budgets {
   cycle: Cycle;

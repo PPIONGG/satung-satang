@@ -26,24 +26,35 @@ export async function budgetsOfCycle(db: BudgetDb, cycle: Cycle, where: Prisma.B
   return [...latestByHolder.values()].flatMap(({ amountSatang, ...row }) => (amountSatang === null ? [] : [{ ...row, amountSatang }]));
 }
 
-export interface PersonalBudgetChange {
+export interface BudgetHolderAmount {
+  memberId: string | null;
+  amountSatang: number | null;
+}
+
+export interface BudgetChange {
   categoryId: string;
   dailyAllowanceEnabled: boolean;
-  amounts: { memberId: string; amountSatang: number | null }[];
+  amounts: BudgetHolderAmount[];
   updatedById: string;
   updatedAt: Date;
 }
 
-export async function recordPersonalBudgetChange(db: BudgetDb, change: PersonalBudgetChange): Promise<void> {
+function lockOrder(a: BudgetHolderAmount, b: BudgetHolderAmount): number {
+  if (a.memberId === null || b.memberId === null) return a.memberId === b.memberId ? 0 : a.memberId === null ? 1 : -1;
+  return a.memberId.localeCompare(b.memberId);
+}
+
+export async function recordBudgetChange(db: BudgetDb, change: BudgetChange): Promise<void> {
   const effectiveFrom = thaiDate(change.updatedAt);
-  const inLockOrder = [...change.amounts].sort((a, b) => a.memberId.localeCompare(b.memberId));
+  const inLockOrder = [...change.amounts].sort(lockOrder);
   await db.$transaction(
-    inLockOrder.map(
-      ({ memberId, amountSatang }) => db.$executeRaw`
+    inLockOrder.map(({ memberId, amountSatang }) => {
+      const scope: BudgetScope = memberId === null ? 'HOUSEHOLD' : 'PERSONAL';
+      return db.$executeRaw`
         INSERT INTO "Budget" ("id", "categoryId", "memberId", "scope", "effectiveFrom", "amountSatang", "dailyAllowanceEnabled", "updatedById", "updatedAt")
-        VALUES (gen_random_uuid(), ${change.categoryId}::uuid, ${memberId}::uuid, 'PERSONAL', ${effectiveFrom}::date, ${amountSatang}, ${change.dailyAllowanceEnabled}, ${change.updatedById}::uuid, ${change.updatedAt})
+        VALUES (gen_random_uuid(), ${change.categoryId}::uuid, ${memberId}::uuid, ${scope}::"BudgetScope", ${effectiveFrom}::date, ${amountSatang}, ${change.dailyAllowanceEnabled}, ${change.updatedById}::uuid, ${change.updatedAt})
         ON CONFLICT ("categoryId", "memberId", "effectiveFrom")
-        DO UPDATE SET "amountSatang" = EXCLUDED."amountSatang", "updatedById" = EXCLUDED."updatedById", "updatedAt" = EXCLUDED."updatedAt"`,
-    ),
+        DO UPDATE SET "amountSatang" = EXCLUDED."amountSatang", "updatedById" = EXCLUDED."updatedById", "updatedAt" = EXCLUDED."updatedAt"`;
+    }),
   );
 }

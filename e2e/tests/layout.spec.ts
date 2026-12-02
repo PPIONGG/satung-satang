@@ -37,6 +37,11 @@ test.beforeEach(async ({ page }) => {
     data: { amount: '620', categoryId: travelId, title: 'ค่ารถสมมุติ', splitMethod: 'SOLO', soloMemberId: household.member1.id },
   });
   expect(overBudget.ok()).toBe(true);
+  const shopping = await page.request.post('/api/categories', { data: { kind: 'EXPENSE', name: 'ช้อปปิ้งสมมุติ' } });
+  const householdBudget = await page.request.put(`/api/budgets/${(await shopping.json()).category.id}`, {
+    data: { scope: 'HOUSEHOLD', amount: '2000' },
+  });
+  expect(householdBudget.ok()).toBe(true);
 });
 
 for (const { width, menu } of WIDTHS) {

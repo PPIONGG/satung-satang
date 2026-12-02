@@ -1,12 +1,13 @@
 'use client';
 
 import { useRouter } from 'next/navigation';
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { type ReactNode, useCallback, useEffect, useRef, useState } from 'react';
 import { BudgetBar } from '@/components/charts/budget-bar';
 import { MemberMark } from '@/components/member-mark';
 import { cardClass, secondaryButtonClass } from '@/components/page-parts';
 import { SidePanel } from '@/components/side-panel';
-import type { CategoryBudget, CategoryChoice, MemberBudget, MemberWithSlot } from '@/lib/api';
+import type { ChartColour } from '@/components/charts/chart-colour';
+import type { BudgetStatus, CategoryBudget, CategoryChoice, MemberWithSlot } from '@/lib/api';
 import { formatBaht } from '@/lib/format';
 import { memberColours, memberSlotOf } from '@/lib/member-slot';
 import { cn } from '@/lib/utils';
@@ -142,37 +143,60 @@ function OtherBudgetCard({
         )}
         {category.hidden && <span className="text-caption text-ink-2">หมวดนี้ซ่อนอยู่</span>}
       </span>
-      {budget.members.map((row) => (
-        <MemberBudgetLine key={row.member.id} categoryName={category.name} row={row} household={household} />
-      ))}
+      {budget.scope === 'HOUSEHOLD' ? (
+        <BudgetLine
+          label="ทั้งบ้าน"
+          description={`งบ${category.name}ของทั้งบ้าน`}
+          status={budget.household}
+          colour="category-bar"
+        />
+      ) : (
+        budget.members.map((row) => {
+          const slot = memberSlotOf(household, row.member.id);
+          return (
+            <BudgetLine
+              key={row.member.id}
+              label={
+                <>
+                  <MemberMark slot={slot} />
+                  {row.member.displayName}
+                </>
+              }
+              description={`งบ${category.name}ของ${row.member.displayName}`}
+              status={row}
+              colour={memberColours(slot).bar}
+            />
+          );
+        })
+      )}
     </li>
   );
 }
 
-function MemberBudgetLine({ categoryName, row, household }: { categoryName: string; row: MemberBudget; household: MemberWithSlot[] }) {
-  const slot = memberSlotOf(household, row.member.id);
+function BudgetLine({
+  label,
+  description,
+  status,
+  colour,
+}: {
+  label: ReactNode;
+  description: string;
+  status: BudgetStatus;
+  colour: ChartColour;
+}) {
   return (
     <div className="flex flex-col gap-2">
       <div className="flex flex-wrap items-baseline justify-between gap-x-3">
-        <span className="flex items-center gap-2 text-body">
-          <MemberMark slot={slot} />
-          {row.member.displayName}
-        </span>
+        <span className="flex items-center gap-2 text-body">{label}</span>
         <span className="money text-caption text-ink-2">
-          ใช้ไป {formatBaht(row.spentSatang)} จาก {formatBaht(row.budgetSatang)}
+          ใช้ไป {formatBaht(status.spentSatang)} จาก {formatBaht(status.budgetSatang)}
         </span>
       </div>
-      <BudgetBar
-        description={`งบ${categoryName}ของ${row.member.displayName}`}
-        budgetSatang={row.budgetSatang}
-        spentSatang={row.spentSatang}
-        colour={memberColours(slot).bar}
-        showsWord={false}
-      />
-      {row.overBudgetSatang !== null ? (
-        <span className="money text-label font-semibold text-over">เกินงบ {formatBaht(row.overBudgetSatang)}</span>
+      <BudgetBar description={description} budgetSatang={status.budgetSatang} spentSatang={status.spentSatang} colour={colour} showsWord={false} />
+      {status.overBudgetSatang !== null ? (
+        <span className="money text-label font-semibold text-over">เกินงบ {formatBaht(status.overBudgetSatang)}</span>
       ) : (
-        <span className="money text-label text-ink-2">เหลือ {formatBaht(row.remainingSatang)}</span>
+        <span className="money text-label text-ink-2">เหลือ {formatBaht(status.remainingSatang)}</span>
       )}
     </div>
   );

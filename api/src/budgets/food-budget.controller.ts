@@ -9,7 +9,7 @@ import { householdMembersSeenBy } from '../members/household-members';
 import type { CurrentMember } from '../members/member';
 import { divideRoundingHalfAwayFromZero, parseBahtAmount } from '../money';
 import { PrismaService } from '../prisma.service';
-import { budgetsOfCycle, recordPersonalBudgetChange } from './budget-history';
+import { budgetsOfCycle, recordBudgetChange } from './budget-history';
 import { foodAllowanceOf } from './food-allowance';
 import { budgetForDays, dailyFoodOf, foodBreakdownOf, type FoodSpending, foodSpendingOf } from './food-breakdown';
 import { fieldsOf } from '../request-body';
@@ -105,7 +105,7 @@ export class FoodBudgetController {
     const food = await this.prisma.category.findUnique({ where: { key: FOOD_AND_DRINKS_KEY } });
     if (!food) throw new ApiError(409, 'FOOD_CATEGORY_MISSING', 'ยังไม่มีหมวดอาหารและเครื่องดื่ม ให้สร้างหมวดตั้งต้นก่อน');
 
-    await recordPersonalBudgetChange(this.prisma, {
+    await recordBudgetChange(this.prisma, {
       categoryId: food.id,
       dailyAllowanceEnabled: true,
       amounts: [{ memberId: member.id, amountSatang }],

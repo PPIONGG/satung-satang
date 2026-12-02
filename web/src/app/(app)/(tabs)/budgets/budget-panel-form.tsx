@@ -4,21 +4,30 @@ import { type FormEvent, useState } from 'react';
 import { MemberMark } from '@/components/member-mark';
 import { chipClass, confirmDangerButtonClass, dangerButtonClass, fieldBoxClass, fieldBoxInputClass, secondaryButtonClass } from '@/components/page-parts';
 import { PrimaryButton } from '@/components/primary-button';
-import type { CategoryBudget, CategoryChoice, MemberWithSlot } from '@/lib/api';
+import type { BudgetScope, CategoryBudget, CategoryChoice, MemberWithSlot } from '@/lib/api';
 import { callApi } from '@/lib/browser-api';
-import { budgetMembersOf } from '@/lib/budget-form';
+import { budgetRequestOf } from '@/lib/budget-form';
 import { satangToBahtText } from '@/lib/money';
 import { cn } from '@/lib/utils';
 
 const ALREADY_REMOVED = 'BUDGET_NOT_FOUND';
 
+const SCOPE_CHOICES: { scope: BudgetScope; label: string }[] = [
+  { scope: 'PERSONAL', label: 'งบรายคน' },
+  { scope: 'HOUSEHOLD', label: 'งบรวมของบ้าน' },
+];
+
 function startingAmounts(household: MemberWithSlot[], editing: CategoryBudget | null): Record<string, string> {
   return Object.fromEntries(
     household.map((member) => {
-      const budget = editing?.members.find((row) => row.member.id === member.id);
+      const budget = editing?.scope === 'PERSONAL' ? editing.members.find((row) => row.member.id === member.id) : undefined;
       return [member.id, budget ? satangToBahtText(budget.budgetSatang) : ''];
     }),
   );
+}
+
+function startingHouseholdAmount(editing: CategoryBudget | null): string {
+  return editing?.scope === 'HOUSEHOLD' ? satangToBahtText(editing.household.budgetSatang) : '';
 }
 
 export function BudgetPanelForm({
@@ -33,18 +42,20 @@ export function BudgetPanelForm({
   onChanged: () => void;
 }) {
   const [categoryId, setCategoryId] = useState<string | null>(editing?.category.id ?? null);
+  const [scope, setScope] = useState<BudgetScope>(editing?.scope ?? 'PERSONAL');
   const [amounts, setAmounts] = useState(() => startingAmounts(household, editing));
+  const [householdAmount, setHouseholdAmount] = useState(() => startingHouseholdAmount(editing));
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const hidden = editing?.category.hidden ?? false;
-  const members = budgetMembersOf(amounts);
+  const request = budgetRequestOf({ scope, memberAmounts: amounts, householdAmount });
 
   async function save(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    if (busy || categoryId === null || members.length === 0) return;
+    if (busy || categoryId === null || request === null) return;
     setBusy(true);
     setError(null);
-    const result = await callApi<unknown>('PUT', `/budgets/${categoryId}`, { members });
+    const result = await callApi<unknown>('PUT', `/budgets/${categoryId}`, request);
     setBusy(false);
     if (!result.ok) {
       setError(result.message);
@@ -83,33 +94,76 @@ export function BudgetPanelForm({
 
       {hidden && <p className="text-body text-ink-2">หมวดนี้ซ่อนอยู่ แก้งบไม่ได้ แต่ลบงบได้</p>}
 
-      <fieldset disabled={hidden} className="flex flex-col gap-3">
-        <legend className="text-label">งบต่อรอบบัญชีของแต่ละคน</legend>
-        <p className="text-caption text-ink-2">เว้นว่างไว้ถ้าไม่ตั้งงบให้คนนั้น</p>
-        {household.map((member) => (
-          <label key={member.id} className="flex flex-col gap-2">
-            <span className="flex items-center gap-2 text-label">
-              <MemberMark slot={member.slot} />
-              งบของ{member.displayName}
-            </span>
+      <fieldset disabled={hidden}>
+        <legend className="mb-2 text-label">แบบของงบ</legend>
+        <div className="flex flex-wrap gap-2">
+          {SCOPE_CHOICES.map((choice) => (
+            <button
+              key={choice.scope}
+              type="button"
+              aria-pressed={scope === choice.scope}
+              onClick={() => {
+                setScope(choice.scope);
+                setError(null);
+              }}
+              className={chipClass}
+            >
+              {choice.label}
+            </button>
+          ))}
+        </div>
+      </fieldset>
+
+      {scope === 'HOUSEHOLD' ? (
+        <fieldset disabled={hidden} className="flex flex-col gap-3">
+          <legend className="text-label">งบต่อรอบบัญชีของทั้งบ้าน</legend>
+          <p className="text-caption text-ink-2">นับจากยอดเต็มของรายจ่ายในหมวดนี้ ไม่ว่าใครจ่าย</p>
+          <label className="flex flex-col gap-2">
+            <span className="text-label">งบของทั้งบ้าน</span>
             <span className={fieldBoxClass}>
               <span className="text-ink-2">฿</span>
               <input
                 inputMode="decimal"
                 autoComplete="off"
-                placeholder="ไม่ตั้งงบ"
-                value={amounts[member.id] ?? ''}
+                value={householdAmount}
                 onChange={(event) => {
-                  const amount = event.target.value;
-                  setAmounts((current) => ({ ...current, [member.id]: amount }));
+                  setHouseholdAmount(event.target.value);
                   setError(null);
                 }}
                 className={cn(fieldBoxInputClass, 'money text-figure-md')}
               />
             </span>
           </label>
-        ))}
-      </fieldset>
+        </fieldset>
+      ) : (
+        <fieldset disabled={hidden} className="flex flex-col gap-3">
+          <legend className="text-label">งบต่อรอบบัญชีของแต่ละคน</legend>
+          <p className="text-caption text-ink-2">เว้นว่างไว้ถ้าไม่ตั้งงบให้คนนั้น</p>
+          {household.map((member) => (
+            <label key={member.id} className="flex flex-col gap-2">
+              <span className="flex items-center gap-2 text-label">
+                <MemberMark slot={member.slot} />
+                งบของ{member.displayName}
+              </span>
+              <span className={fieldBoxClass}>
+                <span className="text-ink-2">฿</span>
+                <input
+                  inputMode="decimal"
+                  autoComplete="off"
+                  placeholder="ไม่ตั้งงบ"
+                  value={amounts[member.id] ?? ''}
+                  onChange={(event) => {
+                    const amount = event.target.value;
+                    setAmounts((current) => ({ ...current, [member.id]: amount }));
+                    setError(null);
+                  }}
+                  className={cn(fieldBoxInputClass, 'money text-figure-md')}
+                />
+              </span>
+            </label>
+          ))}
+        </fieldset>
+      )}
 
       {error && (
         <p role="alert" className="text-body text-over">
@@ -118,7 +172,7 @@ export function BudgetPanelForm({
       )}
 
       {!hidden && (
-        <PrimaryButton type="submit" disabled={busy || categoryId === null || members.length === 0}>
+        <PrimaryButton type="submit" disabled={busy || categoryId === null || request === null}>
           {busy ? 'กำลังบันทึก…' : 'บันทึกงบ'}
         </PrimaryButton>
       )}
