@@ -10,6 +10,18 @@ const OPENER_MESSAGE =
 const MERGE_MESSAGE =
   'Compose class names with cn() from @/lib/utils: in a template string, two utilities that set the same property win by CSS order, not by position.';
 
+const MONEY_MESSAGE =
+  'Work out money in the API and return the figure (ADR 0001, CODING_STANDARDS.md "กติกาอยู่ใน API"). Only the split preview before saving may do this.';
+const CONSTANT_MESSAGE = 'Import this constant from @/lib/format instead of declaring it again.';
+const SATANG_OPERAND =
+  ':matches([left.name=/Satang$/], [right.name=/Satang$/], [left.property.name=/Satang$/], [right.property.name=/Satang$/])';
+const MONEY_RULES = [
+  { selector: `BinaryExpression[operator=/^[-+*%]$/]${SATANG_OPERAND}`, message: MONEY_MESSAGE },
+  { selector: `AssignmentExpression[operator=/^[-+*%]=$/]${SATANG_OPERAND}`, message: MONEY_MESSAGE },
+  { selector: 'VariableDeclarator[id.name=/^(SATANG_PER_BAHT|BASIS_POINTS_PER_PERCENT)$/]', message: CONSTANT_MESSAGE },
+];
+const MONEY_RULE_EXCEPTIONS = ['src/app/(app)/entries/new/split-preview.ts', 'src/lib/format.ts'];
+
 const config = [
   ...nextVitals,
   ...nextTs,
@@ -32,8 +44,14 @@ const config = [
           message: MERGE_MESSAGE,
         },
         { selector: 'VariableDeclarator[id.name=/Class$/] > TemplateLiteral[expressions.length>0]', message: MERGE_MESSAGE },
+        ...MONEY_RULES,
       ],
     },
+  },
+  {
+    files: ['src/**/*.ts'],
+    ignores: ['src/**/*.test.ts', ...MONEY_RULE_EXCEPTIONS],
+    rules: { 'no-restricted-syntax': ['error', ...MONEY_RULES] },
   },
   {
     files: ['src/**/*.{ts,tsx}'],
