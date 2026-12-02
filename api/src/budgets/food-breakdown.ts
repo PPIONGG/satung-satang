@@ -49,8 +49,8 @@ export function foodBreakdownOf(entries: FoodSpendingEntry[], memberId: string) 
   return { byMealKind, bySharing };
 }
 
-export function expectedSpentBy(budgetSatang: number, daysPassed: number, daysInCycle: number): number {
-  return divideRoundingHalfAwayFromZero(budgetSatang * daysPassed, daysInCycle);
+export function budgetForDays(budgetSatang: number, days: number, daysInCycle: number): number {
+  return divideRoundingHalfAwayFromZero(budgetSatang * days, daysInCycle);
 }
 
 export interface MemberInCycle {
@@ -64,7 +64,7 @@ export function dailyFoodOf(entries: FoodSpendingEntry[], { memberId, budgetSata
   const spentOn = foodSpentOnDates(entries, memberId);
   let spentSoFarSatang = 0;
   return datesOf(cycle).map((date, index) => {
-    const expectedSoFarSatang = budgetSatang === null ? null : expectedSpentBy(budgetSatang, index + 1, cycle.days);
+    const expectedSoFarSatang = budgetSatang === null ? null : budgetForDays(budgetSatang, index + 1, cycle.days);
     if (date > today) return { date, spentSatang: null, spentSoFarSatang: null, expectedSoFarSatang };
     const spentSatang = spentOn.get(date) ?? 0;
     spentSoFarSatang += spentSatang;

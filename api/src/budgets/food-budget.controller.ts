@@ -11,7 +11,7 @@ import { divideRoundingHalfAwayFromZero, parseBahtAmount } from '../money';
 import { PrismaService } from '../prisma.service';
 import { budgetsOfCycle, recordPersonalBudgetChange } from './budget-history';
 import { foodAllowanceOf } from './food-allowance';
-import { dailyFoodOf, expectedSpentBy, foodBreakdownOf, type FoodSpending, foodSpendingOf } from './food-breakdown';
+import { budgetForDays, dailyFoodOf, foodBreakdownOf, type FoodSpending, foodSpendingOf } from './food-breakdown';
 import { fieldsOf } from '../request-body';
 import { datesWithin, requestedCycle } from '../requested-cycle';
 import { loadCycleStartDay } from '../settings/cycle-start-day';
@@ -37,7 +37,7 @@ function budgetStatus(budgetSatang: number | null, spending: FoodSpending, cycle
     };
   }
   const dailyAllowanceSatang = divideRoundingHalfAwayFromZero(budgetSatang, cycle.days);
-  const expectedSpentSatang = expectedSpentBy(budgetSatang, daysElapsed(cycle, today), cycle.days);
+  const expectedSpentSatang = budgetForDays(budgetSatang, daysElapsed(cycle, today), cycle.days);
   const allowance = foodAllowanceOf({ budgetSatang, cycle, today, spending });
   const todaysAllowanceSatang = todayIsInCycle ? allowance.remainingDailyAllowanceSatang : null;
   return {

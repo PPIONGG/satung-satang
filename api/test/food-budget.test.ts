@@ -330,7 +330,7 @@ describe('ใช้ได้วันละ', () => {
     expect((await budgets()).mine).toMatchObject({ remainingDailyAllowanceSatang: 24846, savedSatang: 0, spendableSatang: 646000 });
   });
 
-  it('never grows past the daily allowance after a day that stayed under it', async () => {
+  it('saves all of what a day stayed under it while the allowance is already the daily allowance', async () => {
     const { me, meal, setBudget, budgets } = await household();
     await setBudget(me.id, '5600');
     await meal('50', { date: '2026-11-27' });
