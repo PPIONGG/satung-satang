@@ -5,6 +5,7 @@ import { householdOfTwo, MEMBER, PARTNER } from './fixtures';
 import { client, resetDatabase, startTestApp, TestClock, type TestApp } from './harness';
 
 const SECOND_OF_DECEMBER_IN_BANGKOK = new Date('2026-12-02T05:00:00.000Z');
+const TENTH_OF_NOVEMBER_IN_BANGKOK = new Date('2026-11-10T05:00:00.000Z');
 const UNKNOWN_ID = '00000000-0000-4000-8000-000000000000';
 
 const clock = new TestClock(SECOND_OF_DECEMBER_IN_BANGKOK);
@@ -48,13 +49,16 @@ async function household() {
   const meal = (amount: string, fields: Record<string, unknown> = {}) =>
     record({ amount, categoryId: food.id, mealKind: 'MAIN_MEAL', ...fields });
   const setBudget = (memberId: string, amount: unknown, as = api) => as.put(`/food-budget/${memberId}`, { amount });
+  const setCycleStartDay = async (cycleStartDay: number) => {
+    expect((await api.put('/settings/cycle-start-day', { cycleStartDay })).status).toBe(200);
+  };
   const budgets = async (query = '') => {
     const reply = await api.get(`/food-budget${query}`);
     expect(reply.status).toBe(200);
     const rows = reply.body.members as BudgetRow[];
     return { body: reply.body, mine: rows.find((row) => row.member.id === me.id)!, theirs: rows.find((row) => row.member.id === partner.id)! };
   };
-  return { api, partnerApi, me, partner, travel, record, meal, setBudget, budgets };
+  return { api, partnerApi, me, partner, food, travel, record, meal, setBudget, setCycleStartDay, budgets };
 }
 
 describe('ตั้งงบค่ากินรายคน', () => {
@@ -274,7 +278,9 @@ describe('ใช้ได้วันละ', () => {
 describe('งบค่ากินของรอบบัญชีอื่น', () => {
   it('shows a cycle that has ended with what was spent, and nothing about today', async () => {
     const { me, meal, setBudget, budgets } = await household();
+    clock.set(TENTH_OF_NOVEMBER_IN_BANGKOK);
     await setBudget(me.id, '3100');
+    clock.set(SECOND_OF_DECEMBER_IN_BANGKOK);
     await meal('999', { date: '2026-11-26' });
     await meal('70');
 
@@ -377,7 +383,9 @@ describe('ค่ากินสะสมเทียบเส้นที่ค�
 
   it('ends the line at the whole budget even when the daily allowance had to be rounded', async () => {
     const { me, setBudget, budgets } = await household();
+    clock.set(TENTH_OF_NOVEMBER_IN_BANGKOK);
     await setBudget(me.id, '5000');
+    clock.set(SECOND_OF_DECEMBER_IN_BANGKOK);
 
     const { mine } = await budgets('?cycle=2026-11-01');
 
@@ -426,7 +434,9 @@ describe('ค่ากินสะสมเทียบเส้นที่ค�
 
   it('compares with every day of a cycle that has ended', async () => {
     const { me, meal, setBudget, budgets } = await household();
+    clock.set(TENTH_OF_NOVEMBER_IN_BANGKOK);
     await setBudget(me.id, '3100');
+    clock.set(SECOND_OF_DECEMBER_IN_BANGKOK);
     await meal('3000', { date: '2026-11-20' });
 
     expect((await budgets('?cycle=2026-11-01')).mine).toMatchObject({ expectedSpentSatang: 310000, againstExpectedSatang: 10000 });
@@ -485,7 +495,7 @@ describe('งบอื่นที่ไม่ใช่งบค่ากิน�
   it('does not take a household budget, or a budget of another category, for a personal food budget', async () => {
     const { me, travel, budgets } = await household();
     const food = await t.db.category.findUniqueOrThrow({ where: { key: FOOD_AND_DRINKS_KEY } });
-    const stamp = { updatedById: me.id, updatedAt: SECOND_OF_DECEMBER_IN_BANGKOK };
+    const stamp = { effectiveFrom: new Date('2026-11-27'), updatedById: me.id, updatedAt: SECOND_OF_DECEMBER_IN_BANGKOK };
     await t.db.budget.create({ data: { categoryId: food.id, scope: 'HOUSEHOLD', amountSatang: 900000, ...stamp } });
     await t.db.budget.create({
       data: { categoryId: travel.id, scope: 'PERSONAL', memberId: me.id, amountSatang: 200000, ...stamp },
@@ -527,5 +537,115 @@ describe('คำขอตั้งงบที่ผิดปกติ', () => {
     expect(replies.map((reply) => reply.status)).toEqual(Array.from({ length: 8 }, () => 200));
     expect((await budgets()).mine.budgetSatang).toBe(560000);
     expect(await t.db.budget.count()).toBe(1);
+  });
+});
+
+describe('ประวัติของงบค่ากิน', () => {
+  it('gives a budget changed mid-cycle to the whole current cycle and the cycles after, and keeps the old budget for cycles before', async () => {
+    const { me, meal, setBudget, budgets } = await household();
+    clock.set(TENTH_OF_NOVEMBER_IN_BANGKOK);
+    await setBudget(me.id, '3100');
+    clock.set(SECOND_OF_DECEMBER_IN_BANGKOK);
+    await meal('450', { date: '2026-11-30' });
+
+    const reply = await setBudget(me.id, '5600');
+
+    expect(reply.status).toBe(200);
+    const { body, mine } = await budgets();
+    expect(body.cycle).toMatchObject({ start: '2026-11-27', end: '2026-12-24' });
+    expect(mine).toMatchObject({ budgetSatang: 560000, dailyAllowanceSatang: 20000, remainingDailyAllowanceSatang: 22391 });
+    expect(mine.dailyFood[0].expectedSoFarSatang).toBe(20000);
+    expect((await budgets('?cycle=2026-11-01')).mine).toMatchObject({ budgetSatang: 310000, dailyAllowanceSatang: 10000 });
+    expect((await budgets('?cycle=2026-10-01')).mine.budgetSatang).toBeNull();
+    expect((await budgets('?cycle=2026-12-25')).mine.budgetSatang).toBe(560000);
+  });
+
+  it('takes the last of two changes made in the same cycle, and leaves the cycle before without a budget', async () => {
+    const { partnerApi, me, setBudget, budgets } = await household();
+    clock.set(new Date('2026-11-28T05:00:00.000Z'));
+    await setBudget(me.id, '5600');
+    clock.set(SECOND_OF_DECEMBER_IN_BANGKOK);
+
+    await setBudget(me.id, '4200.50', partnerApi);
+
+    expect((await budgets()).mine.budgetSatang).toBe(420050);
+    expect((await budgets('?cycle=2026-11-01')).mine.budgetSatang).toBeNull();
+  });
+
+  it('keeps a change in force for the cycle that holds its effective date after the cycle start day moves', async () => {
+    const { me, setBudget, setCycleStartDay, budgets } = await household();
+    clock.set(TENTH_OF_NOVEMBER_IN_BANGKOK);
+    await setBudget(me.id, '3100');
+    clock.set(SECOND_OF_DECEMBER_IN_BANGKOK);
+    await setBudget(me.id, '5600');
+
+    await setCycleStartDay(25);
+
+    const { body, mine } = await budgets();
+    expect(body.cycle).toMatchObject({ start: '2026-11-25', end: '2026-12-24' });
+    expect(mine.budgetSatang).toBe(560000);
+    const before = await budgets('?cycle=2026-11-01');
+    expect(before.body.cycle).toMatchObject({ start: '2026-10-23', end: '2026-11-24' });
+    expect(before.mine.budgetSatang).toBe(310000);
+  });
+
+  it('takes a change made after the cycle start day moved earlier over the change made before it', async () => {
+    const { me, setBudget, setCycleStartDay, budgets } = await household();
+    await setBudget(me.id, '5600');
+    await setCycleStartDay(25);
+    clock.advanceDays(1);
+
+    await setBudget(me.id, '4000');
+
+    expect((await budgets()).mine.budgetSatang).toBe(400000);
+    await setCycleStartDay(27);
+    expect((await budgets()).mine.budgetSatang).toBe(400000);
+  });
+
+  it('has no budget from the cycle a budget was removed in, keeps it in the cycles before, and takes a budget set again', async () => {
+    const { me, food, setBudget, budgets } = await household();
+    clock.set(TENTH_OF_NOVEMBER_IN_BANGKOK);
+    await setBudget(me.id, '3100');
+    clock.set(SECOND_OF_DECEMBER_IN_BANGKOK);
+    await t.db.budget.create({
+      data: {
+        categoryId: food.id,
+        scope: 'PERSONAL',
+        memberId: me.id,
+        effectiveFrom: new Date('2026-11-27'),
+        amountSatang: null,
+        dailyAllowanceEnabled: true,
+        updatedById: me.id,
+        updatedAt: SECOND_OF_DECEMBER_IN_BANGKOK,
+      },
+    });
+
+    expect((await budgets()).mine.budgetSatang).toBeNull();
+    expect((await budgets('?cycle=2026-11-01')).mine.budgetSatang).toBe(310000);
+
+    await setBudget(me.id, '5600');
+
+    expect((await budgets()).mine.budgetSatang).toBe(560000);
+  });
+
+  it.each([
+    ['personal budget', 'PERSONAL', true],
+    ['household budget', 'HOUSEHOLD', false],
+  ] as const)('refuses a second %s of one category with the same effective date', async (_, scope, ofMember) => {
+    const { me, travel } = await household();
+    const budget = {
+      categoryId: travel.id,
+      scope,
+      memberId: ofMember ? me.id : null,
+      effectiveFrom: new Date('2026-11-27'),
+      amountSatang: 100000,
+      updatedById: me.id,
+      updatedAt: SECOND_OF_DECEMBER_IN_BANGKOK,
+    };
+    await t.db.budget.create({ data: budget });
+
+    await expect(t.db.budget.create({ data: { ...budget, amountSatang: 200000 } })).rejects.toMatchObject({ code: 'P2002' });
+    await t.db.budget.create({ data: { ...budget, effectiveFrom: new Date('2026-12-25') } });
+    expect(await t.db.budget.count()).toBe(2);
   });
 });

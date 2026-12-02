@@ -109,13 +109,14 @@ model Budget {
   scope                 BudgetScope
   memberId              String?     @db.Uuid
   member                Member?     @relation(fields: [memberId], references: [id], onDelete: Restrict)
-  amountSatang          Int
+  effectiveFrom         DateTime    @db.Date
+  amountSatang          Int?
   dailyAllowanceEnabled Boolean     @default(false)
   updatedById           String      @db.Uuid
   updatedBy             Member      @relation("BudgetUpdatedBy", fields: [updatedById], references: [id], onDelete: Restrict)
   updatedAt             DateTime    @db.Timestamptz(3)
 
-  @@unique([categoryId, memberId])
+  @@unique([categoryId, memberId, effectiveFrom])
 }
 
 model HouseholdSettings {

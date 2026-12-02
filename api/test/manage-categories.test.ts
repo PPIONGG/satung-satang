@@ -376,7 +376,14 @@ describe('คำขอแก้หมวดที่ผิดปกติ', () =
     const travel = await added('EXPENSE', 'เดินทาง');
     const me = (await api.get('/auth/me')).body.member as { id: string };
     await t.db.budget.create({
-      data: { categoryId: travel.id, scope: 'HOUSEHOLD', amountSatang: 100000, updatedById: me.id, updatedAt: new Date(0) },
+      data: {
+        categoryId: travel.id,
+        scope: 'HOUSEHOLD',
+        effectiveFrom: new Date(0),
+        amountSatang: 100000,
+        updatedById: me.id,
+        updatedAt: new Date(0),
+      },
     });
 
     const reply = await api.delete(`/categories/${travel.id}`);
