@@ -1,3 +1,6 @@
+import type { BudgetStatus } from './api';
+import { formatBaht } from './format';
+
 export type PaceState = 'within' | 'ahead' | 'over';
 
 export interface BudgetPace {
@@ -47,4 +50,14 @@ const OVER_WORD: Record<Exclude<PaceState, 'within'>, string> = {
 export function overWordBesideBar(state: PaceState, note: BarNote | null): string | null {
   if (state === 'within' || note?.over) return null;
   return OVER_WORD[state];
+}
+
+type LineStatus = Pick<BudgetStatus, 'overBudgetSatang' | 'expectedSpentSatang' | 'againstExpectedSatang'>;
+
+export function budgetBarNote(status: LineStatus): BarNote | null {
+  if (status.overBudgetSatang !== null) return { over: true, text: `เกินงบ ${formatBaht(status.overBudgetSatang)}` };
+  if (status.againstExpectedSatang === null || status.expectedSpentSatang === 0) return null;
+  if (status.againstExpectedSatang < 0) return { over: true, text: `เกินเส้นไป ${formatBaht(-status.againstExpectedSatang)}` };
+  if (status.againstExpectedSatang === 0) return { over: false, text: 'ตรงเส้นพอดี' };
+  return { over: false, text: `ต่ำกว่าเส้น ${formatBaht(status.againstExpectedSatang)}` };
 }

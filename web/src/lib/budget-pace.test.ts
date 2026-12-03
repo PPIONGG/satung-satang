@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { budgetPace, overWordBesideBar } from './budget-pace';
+import { budgetPace, budgetBarNote, overWordBesideBar } from './budget-pace';
 
 const BAHT = 100;
 const halfwayThroughThreeThousand = { budgetSatang: 3000 * BAHT, expectedSpentSatang: 1500 * BAHT };
@@ -68,5 +68,37 @@ describe('คำว่าเกินข้างแถบงบ', () => {
 
   it('says nothing while the spending is within the pace', () => {
     expect(overWordBesideBar('within', null)).toBeNull();
+  });
+});
+
+describe('budgetBarNote', () => {
+  const onTheLine = { overBudgetSatang: null, expectedSpentSatang: 1200 * BAHT, againstExpectedSatang: 0 };
+
+  it('says how far over the budget it is, with or without the daily allowance', () => {
+    expect(budgetBarNote({ overBudgetSatang: 120.5 * BAHT, expectedSpentSatang: null, againstExpectedSatang: null })).toEqual({
+      over: true,
+      text: 'เกินงบ ฿120.50',
+    });
+    expect(budgetBarNote({ ...onTheLine, overBudgetSatang: 120 * BAHT, againstExpectedSatang: -900 * BAHT })).toEqual({ over: true, text: 'เกินงบ ฿120' });
+  });
+
+  it('says how far under the line spending is', () => {
+    expect(budgetBarNote({ ...onTheLine, againstExpectedSatang: 200 * BAHT })).toEqual({ over: false, text: 'ต่ำกว่าเส้น ฿200' });
+  });
+
+  it('says spending is on the line exactly', () => {
+    expect(budgetBarNote(onTheLine)).toEqual({ over: false, text: 'ตรงเส้นพอดี' });
+  });
+
+  it('says how far past the line spending is, as being over', () => {
+    expect(budgetBarNote({ ...onTheLine, againstExpectedSatang: -1704 * BAHT })).toEqual({ over: true, text: 'เกินเส้นไป ฿1,704' });
+  });
+
+  it('has nothing to say within a budget without the daily allowance', () => {
+    expect(budgetBarNote({ overBudgetSatang: null, expectedSpentSatang: null, againstExpectedSatang: null })).toBeNull();
+  });
+
+  it('has nothing to say before the cycle starts, when nothing is expected to be spent yet', () => {
+    expect(budgetBarNote({ overBudgetSatang: null, expectedSpentSatang: 0, againstExpectedSatang: 0 })).toBeNull();
   });
 });

@@ -8,7 +8,7 @@ import { cardClass, secondaryButtonClass } from '@/components/page-parts';
 import { SidePanel } from '@/components/side-panel';
 import type { ChartColour } from '@/components/charts/chart-colour';
 import type { BudgetStatus, CategoryBudget, CategoryChoice, MemberWithSlot } from '@/lib/api';
-import { budgetBarNote } from '@/lib/food-pace';
+import { budgetBarNote } from '@/lib/budget-pace';
 import { formatBaht } from '@/lib/format';
 import { memberColours, memberSlotOf } from '@/lib/member-slot';
 import { cn } from '@/lib/utils';

@@ -108,8 +108,10 @@ export interface ChangeSincePrevious {
 export interface DailyFood {
   date: CalendarDate;
   spentSatang: number | null;
-  spentSoFarSatang: number | null;
-  expectedSoFarSatang: number | null;
+  remainingDailyAllowanceSatang: number | null;
+  againstRemainingDailyAllowanceSatang: number | null;
+  savedSatang: number | null;
+  refilledSatang: number | null;
 }
 
 export interface MemberFoodBudget {
@@ -123,9 +125,8 @@ export interface MemberFoodBudget {
   todayAgainstRemainingDailyAllowanceSatang: number | null;
   remainingDailyAllowanceSatang: number | null;
   savedSatang: number | null;
+  savedDeductedSatang: number | null;
   spendableSatang: number | null;
-  expectedSpentSatang: number | null;
-  againstExpectedSatang: number | null;
   dailyFood: DailyFood[];
   byMealKind: { mainMealSatang: number; snackAndDrinkSatang: number; unspecifiedSatang: number };
   bySharing: { sharedMealSatang: number; soloMealSatang: number };

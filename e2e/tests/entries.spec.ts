@@ -234,3 +234,17 @@ test('a meal eaten today lowers what is still spendable on the budgets screen, a
   await expect(budget).toContainText('ใช้ไป ฿50 จากงบ');
   expect(await spendableAndSaved(budget)).toEqual({ spendable: before.spendable - 5000, saved: before.saved });
 });
+
+test('the budgets screen splits the food budget bar in three, and lists food day by day with today first and not yet counted', async ({ page }) => {
+  await recordMeal(page, { title: 'ขนมสมมุติ', amount: '50', splitMethod: 'SOLO' });
+  await page.goto('/budgets');
+  const budget = page.getByRole('region', { name: `งบค่ากินของ${MEMBER_1.displayName}`, exact: true });
+
+  await expect(budget.getByRole('img', { name: /: ใช้ไป ฿50, ประหยัดได้ ฿[\d,.]+, ยังใช้ได้ ฿[\d,.]+$/ })).toBeVisible();
+  const today = budget.getByRole('region', { name: `ค่ากินรายวันของ${MEMBER_1.displayName}` }).getByRole('listitem').first();
+  await expect(today).toContainText('วันนี้');
+  await expect(today).toContainText('กินแล้ว ฿50');
+  await expect(today).toContainText('ยังไม่นับ จนกว่าจะจบวัน');
+  await expect(budget).not.toContainText('เส้น');
+  await expect(budget.getByRole('figure', { name: /ค่ากินสะสม/ })).toHaveCount(0);
+});

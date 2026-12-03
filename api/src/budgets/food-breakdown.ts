@@ -1,5 +1,4 @@
 import type { MealKind } from '@prisma/client';
-import { type Cycle, datesOf } from '../cycle';
 import { divideRoundingHalfAwayFromZero } from '../money';
 import { type Spending, spendingOf } from './spending';
 
@@ -38,23 +37,4 @@ export function foodBreakdownOf(entries: FoodSpendingEntry[], memberId: string) 
 
 export function budgetForDays(budgetSatang: number, days: number, daysInCycle: number): number {
   return divideRoundingHalfAwayFromZero(budgetSatang * days, daysInCycle);
-}
-
-export interface MemberInCycle {
-  memberId: string;
-  budgetSatang: number | null;
-  cycle: Cycle;
-  today: string;
-}
-
-export function dailyFoodOf(entries: FoodSpendingEntry[], { memberId, budgetSatang, cycle, today }: MemberInCycle) {
-  const { spentOn } = spendingOf(entries, (entry) => shareOf(entry, memberId));
-  let spentSoFarSatang = 0;
-  return datesOf(cycle).map((date, index) => {
-    const expectedSoFarSatang = budgetSatang === null ? null : budgetForDays(budgetSatang, index + 1, cycle.days);
-    if (date > today) return { date, spentSatang: null, spentSoFarSatang: null, expectedSoFarSatang };
-    const spentSatang = spentOn.get(date) ?? 0;
-    spentSoFarSatang += spentSatang;
-    return { date, spentSatang, spentSoFarSatang, expectedSoFarSatang };
-  });
 }

@@ -1,6 +1,5 @@
 import Link from 'next/link';
-import { BudgetBar } from '@/components/charts/budget-bar';
-import { LegendLine } from '@/components/charts/legend-line';
+import { FoodBudgetBar } from '@/components/charts/food-budget-bar';
 import { SegmentBar } from '@/components/charts/segment-bar';
 import { ShareBar } from '@/components/charts/share-bar';
 import { MemberMark } from '@/components/member-mark';
@@ -50,18 +49,16 @@ export function FoodBudgets({
                 ยังไม่ได้ตั้งงบค่ากิน ไปตั้งงบ
               </Link>
             ) : (
-              <BudgetBar
+              <FoodBudgetBar
                 description={`งบค่ากินของ${row.member.displayName}`}
                 budgetSatang={row.budgetSatang}
-                spentSatang={row.spentSatang}
-                expectedSpentSatang={row.expectedSpentSatang ?? 0}
+                row={row}
                 colour={memberColours(slot).bar}
               />
             )}
           </div>
         );
       })}
-      <LegendLine swatch="budget-line">เส้นบอกว่าถึงวันนี้ควรใช้ถึงไหน</LegendLine>
     </div>
   );
 }

@@ -10,9 +10,8 @@ import type { CurrentMember } from '../members/member';
 import { parseBahtAmount } from '../money';
 import { PrismaService } from '../prisma.service';
 import { budgetsOfCycle, recordBudgetChange } from './budget-history';
-import { dailyAllowanceStatusOf } from './daily-allowance';
-import { foodAllowanceOf } from './food-allowance';
-import { dailyFoodOf, foodBreakdownOf, type FoodSpending, foodSpendingOf } from './food-breakdown';
+import { dailyFoodWithoutBudget, foodAllowanceOf } from './food-allowance';
+import { foodBreakdownOf, type FoodSpending, foodSpendingOf } from './food-breakdown';
 import { fieldsOf } from '../request-body';
 import { datesWithin, requestedCycle } from '../requested-cycle';
 import { loadCycleStartDay } from '../settings/cycle-start-day';
@@ -32,27 +31,26 @@ function budgetStatus(budgetSatang: number | null, spending: FoodSpending, cycle
       todayAgainstRemainingDailyAllowanceSatang: null,
       remainingDailyAllowanceSatang: null,
       savedSatang: null,
+      savedDeductedSatang: null,
       spendableSatang: null,
-      expectedSpentSatang: null,
-      againstExpectedSatang: null,
+      dailyFood: dailyFoodWithoutBudget(cycle, today, spending),
     };
   }
-  const daily = dailyAllowanceStatusOf({ rule: 'FOOD', budgetSatang, spending, cycle, today });
   const allowance = foodAllowanceOf({ budgetSatang, cycle, today, spending });
-  const todaysAllowanceSatang = daily.remainingDailyAllowanceSatang;
+  const todaysAllowanceSatang = allowance.remainingDailyAllowanceSatang;
   return {
     budgetSatang,
     spentSatang: spending.spentSatang,
     remainingSatang: budgetSatang - spending.spentSatang,
     overBudget: spending.spentSatang > budgetSatang,
-    dailyAllowanceSatang: daily.dailyAllowanceSatang,
+    dailyAllowanceSatang: allowance.dailyAllowanceSatang,
     spentTodaySatang,
     todayAgainstRemainingDailyAllowanceSatang: todaysAllowanceSatang === null ? null : todaysAllowanceSatang - spending.spentTodaySatang,
     remainingDailyAllowanceSatang: todaysAllowanceSatang,
     savedSatang: allowance.savedSatang,
+    savedDeductedSatang: allowance.savedDeductedSatang,
     spendableSatang: allowance.spendableSatang,
-    expectedSpentSatang: daily.expectedSpentSatang,
-    againstExpectedSatang: daily.againstExpectedSatang,
+    dailyFood: allowance.dailyFood,
   };
 }
 
@@ -87,12 +85,7 @@ export class FoodBudgetController {
           cycle,
           today,
         );
-        return {
-          member,
-          ...status,
-          ...foodBreakdownOf(foodEntries, member.id),
-          dailyFood: dailyFoodOf(foodEntries, { memberId: member.id, budgetSatang: status.budgetSatang, cycle, today }),
-        };
+        return { member, ...status, ...foodBreakdownOf(foodEntries, member.id) };
       }),
     };
   }

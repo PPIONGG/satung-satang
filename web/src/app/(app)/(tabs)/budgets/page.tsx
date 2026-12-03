@@ -1,5 +1,5 @@
 import type { Metadata } from 'next';
-import { BudgetBar } from '@/components/charts/budget-bar';
+import { FoodBudgetBar } from '@/components/charts/food-budget-bar';
 import { type Segment, SegmentBar } from '@/components/charts/segment-bar';
 import { CycleSwitcher, cycleQuery } from '@/components/cycle-switcher';
 import { MemberMark } from '@/components/member-mark';
@@ -7,13 +7,12 @@ import { cardClass, Line, ScreenTitle, tileClass } from '@/components/page-parts
 import { apiGet, type Budgets, type CategoryChoice, type FoodBudget, type MemberFoodBudget } from '@/lib/api';
 import { categoriesToBudget } from '@/lib/budget-form';
 import { type CalendarDate, formatBaht, formatSignedBaht } from '@/lib/format';
-import { lineMessage } from '@/lib/food-pace';
+import { dailyFoodList } from '@/lib/daily-food';
 import { memberColours, type MemberSlot, memberSlotOf } from '@/lib/member-slot';
 import { satangToBahtText } from '@/lib/money';
 import { percentOfWhole } from '@/lib/segments';
-import { todayAgainstAllowance } from '@/lib/todays-food';
 import { cn } from '@/lib/utils';
-import { FoodSoFarChart } from './food-so-far-chart';
+import { DailyFoodList } from './daily-food-list';
 import { OtherBudgets } from './other-budgets';
 import { SetBudgetForm } from './set-budget-form';
 
@@ -86,8 +85,7 @@ function MemberBudget({
   slot: MemberSlot | null;
 }) {
   const colours = memberColours(slot);
-  const todayNote = todayAgainstAllowance(row.todayAgainstRemainingDailyAllowanceSatang);
-  const line = lineMessage(row);
+  const dailyFood = dailyFoodList(row, today);
 
   return (
     <section aria-label={`งบค่ากินของ${row.member.displayName}`} className={cn(cardClass, 'flex min-w-0 flex-col gap-4 p-4 sm:p-5')}>
@@ -121,35 +119,22 @@ function MemberBudget({
           <span className="text-caption text-ink-2">
             ใช้ไป {formatBaht(row.spentSatang)} จากงบ {formatBaht(row.budgetSatang)}
           </span>
-          <BudgetBar
+          <FoodBudgetBar
             description={`งบค่ากินของ${row.member.displayName}`}
             budgetSatang={row.budgetSatang}
-            spentSatang={row.spentSatang}
-            expectedSpentSatang={row.expectedSpentSatang ?? 0}
+            row={row}
             colour={colours.bar}
-            note={line}
           />
         </div>
       )}
 
-      <FoodSoFarChart
-        days={row.dailyFood}
-        today={today}
-        colour={colours.bar}
-        memberName={row.member.displayName}
-      />
-
-      {row.budgetSatang !== null && (
+      {row.dailyAllowanceSatang !== null && (
         <dl className="flex flex-col">
-          <Line label="งบต่อวัน" value={formatBaht(row.dailyAllowanceSatang ?? 0)} />
-          {row.spentTodaySatang !== null && (
-            <Line label="ค่ากินของวันนี้" value={formatBaht(row.spentTodaySatang)} note={todayNote?.text} over={todayNote?.over} />
-          )}
-          {row.remainingDailyAllowanceSatang !== null && (
-            <Line label="ใช้ได้วันละ" value={formatBaht(row.remainingDailyAllowanceSatang)} note="ถึงสิ้นรอบบัญชี รวมวันนี้" />
-          )}
+          <Line label="งบต่อวัน" value={formatBaht(row.dailyAllowanceSatang)} />
         </dl>
       )}
+
+      {dailyFood && <DailyFoodList list={dailyFood} memberName={row.member.displayName} />}
 
       <FoodBreakdown row={row} />
 
