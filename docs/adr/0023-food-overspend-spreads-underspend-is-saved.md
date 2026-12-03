@@ -1,5 +1,5 @@
 ---
-status: the screen decision to keep the expected line on the food budget bar and chart superseded by ADR-0024; the rules for the remaining daily allowance and saved are unchanged
+status: superseded by ADR-0025 (the screen decision to keep the expected line was superseded earlier by ADR-0024)
 ---
 
 # ค่ากินที่เกินหารไปวันที่เหลือ กินน้อยเติมกลับก่อน ส่วนที่เหลือกลายเป็นประหยัดได้
