@@ -1,5 +1,4 @@
 import type { MealKind } from '@prisma/client';
-import { divideRoundingHalfAwayFromZero } from '../money';
 import { type Spending, spendingOf } from './spending';
 
 export interface FoodSpendingEntry {
@@ -33,8 +32,4 @@ export function foodBreakdownOf(entries: FoodSpendingEntry[], memberId: string) 
     else bySharing.soloMealSatang += shareSatang;
   }
   return { byMealKind, bySharing };
-}
-
-export function budgetForDays(budgetSatang: number, days: number, daysInCycle: number): number {
-  return divideRoundingHalfAwayFromZero(budgetSatang * days, daysInCycle);
 }

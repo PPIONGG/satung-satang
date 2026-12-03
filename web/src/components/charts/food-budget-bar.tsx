@@ -4,12 +4,8 @@ import { segmentLayout } from '@/lib/segments';
 import { BudgetBar } from './budget-bar';
 import { type ChartColour, colourVar } from './chart-colour';
 
-const SAVED_STRIPES = `repeating-linear-gradient(135deg, transparent 0 3px, ${colourVar('track')} 3px 5px)`;
-
 function fillOf(key: FoodBudgetPartKey, spentColour: ChartColour): CSSProperties {
-  if (key === 'spent') return { backgroundColor: colourVar(spentColour) };
-  if (key === 'saved') return { backgroundColor: colourVar('ok'), backgroundImage: SAVED_STRIPES };
-  return { backgroundColor: colourVar('track') };
+  return { backgroundColor: colourVar(key === 'spent' ? spentColour : 'track') };
 }
 
 export function FoodBudgetBar({

@@ -720,7 +720,7 @@ describe('งบต่อวันของหมวดอื่น', () => {
     });
   });
 
-  it('keeps the food daily allowance on, and answers it by the food rule that saves what was not eaten', async () => {
+  it('keeps the food daily allowance on, and answers no remaining daily allowance for food, which compares each day with the daily allowance', async () => {
     const { me, food, record, api, budgets } = await household();
 
     const turnedOff = await api.put(`/budgets/${food.id}`, { members: [{ memberId: me.id, amount: '7000' }], dailyAllowanceEnabled: false });
@@ -735,7 +735,7 @@ describe('งบต่อวันของหมวดอื่น', () => {
 
     const row = (await budgets()).of(food.id);
     expect(row?.dailyAllowanceEnabled).toBe(true);
-    expect(row?.members[0]).toMatchObject({ dailyAllowanceSatang: 25000, remainingDailyAllowanceSatang: 25000, expectedSpentSatang: 150000 });
+    expect(row?.members[0]).toMatchObject({ dailyAllowanceSatang: 25000, remainingDailyAllowanceSatang: null, expectedSpentSatang: 150000 });
   });
 
   it.each([['yes'], [1], [null]])('refuses %j as whether the daily allowance is on', async (dailyAllowanceEnabled) => {

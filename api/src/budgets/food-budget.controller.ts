@@ -18,8 +18,7 @@ import { loadCycleStartDay } from '../settings/cycle-start-day';
 import { thaiDate } from '../thai-time';
 
 function budgetStatus(budgetSatang: number | null, spending: FoodSpending, cycle: Cycle, today: string) {
-  const todayIsInCycle = isWithin(cycle, today);
-  const spentTodaySatang = todayIsInCycle ? spending.spentTodaySatang : null;
+  const spentTodaySatang = isWithin(cycle, today) ? spending.spentTodaySatang : null;
   if (budgetSatang === null) {
     return {
       budgetSatang,
@@ -28,16 +27,12 @@ function budgetStatus(budgetSatang: number | null, spending: FoodSpending, cycle
       overBudget: false,
       dailyAllowanceSatang: null,
       spentTodaySatang,
-      todayAgainstRemainingDailyAllowanceSatang: null,
-      remainingDailyAllowanceSatang: null,
+      todayAgainstDailyAllowanceSatang: null,
       savedSatang: null,
-      savedDeductedSatang: null,
-      spendableSatang: null,
       dailyFood: dailyFoodWithoutBudget(cycle, today, spending),
     };
   }
   const allowance = foodAllowanceOf({ budgetSatang, cycle, today, spending });
-  const todaysAllowanceSatang = allowance.remainingDailyAllowanceSatang;
   return {
     budgetSatang,
     spentSatang: spending.spentSatang,
@@ -45,11 +40,8 @@ function budgetStatus(budgetSatang: number | null, spending: FoodSpending, cycle
     overBudget: spending.spentSatang > budgetSatang,
     dailyAllowanceSatang: allowance.dailyAllowanceSatang,
     spentTodaySatang,
-    todayAgainstRemainingDailyAllowanceSatang: todaysAllowanceSatang === null ? null : todaysAllowanceSatang - spending.spentTodaySatang,
-    remainingDailyAllowanceSatang: todaysAllowanceSatang,
+    todayAgainstDailyAllowanceSatang: spentTodaySatang === null ? null : allowance.dailyAllowanceSatang - spentTodaySatang,
     savedSatang: allowance.savedSatang,
-    savedDeductedSatang: allowance.savedDeductedSatang,
-    spendableSatang: allowance.spendableSatang,
     dailyFood: allowance.dailyFood,
   };
 }

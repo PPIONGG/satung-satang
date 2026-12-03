@@ -5,7 +5,7 @@ import { secondaryButtonClass } from '@/components/page-parts';
 import { type DailyFoodList as DailyFoodListContent, hasEarlierDailyFood, recentDailyFood } from '@/lib/daily-food';
 import { cn } from '@/lib/utils';
 
-export function DailyFoodList({ list: { rows, summary }, memberName }: { list: DailyFoodListContent; memberName: string }) {
+export function DailyFoodList({ list: { rows, total }, memberName }: { list: DailyFoodListContent; memberName: string }) {
   const [wholeCycle, setWholeCycle] = useState(false);
 
   return (
@@ -15,9 +15,7 @@ export function DailyFoodList({ list: { rows, summary }, memberName }: { list: D
         {recentDailyFood(rows, wholeCycle).map((row) => (
           <li key={row.date} className="grid grid-cols-[1fr_auto] items-baseline gap-x-3 gap-y-0.5 py-2">
             <span className="text-body">{row.day}</span>
-            <span className="money col-span-2 row-start-2 text-caption text-ink-2">
-              {row.remainingDailyAllowance} · {row.spent}
-            </span>
+            <span className="money col-span-2 row-start-2 text-caption text-ink-2">{row.spent}</span>
             {row.outcome && (
               <span className={cn('money col-start-2 row-start-1 text-label', row.outcome.over ? 'font-semibold text-over' : 'text-ink')}>
                 {row.outcome.text}
@@ -32,8 +30,7 @@ export function DailyFoodList({ list: { rows, summary }, memberName }: { list: D
           {wholeCycle ? 'ดูแค่ 7 วันล่าสุด' : 'ดูทุกวันในรอบ'}
         </button>
       )}
-      {summary.deducted && <p className="money text-caption text-ink-2">{summary.deducted}</p>}
-      <p className="money text-body font-semibold">{summary.total}</p>
+      <p className={cn('money text-body font-semibold', total.over && 'text-over')}>{total.text}</p>
     </section>
   );
 }

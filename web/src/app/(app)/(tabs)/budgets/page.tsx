@@ -6,8 +6,8 @@ import { MemberMark } from '@/components/member-mark';
 import { cardClass, Line, ScreenTitle, tileClass } from '@/components/page-parts';
 import { apiGet, type Budgets, type CategoryChoice, type FoodBudget, type MemberFoodBudget } from '@/lib/api';
 import { categoriesToBudget } from '@/lib/budget-form';
-import { type CalendarDate, formatBaht, formatSignedBaht } from '@/lib/format';
-import { dailyFoodList } from '@/lib/daily-food';
+import { type CalendarDate, formatBaht } from '@/lib/format';
+import { dailyFoodList, savedNote } from '@/lib/daily-food';
 import { memberColours, type MemberSlot, memberSlotOf } from '@/lib/member-slot';
 import { satangToBahtText } from '@/lib/money';
 import { percentOfWhole } from '@/lib/segments';
@@ -86,6 +86,7 @@ function MemberBudget({
 }) {
   const colours = memberColours(slot);
   const dailyFood = dailyFoodList(row, today);
+  const saved = savedNote(row.savedSatang ?? 0);
 
   return (
     <section aria-label={`งบค่ากินของ${row.member.displayName}`} className={cn(cardClass, 'flex min-w-0 flex-col gap-4 p-4 sm:p-5')}>
@@ -108,14 +109,9 @@ function MemberBudget({
           )}
         </p>
       ) : (
-        <div className={cn(tileClass, 'flex flex-col gap-2', row.overBudget && 'bg-over-soft')}>
-          <span className="text-label">{row.overBudget ? 'ใช้เกินงบของรอบบัญชีนี้แล้ว' : 'งบที่ยังใช้ได้'}</span>
-          <span className={cn('money text-input-amount wrap-anywhere', row.overBudget && 'text-over')}>
-            {formatSignedBaht(row.spendableSatang ?? 0)}
-          </span>
-          <span className="text-body">
-            ประหยัดได้ <span className="money">{formatBaht(row.savedSatang ?? 0)}</span>
-          </span>
+        <div className={cn(tileClass, 'flex flex-col gap-2', saved.over && 'bg-over-soft')}>
+          <span className={cn('text-label', saved.over && 'font-semibold text-over')}>{saved.label}</span>
+          <span className={cn('money text-input-amount wrap-anywhere', saved.over && 'text-over')}>{saved.amount}</span>
           <span className="text-caption text-ink-2">
             ใช้ไป {formatBaht(row.spentSatang)} จากงบ {formatBaht(row.budgetSatang)}
           </span>

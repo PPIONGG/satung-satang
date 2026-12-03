@@ -216,35 +216,42 @@ function satangOf(baht: string): number {
   return Math.round(Number(baht.replace(/[฿,]/g, '')) * 100);
 }
 
-async function spendableAndSaved(budget: Locator): Promise<{ spendable: number; saved: number }> {
-  const spendable = budget.getByText('งบที่ยังใช้ได้', { exact: true }).locator('xpath=following-sibling::span[1]');
-  const saved = budget.getByText(/^ประหยัดได้ /).locator('.money');
-  return { spendable: satangOf(await spendable.innerText()), saved: satangOf(await saved.innerText()) };
+async function savedOn(budget: Locator): Promise<number> {
+  return satangOf(await budget.getByText('ประหยัดได้', { exact: true }).locator('xpath=following-sibling::span[1]').innerText());
 }
 
-test('a meal eaten today lowers what is still spendable on the budgets screen, and leaves what was saved', async ({ page }) => {
+test('a meal eaten today lowers what is left on the food budget bar of both screens, and leaves what was saved', async ({ page }) => {
   await page.goto('/budgets');
-  const budget = page.getByRole('region', { name: `งบค่ากินของ${MEMBER_1.displayName}` });
-  const before = await spendableAndSaved(budget);
-  expect(before.spendable + before.saved).toBe(satangOf(FOOD_BUDGET.shown));
+  const budget = page.getByRole('region', { name: `งบค่ากินของ${MEMBER_1.displayName}`, exact: true });
+  const savedBefore = await savedOn(budget);
 
   await recordMeal(page, { title: 'ขนมสมมุติ', amount: '50', splitMethod: 'SOLO' });
   await page.reload();
 
   await expect(budget).toContainText('ใช้ไป ฿50 จากงบ');
-  expect(await spendableAndSaved(budget)).toEqual({ spendable: before.spendable - 5000, saved: before.saved });
+  await expect(budget.getByRole('img', { name: `งบค่ากินของ${MEMBER_1.displayName}: ใช้ไป ฿50, เหลือ ฿2,950` })).toBeVisible();
+  expect(await savedOn(budget)).toBe(savedBefore);
+
+  await page.goto('/');
+  await expect(page.getByRole('img', { name: `งบค่ากินของ${MEMBER_1.displayName}: ใช้ไป ฿50, เหลือ ฿2,950` })).toBeVisible();
+  const todaysFood = page.getByRole('link', { name: `ค่ากินวันนี้ของ${MEMBER_1.displayName} ดูงบค่ากิน` });
+  await expect(todaysFood).toContainText(/วันนี้ยังใช้ได้อีก ฿[\d,.]+/);
+  await expect(todaysFood).toContainText(/งบต่อวัน ฿[\d,.]+/);
+  await expect(todaysFood).not.toContainText('ใช้ได้วันละ');
 });
 
-test('the budgets screen splits the food budget bar in three, and lists food day by day with today first and not yet counted', async ({ page }) => {
+test('the budgets screen lists food day by day with today first and not yet counted, and no words of the old rule', async ({ page }) => {
   await recordMeal(page, { title: 'ขนมสมมุติ', amount: '50', splitMethod: 'SOLO' });
   await page.goto('/budgets');
   const budget = page.getByRole('region', { name: `งบค่ากินของ${MEMBER_1.displayName}`, exact: true });
 
-  await expect(budget.getByRole('img', { name: /: ใช้ไป ฿50, ประหยัดได้ ฿[\d,.]+, ยังใช้ได้ ฿[\d,.]+$/ })).toBeVisible();
   const today = budget.getByRole('region', { name: `ค่ากินรายวันของ${MEMBER_1.displayName}` }).getByRole('listitem').first();
   await expect(today).toContainText('วันนี้');
   await expect(today).toContainText('กินแล้ว ฿50');
   await expect(today).toContainText('ยังไม่นับ จนกว่าจะจบวัน');
-  await expect(budget).not.toContainText('เส้น');
+  await expect(budget).toContainText(/รวมประหยัดได้ ฿[\d,.]+/);
+  for (const word of ['งบที่ยังใช้ได้', 'เติมคืน', 'หักออก', 'ใช้ได้วันละ', 'เส้น']) {
+    await expect(budget).not.toContainText(word);
+  }
   await expect(budget.getByRole('figure', { name: /ค่ากินสะสม/ })).toHaveCount(0);
 });

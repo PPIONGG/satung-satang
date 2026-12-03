@@ -107,7 +107,7 @@ function PigAndBalance({ summary }: { summary: CycleSummary }) {
 }
 
 function TodaysFood({ row, slot, href }: { row: MemberFoodBudget; slot: MemberSlot | null; href: string }) {
-  const note = todayAgainstAllowance(row.todayAgainstRemainingDailyAllowanceSatang);
+  const note = todayAgainstAllowance(row.todayAgainstDailyAllowanceSatang);
 
   return (
     <Link
@@ -127,8 +127,8 @@ function TodaysFood({ row, slot, href }: { row: MemberFoodBudget; slot: MemberSl
       ) : (
         <>
           <span className={cn('text-caption', note.over ? 'font-semibold text-over' : 'text-ink-2')}>{note.text}</span>
-          {row.remainingDailyAllowanceSatang !== null && (
-            <span className="text-caption text-ink-2">ใช้ได้วันละ {formatBaht(row.remainingDailyAllowanceSatang)}</span>
+          {row.dailyAllowanceSatang !== null && (
+            <span className="text-caption text-ink-2">งบต่อวัน {formatBaht(row.dailyAllowanceSatang)}</span>
           )}
         </>
       )}

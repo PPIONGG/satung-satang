@@ -1,7 +1,5 @@
 import { type Cycle, daysElapsed, isWithin } from '../cycle';
 import { divideRoundingHalfAwayFromZero } from '../money';
-import { foodAllowanceOf } from './food-allowance';
-import { budgetForDays } from './food-breakdown';
 import type { Spending } from './spending';
 
 export interface DailyAllowanceStatus {
@@ -9,6 +7,10 @@ export interface DailyAllowanceStatus {
   remainingDailyAllowanceSatang: number | null;
   expectedSpentSatang: number | null;
   againstExpectedSatang: number | null;
+}
+
+function budgetForDays(budgetSatang: number, days: number, daysInCycle: number): number {
+  return divideRoundingHalfAwayFromZero(budgetSatang * days, daysInCycle);
 }
 
 export const NO_DAILY_ALLOWANCE: DailyAllowanceStatus = {
@@ -41,8 +43,7 @@ export function dailyAllowanceStatusOf(input: DailyAllowanceInput): DailyAllowan
   const expectedSpentSatang = budgetForDays(budgetSatang, daysElapsed(cycle, today), cycle.days);
   return {
     dailyAllowanceSatang: divideRoundingHalfAwayFromZero(budgetSatang, cycle.days),
-    remainingDailyAllowanceSatang:
-      input.rule === 'FOOD' ? foodAllowanceOf(input).remainingDailyAllowanceSatang : otherCategoryRemainingDailyAllowance(input),
+    remainingDailyAllowanceSatang: input.rule === 'FOOD' ? null : otherCategoryRemainingDailyAllowance(input),
     expectedSpentSatang,
     againstExpectedSatang: expectedSpentSatang - spending.spentSatang,
   };
