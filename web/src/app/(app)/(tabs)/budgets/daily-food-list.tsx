@@ -2,9 +2,10 @@
 
 import { useId, useState } from 'react';
 import { secondaryButtonClass } from '@/components/page-parts';
+import { staggerStep } from '@/components/stagger-step';
 import { type DailyFoodRow, dailyListToggleLabel } from '@/lib/daily-food';
 import { cn } from '@/lib/utils';
-import { staggerStep } from './motion';
+
 
 export function DailyFoodList({ rows }: { rows: readonly DailyFoodRow[] }) {
   const [open, setOpen] = useState(false);

@@ -23,7 +23,11 @@ describe('countStart', () => {
 
   it('does not count when the first figure is already where it would start, such as a day with nothing eaten', () => {
     expect(countStart({ ...FIRST_OPEN, amount: 250 * BAHT })).toBeNull();
-    expect(countStart({ ...FIRST_OPEN, kind: 'over', amount: 0, firstFrom: 0 })).toBeNull();
+  });
+
+  it('counts all the way down to zero when today ate the daily allowance exactly', () => {
+    expect(countStart({ ...FIRST_OPEN, amount: 0 })).toBe(250 * BAHT);
+    expect(countStart({ ...FIRST_OPEN, amount: 0, previous: { kind: 'left', amount: 0 } })).toBeNull();
   });
 
   it('does not count a figure that shows after the page has finished entering', () => {

@@ -27,11 +27,16 @@ export interface TodayCount {
   firstFromSatang: number;
 }
 
+interface WithBudget {
+  budgetSatang: number;
+  dailyAllowanceSatang: number;
+}
+
 export type FoodHero =
   | { kind: 'no-budget'; title: string; hint: string | null; spent: string | null }
   | { kind: 'upcoming'; label: string; amount: string; budget: string }
-  | { kind: 'today'; phrase: Phrase; eatenShare: number; eaten: string; dailyAllowance: string; count: TodayCount; figureSize: HeroFigureSize }
-  | { kind: 'ended'; phrase: Phrase; spent: string; budget: string; dailyAllowance: string };
+  | ({ kind: 'today'; phrase: Phrase; eatenShare: number; eaten: string; dailyAllowance: string; count: TodayCount; figureSize: HeroFigureSize } & WithBudget)
+  | ({ kind: 'ended'; phrase: Phrase; spent: string; budget: string; dailyAllowance: string } & WithBudget);
 
 export function eatenShareOfDailyAllowance(spentTodaySatang: number, dailyAllowanceSatang: number): number {
   if (dailyAllowanceSatang <= 0) return spentTodaySatang > 0 ? 1 : 0;
@@ -81,6 +86,7 @@ export function foodHeroOf(row: FoodHeroRow, state: CycleState): FoodHero {
   }
   const budget = formatBaht(row.budgetSatang);
   const dailyAllowance = formatBaht(row.dailyAllowanceSatang);
+  const withBudget = { budgetSatang: row.budgetSatang, dailyAllowanceSatang: row.dailyAllowanceSatang };
   if (state === 'upcoming') return { kind: 'upcoming', label: 'รอบนี้ยังไม่เริ่ม · งบต่อวัน', amount: dailyAllowance, budget };
   if (row.todayAgainstDailyAllowanceSatang !== null && row.spentTodaySatang !== null) {
     const phrase = todayPhrase(row.todayAgainstDailyAllowanceSatang);
@@ -92,9 +98,10 @@ export function foodHeroOf(row: FoodHeroRow, state: CycleState): FoodHero {
       eatenShare: eatenShareOfDailyAllowance(row.spentTodaySatang, row.dailyAllowanceSatang),
       eaten: formatBaht(row.spentTodaySatang),
       dailyAllowance,
+      ...withBudget,
     };
   }
-  return { kind: 'ended', phrase: cycleResultPhrase(row.remainingSatang), spent: formatBaht(row.spentSatang), budget, dailyAllowance };
+  return { kind: 'ended', phrase: cycleResultPhrase(row.remainingSatang), spent: formatBaht(row.spentSatang), budget, dailyAllowance, ...withBudget };
 }
 
 export function savedPhrase(savedSatang: number): Phrase {
@@ -106,7 +113,9 @@ export interface YesterdayPhrase extends Phrase {
   note: string;
 }
 
-export function yesterdayPhrase({ spentSatang, againstDailyAllowanceSatang }: NonNullable<MemberFoodBudget['yesterday']>): YesterdayPhrase {
+export function yesterdayPhrase(yesterday: MemberFoodBudget['yesterday']): YesterdayPhrase {
+  if (yesterday === null) return { label: 'เมื่อวาน', amount: '—', over: false, note: 'รอบก่อนไม่มีงบค่ากิน' };
+  const { spentSatang, againstDailyAllowanceSatang } = yesterday;
   const note = spentSatang === 0 ? 'ไม่ได้จดค่ากิน' : `กิน ${formatBaht(spentSatang)}`;
   if (againstDailyAllowanceSatang < 0) return { label: 'เมื่อวานกินเกิน', amount: formatBaht(-againstDailyAllowanceSatang), over: true, note };
   if (againstDailyAllowanceSatang === 0) return { label: 'เมื่อวาน', amount: 'กินพอดี', over: false, note };

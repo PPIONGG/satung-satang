@@ -30,7 +30,7 @@ function budgetStatus(budgetSatang: number | null, spending: FoodSpending, cycle
       spentTodaySatang,
       todayAgainstDailyAllowanceSatang: null,
       savedSatang: null,
-      yesterday: yesterdayOf(dailyFood, today, lastDayOfPreviousCycle),
+      yesterday: null,
       dailyFood,
     };
   }

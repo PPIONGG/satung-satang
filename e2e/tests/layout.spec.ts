@@ -27,6 +27,8 @@ test.beforeEach(async ({ page }) => {
     },
   });
   expect(entry.ok()).toBe(true);
+  const foodBudget = await page.request.put(`/api/food-budget/${household.member1.id}`, { data: { amount: '3000' } });
+  expect(foodBudget.ok()).toBe(true);
   const travel = await page.request.post('/api/categories', { data: { kind: 'EXPENSE', name: 'เดินทางสมมุติ' } });
   const travelId: string = (await travel.json()).category.id;
   const budget = await page.request.put(`/api/budgets/${travelId}`, {
@@ -58,7 +60,7 @@ for (const { width, menu } of WIDTHS) {
     expect(await horizontalOverflow(page), `record panel at ${width}px`).toBe(0);
 
     await page.goto('/budgets');
-    await page.getByRole('button', { name: 'ตั้งงบค่ากิน' }).click();
+    await page.getByRole('button', { name: 'แก้งบ' }).click();
     await expect(page.getByRole('dialog', { name: `งบค่ากินของ${MEMBER_1.displayName}` }).getByRole('textbox')).toBeVisible();
     expect(await horizontalOverflow(page), `budget panel at ${width}px`).toBe(0);
 
@@ -94,6 +96,18 @@ for (const { width } of WIDTHS) {
 }
 
 for (const colorScheme of ['light', 'dark'] as const) {
+  test(`at 375px the budgets screen with a food budget does not scroll sideways in ${colorScheme} mode`, async ({ page }) => {
+    await page.emulateMedia({ colorScheme });
+    await page.setViewportSize({ width: 375, height: 812 });
+    await page.goto('/budgets');
+    await expect(page.getByRole('region', { name: 'งบของรอบ' })).toBeVisible();
+    await page.getByRole('button', { name: /^ดูรายวัน/ }).click();
+
+    expect(await horizontalOverflow(page)).toBe(0);
+  });
+}
+
+for (const colorScheme of ['light', 'dark'] as const) {
   test(`text on every screen meets WCAG AA contrast in ${colorScheme} mode`, async ({ page }) => {
     await page.emulateMedia({ colorScheme, reducedMotion: 'reduce' });
     for (const screen of SCREENS) {
@@ -109,7 +123,7 @@ for (const colorScheme of ['light', 'dark'] as const) {
     expect(await lowContrastText(page), `record panel in ${colorScheme} mode`).toEqual([]);
 
     await page.goto('/budgets');
-    await page.getByRole('button', { name: 'ตั้งงบค่ากิน' }).click();
+    await page.getByRole('button', { name: 'แก้งบ' }).click();
     await expect(page.getByRole('dialog', { name: `งบค่ากินของ${MEMBER_1.displayName}` })).toBeVisible();
     expect(await lowContrastText(page), `budget panel in ${colorScheme} mode`).toEqual([]);
   });

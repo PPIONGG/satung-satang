@@ -1,21 +1,17 @@
 'use client';
 
-import { type CSSProperties, useEffect, useLayoutEffect, useRef, useState } from 'react';
+import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { countedAmount, type CountedFigure, countStart } from '@/lib/count-figure';
 
 const ENTRANCE_MS = 1400;
 const COUNT_MS = 1000;
 
-let enteredOnce = false;
-
 export function useEntering(): boolean {
-  const [entering, setEntering] = useState(() => !enteredOnce);
+  const [entering, setEntering] = useState(true);
   useEffect(() => {
-    enteredOnce = true;
-    if (!entering) return;
     const timer = setTimeout(() => setEntering(false), ENTRANCE_MS);
     return () => clearTimeout(timer);
-  }, [entering]);
+  }, []);
   return entering;
 }
 
@@ -38,21 +34,22 @@ export function useCountTo(amount: number, kind: string, firstFrom: number | nul
       return;
     }
     let frame = 0;
+    let reached = from;
     const started = performance.now();
     const step = (now: number) => {
       const progress = (now - started) / COUNT_MS;
-      setShown(countedAmount(from, amount, progress));
+      reached = countedAmount(from, amount, progress);
+      setShown(reached);
       if (progress < 1) frame = requestAnimationFrame(step);
       else rememberCounted();
     };
     setShown(from);
     frame = requestAnimationFrame(step);
-    return () => cancelAnimationFrame(frame);
+    return () => {
+      cancelAnimationFrame(frame);
+      counted.current = { kind, amount: reached };
+    };
   }, [amount, kind, firstFrom]);
 
   return shown;
-}
-
-export function staggerStep(step: number): CSSProperties {
-  return { '--i': step } as CSSProperties;
 }

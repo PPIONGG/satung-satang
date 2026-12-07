@@ -1,6 +1,6 @@
 'use client';
 
-import { type CSSProperties, useState } from 'react';
+import { useState } from 'react';
 import {
   anyClipped,
   type Axis,
@@ -13,6 +13,7 @@ import {
 } from '@/lib/chart-axis';
 import { initialReadoutIndex, type ReadoutPoint } from '@/lib/chart-readout';
 import { cn } from '@/lib/utils';
+import { staggerStep } from '../stagger-step';
 import { type ChartColour, colourVar } from './chart-colour';
 
 export interface ChartBar {
@@ -67,10 +68,6 @@ function svgPoints(points: readonly LinePoint[]): string {
   return points.map((point) => `${point.x * VIEWBOX},${VIEWBOX - point.y * VIEWBOX}`).join(' ');
 }
 
-function riseDelay(riseStep: number | null): CSSProperties {
-  return riseStep === null ? {} : ({ '--i': riseStep } as CSSProperties);
-}
-
 function Bar({ bar, axis, riseStep }: { bar: ChartBar; axis: Axis; riseStep: number | null }) {
   if (bar.value === null) return <span className="flex-1" />;
   const extent = barExtent(bar.value, axis);
@@ -81,7 +78,7 @@ function Bar({ bar, axis, riseStep }: { bar: ChartBar; axis: Axis; riseStep: num
     <span className="relative h-full flex-1">
       <span
         className={cn('absolute inset-x-0 rounded-t-[3px]', riseStep !== null && 'chart-bar-rise')}
-        style={{ bottom: percent(low), height: percent(high - low), backgroundColor: colourVar(bar.colour), ...riseDelay(riseStep) }}
+        style={{ bottom: percent(low), height: percent(high - low), backgroundColor: colourVar(bar.colour), ...(riseStep === null ? {} : staggerStep(riseStep)) }}
       />
       {extent.clipped && <span className="absolute inset-x-0 top-1.5 h-0.75 bg-card group-aria-pressed:bg-row-sel" />}
     </span>

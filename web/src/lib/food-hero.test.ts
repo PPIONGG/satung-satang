@@ -53,6 +53,8 @@ describe('foodHeroOf', () => {
       eaten: '฿80',
       dailyAllowance: '฿200',
       count: { kind: 'left', amountSatang: 120 * BAHT, firstFromSatang: 200 * BAHT },
+      budgetSatang: 5600 * BAHT,
+      dailyAllowanceSatang: 200 * BAHT,
       figureSize: 'short',
     });
   });
@@ -140,6 +142,8 @@ describe('foodHeroOf', () => {
       spent: '฿900',
       budget: '฿5,600',
       dailyAllowance: '฿200',
+      budgetSatang: 5600 * BAHT,
+      dailyAllowanceSatang: 200 * BAHT,
     });
   });
 
@@ -202,6 +206,10 @@ describe('yesterdayPhrase', () => {
 
   it('says how far over yesterday went, in the over colour', () => {
     expect(yesterdayPhrase(yesterday(260.5 * BAHT, -60.5 * BAHT))).toEqual({ label: 'เมื่อวานกินเกิน', amount: '฿60.50', over: true, note: 'กิน ฿260.50' });
+  });
+
+  it('has a dash for a first day whose previous cycle had no food budget, and says why', () => {
+    expect(yesterdayPhrase(null)).toEqual({ label: 'เมื่อวาน', amount: '—', over: false, note: 'รอบก่อนไม่มีงบค่ากิน' });
   });
 
   it('says no food was recorded yesterday, and counts the whole day as saved', () => {

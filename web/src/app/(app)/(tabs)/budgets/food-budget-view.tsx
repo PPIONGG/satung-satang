@@ -1,10 +1,11 @@
 'use client';
 
 import { type ReactNode, useId, useState } from 'react';
-import { colourVar } from '@/components/charts/chart-colour';
 import { FoodBudgetBar } from '@/components/charts/food-budget-bar';
 import { MemberTabs } from '@/components/member-tabs';
 import { cardClass } from '@/components/page-parts';
+import { ProgressLine } from '@/components/charts/progress-line';
+import { staggerStep } from '@/components/stagger-step';
 import type { MemberFoodBudget } from '@/lib/api';
 import { dailyFoodRows } from '@/lib/daily-food';
 import { type CycleState, type FoodHero, foodHeroOf, type HeroFigureSize, heroFigureSize, type Phrase, savedPhrase, sideFigureFitsFullSize, yesterdayPhrase } from '@/lib/food-hero';
@@ -15,7 +16,7 @@ import { DailyFoodList } from './daily-food-list';
 import { EditFoodBudgetButton } from './edit-food-budget-button';
 import { FoodBreakdown } from './food-breakdown';
 import { FoodDayChart } from './food-day-chart';
-import { staggerStep, useCountTo, useEntering } from './motion';
+import { useCountTo, useEntering } from './motion';
 
 export function FoodBudgetView({
   members,
@@ -56,23 +57,23 @@ function MemberFood({
   const [swapsIn] = useState(!entering);
   const hero = foodHeroOf(row, state);
   const name = row.member.displayName;
-  const withDetails = (hero.kind === 'today' || hero.kind === 'ended') && row.budgetSatang !== null && row.dailyAllowanceSatang !== null;
+  const withBudget = hero.kind === 'today' || hero.kind === 'ended' ? hero : null;
 
   return (
     <section
       aria-label={`งบค่ากินของ${name}`}
-      className={cn('min-w-0', swapsIn && 'food-swap', withDetails ? 'grid gap-section lg:grid-cols-[minmax(0,5fr)_minmax(0,7fr)] lg:items-start' : 'flex flex-col')}
+      className={cn('min-w-0', swapsIn && 'food-swap', withBudget ? 'grid gap-section lg:grid-cols-[minmax(0,5fr)_minmax(0,7fr)] lg:items-start' : 'flex flex-col')}
     >
       <div className="flex min-w-0 flex-col gap-5">
         <HeroOf hero={hero} row={row} entering={entering} />
         {hero.kind === 'today' && <Figures row={row} entering={entering} />}
-        {!withDetails && changeable && <EditFoodBudgetButton row={row} className="self-start" />}
+        {!withBudget && changeable && <EditFoodBudgetButton row={row} className="self-start" />}
       </div>
-      {withDetails && row.budgetSatang !== null && row.dailyAllowanceSatang !== null && (
+      {withBudget && (
         <Details
           row={row}
-          budgetSatang={row.budgetSatang}
-          dailyAllowanceSatang={row.dailyAllowanceSatang}
+          budgetSatang={withBudget.budgetSatang}
+          dailyAllowanceSatang={withBudget.dailyAllowanceSatang}
           today={today}
           editButton={changeable ? <EditFoodBudgetButton row={row} /> : null}
           entering={entering}
@@ -134,15 +135,14 @@ function Money({ children }: { children: string }) {
 
 function TodayHero({ hero, row, entering }: { hero: Extract<FoodHero, { kind: 'today' }>; row: MemberFoodBudget; entering: boolean }) {
   const shown = useCountTo(hero.count.amountSatang, hero.count.kind, entering ? hero.count.firstFromSatang : null);
-  const lineColour = colourVar(hero.phrase.over ? 'over' : memberColours(row.member.slot).bar);
   return (
     <Hero label={hero.phrase.label} figure={hero.phrase.amount} counting={formatBaht(shown)} size={hero.figureSize} over={hero.phrase.over} entering={entering}>
-      <div role="img" aria-label={`กินแล้ว ${hero.eaten} จากงบต่อวัน ${hero.dailyAllowance}`} className="h-2 overflow-hidden rounded-full bg-track">
-        <div
-          className={cn('food-line h-full w-full origin-left rounded-full', entering && 'food-line-enter')}
-          style={{ transform: `scaleX(${hero.eatenShare})`, backgroundColor: lineColour }}
-        />
-      </div>
+      <ProgressLine
+        label={`กินแล้ว ${hero.eaten} จากงบต่อวัน ${hero.dailyAllowance}`}
+        share={hero.eatenShare}
+        colour={hero.phrase.over ? 'over' : memberColours(row.member.slot).bar}
+        entering={entering}
+      />
       <p className="text-body text-ink-2">
         กินแล้ว <Money>{hero.eaten}</Money> จากงบต่อวัน <Money>{hero.dailyAllowance}</Money>
       </p>
@@ -201,15 +201,11 @@ function Figure({ phrase, note }: { phrase: Phrase; note: string | null }) {
 }
 
 function Figures({ row, entering }: { row: MemberFoodBudget; entering: boolean }) {
-  const yesterday = row.yesterday === null ? null : yesterdayPhrase(row.yesterday);
+  const yesterday = yesterdayPhrase(row.yesterday);
   return (
     <dl className={cn('grid grid-cols-2 gap-4 border-t-2 border-line pt-4', entering && 'food-enter')} style={staggerStep(3)}>
       {row.savedSatang !== null && <Figure phrase={savedPhrase(row.savedSatang)} note={null} />}
-      {yesterday ? (
-        <Figure phrase={yesterday} note={yesterday.note} />
-      ) : (
-        <Figure phrase={{ label: 'เมื่อวาน', amount: '—', over: false }} note="รอบก่อนไม่มีงบค่ากิน" />
-      )}
+      <Figure phrase={yesterday} note={yesterday.note} />
     </dl>
   );
 }
