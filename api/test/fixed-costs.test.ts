@@ -25,7 +25,11 @@ async function household() {
   const add = (fields: Record<string, unknown>) =>
     api.post('/recurring-entries', { title: 'ค่าคอนโดสมมุติ', amount: '12000', categoryId: housing.id, ...fields });
   const fixedCosts = async () => (await api.get('/fixed-costs')).body;
-  return { api, me, partner, housing, services, salary, add, fixedCosts };
+  const setBudget = async (categoryId: string, fields: Record<string, unknown>) => {
+    const reply = await api.put(`/budgets/${categoryId}`, fields);
+    expect(reply.status).toBe(200);
+  };
+  return { api, me, partner, housing, services, salary, add, fixedCosts, setBudget };
 }
 
 const mine = (me: { id: string }) => ({ id: me.id, displayName: MEMBER.displayName, slot: 1 });
@@ -41,6 +45,7 @@ describe('หน้าค่าใช้จ่ายคงที่ที่ย�
         { member: mine(me), fixedCostsSatang: 0 },
         { member: theirs(partner), fixedCostsSatang: 0 },
       ],
+      budgets: [],
       recurringEntries: [],
     });
   });
@@ -82,6 +87,7 @@ describe('สร้างรายการประจำแบบรายจ�
         { member: mine(me), fixedCostsSatang: 0 },
         { member: theirs(partner), fixedCostsSatang: 1200000 },
       ],
+      budgets: [],
       recurringEntries: [
         {
           id: reply.body.recurringEntry.id,
@@ -245,6 +251,240 @@ describe('สร้างรายการประจำแบบรายจ�
     const reply = await api.delete(`/categories/${services.id}`);
 
     expect(reply.status).toBe(204);
+  });
+});
+
+const titlesOf = (recurringEntries: { title: string }[]) => recurringEntries.map((recurringEntry) => recurringEntry.title);
+
+describe('งบที่ตั้งไว้ในหน้าค่าใช้จ่ายคงที่', () => {
+  it('shows a household budget and halves it between the members, with the odd satang going to the first member', async () => {
+    const { me, partner, services, fixedCosts, setBudget } = await household();
+    await setBudget(services.id, { scope: 'HOUSEHOLD', amount: '5000.01' });
+
+    expect(await fixedCosts()).toEqual({
+      household: { fixedCostsSatang: 500001 },
+      members: [
+        { member: mine(me), fixedCostsSatang: 250001 },
+        { member: theirs(partner), fixedCostsSatang: 250000 },
+      ],
+      budgets: [
+        {
+          category: { id: services.id, name: 'ค่าบริการ' },
+          scope: 'HOUSEHOLD',
+          budgetSatang: 500001,
+          recurringEntriesOverBudgetSatang: null,
+          members: [
+            { member: mine(me), budgetSatang: 250001, recurringEntriesOverBudgetSatang: null },
+            { member: theirs(partner), budgetSatang: 250000, recurringEntriesOverBudgetSatang: null },
+          ],
+          recurringEntries: [],
+        },
+      ],
+      recurringEntries: [],
+    });
+  });
+
+  it('gives the odd satang of a household budget to the same member whoever is looking or set the budget', async () => {
+    const { me, partner, services } = await household();
+    const partnerApi = await loggedInAs(t, PARTNER);
+    const set = await partnerApi.put(`/budgets/${services.id}`, { scope: 'HOUSEHOLD', amount: '5000.01' });
+    expect(set.status).toBe(200);
+
+    const plan = (await partnerApi.get('/fixed-costs')).body;
+
+    expect(plan.household).toEqual({ fixedCostsSatang: 500001 });
+    expect(plan.members).toEqual([
+      { member: theirs(partner), fixedCostsSatang: 250000 },
+      { member: mine(me), fixedCostsSatang: 250001 },
+    ]);
+  });
+
+  it('gives a household budget whole to the only member of a household of one', async () => {
+    const api = await loggedInClient(t);
+    const housing = await t.db.category.create({ data: { kind: 'EXPENSE', name: 'ที่พัก', sortOrder: 0 } });
+    await api.put(`/budgets/${housing.id}`, { scope: 'HOUSEHOLD', amount: '5000.01' });
+
+    const plan = (await api.get('/fixed-costs')).body;
+
+    expect(plan.household).toEqual({ fixedCostsSatang: 500001 });
+    expect(plan.members.map((costs: { fixedCostsSatang: number }) => costs.fixedCostsSatang)).toEqual([500001]);
+  });
+
+  it('counts each member’s own amount of a personal budget', async () => {
+    const { me, partner, services, fixedCosts, setBudget } = await household();
+    await setBudget(services.id, {
+      members: [
+        { memberId: me.id, amount: '3000' },
+        { memberId: partner.id, amount: '2000.50' },
+      ],
+    });
+
+    const plan = await fixedCosts();
+
+    expect(plan.household).toEqual({ fixedCostsSatang: 500050 });
+    expect(plan.members).toEqual([
+      { member: mine(me), fixedCostsSatang: 300000 },
+      { member: theirs(partner), fixedCostsSatang: 200050 },
+    ]);
+    expect(plan.budgets).toEqual([
+      {
+        category: { id: services.id, name: 'ค่าบริการ' },
+        scope: 'PERSONAL',
+        budgetSatang: 500050,
+        recurringEntriesOverBudgetSatang: null,
+        members: [
+          { member: mine(me), budgetSatang: 300000, recurringEntriesOverBudgetSatang: null },
+          { member: theirs(partner), budgetSatang: 200050, recurringEntriesOverBudgetSatang: null },
+        ],
+        recurringEntries: [],
+      },
+    ]);
+  });
+
+  it('counts a personal budget set for one member alone for that member, and the other member’s share of the recurring entries in that category', async () => {
+    const { me, partner, housing, add, fixedCosts, setBudget } = await household();
+    await add({ splitMethod: 'HALF' });
+    await setBudget(housing.id, { members: [{ memberId: partner.id, amount: '7000' }] });
+
+    const plan = await fixedCosts();
+
+    expect(plan.household).toEqual({ fixedCostsSatang: 600000 + 700000 });
+    expect(plan.members).toEqual([
+      { member: mine(me), fixedCostsSatang: 600000 },
+      { member: theirs(partner), fixedCostsSatang: 700000 },
+    ]);
+    expect(plan.budgets[0].budgetSatang).toBe(700000);
+    expect(plan.recurringEntries).toEqual([]);
+    expect(plan.budgets[0].members).toEqual([{ member: theirs(partner), budgetSatang: 700000, recurringEntriesOverBudgetSatang: null }]);
+  });
+
+  it('counts the budget alone for a category that has one, and lists its recurring entries under the budget', async () => {
+    const { me, partner, housing, services, add, fixedCosts, setBudget } = await household();
+    await add({ title: 'ค่าคอนโดสมมุติ', amount: '12000', splitMethod: 'HALF' });
+    await add({ title: 'ค่าเน็ตสมมุติ', amount: '599', categoryId: services.id });
+    await setBudget(housing.id, { scope: 'HOUSEHOLD', amount: '15000' });
+
+    const plan = await fixedCosts();
+
+    expect(plan.household).toEqual({ fixedCostsSatang: 1500000 + 59900 });
+    expect(plan.members).toEqual([
+      { member: mine(me), fixedCostsSatang: 750000 + 59900 },
+      { member: theirs(partner), fixedCostsSatang: 750000 },
+    ]);
+    expect(plan.budgets).toHaveLength(1);
+    expect(plan.budgets[0].recurringEntriesOverBudgetSatang).toBeNull();
+    expect(plan.budgets[0].recurringEntries).toEqual([
+      expect.objectContaining({
+        title: 'ค่าคอนโดสมมุติ',
+        perCycleSatang: 1200000,
+        stopped: false,
+        shares: [
+          { member: mine(me), amountSatang: 600000, perCycleSatang: 600000 },
+          { member: theirs(partner), amountSatang: 600000, perCycleSatang: 600000 },
+        ],
+      }),
+    ]);
+    expect(titlesOf(plan.recurringEntries)).toEqual(['ค่าเน็ตสมมุติ']);
+  });
+
+  it('counts recurring entries again once the budget of their category is removed in this cycle', async () => {
+    const { api, housing, add, fixedCosts, setBudget } = await household();
+    await add({ splitMethod: 'HALF' });
+    await setBudget(housing.id, { scope: 'HOUSEHOLD', amount: '15000' });
+
+    const removed = await api.delete(`/budgets/${housing.id}`);
+
+    expect(removed.status).toBe(204);
+    const plan = await fixedCosts();
+    expect(plan.household).toEqual({ fixedCostsSatang: 1200000 });
+    expect(plan.budgets).toEqual([]);
+    expect(titlesOf(plan.recurringEntries)).toEqual(['ค่าคอนโดสมมุติ']);
+  });
+
+  it('keeps counting a budget that was set in an earlier cycle', async () => {
+    const { services, fixedCosts, setBudget } = await household();
+    await setBudget(services.id, { scope: 'HOUSEHOLD', amount: '5000' });
+    clock.advanceDays(25);
+
+    expect((await fixedCosts()).household).toEqual({ fixedCostsSatang: 500000 });
+  });
+
+  it('lists budgets in the order of their categories', async () => {
+    const { housing, services, fixedCosts, setBudget } = await household();
+    await setBudget(services.id, { scope: 'HOUSEHOLD', amount: '5000' });
+    await setBudget(housing.id, { scope: 'HOUSEHOLD', amount: '15000' });
+
+    const plan = await fixedCosts();
+
+    expect(plan.budgets.map((budget: { category: { name: string } }) => budget.category.name)).toEqual(['ที่พัก', 'ค่าบริการ']);
+    expect(plan.household).toEqual({ fixedCostsSatang: 2000000 });
+  });
+});
+
+describe('รายการประจำรวมกันเกินงบของหมวด', () => {
+  it('still counts the household budget alone and tells by how much its recurring entries go over each cycle', async () => {
+    const { me, partner, housing, add, fixedCosts, setBudget } = await household();
+    await add({ title: 'ค่าคอนโดสมมุติ', amount: '12000', splitMethod: 'HALF' });
+    await add({ title: 'ค่าประกันสมมุติ', amount: '1200', frequency: 'YEARLY' });
+    await setBudget(housing.id, { scope: 'HOUSEHOLD', amount: '10000' });
+
+    const plan = await fixedCosts();
+
+    expect(plan.household).toEqual({ fixedCostsSatang: 1000000 });
+    expect(plan.members).toEqual([
+      { member: mine(me), fixedCostsSatang: 500000 },
+      { member: theirs(partner), fixedCostsSatang: 500000 },
+    ]);
+    expect(plan.budgets[0].recurringEntriesOverBudgetSatang).toBe(210000);
+    expect(titlesOf(plan.budgets[0].recurringEntries)).toEqual(['ค่าคอนโดสมมุติ', 'ค่าประกันสมมุติ']);
+  });
+
+  it('compares each member’s share each cycle with that member’s personal budget', async () => {
+    const { me, partner, housing, add, fixedCosts, setBudget } = await household();
+    await add({ title: 'ค่าคอนโดสมมุติ', amount: '12000', splitMethod: 'HALF' });
+    await add({ title: 'ค่าประกันสมมุติ', amount: '2400', frequency: 'YEARLY', splitMethod: 'SOLO', soloMemberId: partner.id });
+    await setBudget(housing.id, {
+      members: [
+        { memberId: me.id, amount: '5000' },
+        { memberId: partner.id, amount: '6200' },
+      ],
+    });
+
+    const plan = await fixedCosts();
+
+    expect(plan.household).toEqual({ fixedCostsSatang: 1120000 });
+    expect(plan.members).toEqual([
+      { member: mine(me), fixedCostsSatang: 500000 },
+      { member: theirs(partner), fixedCostsSatang: 620000 },
+    ]);
+    expect(plan.budgets[0].recurringEntriesOverBudgetSatang).toBeNull();
+    expect(plan.budgets[0].members).toEqual([
+      { member: mine(me), budgetSatang: 500000, recurringEntriesOverBudgetSatang: 100000 },
+      { member: theirs(partner), budgetSatang: 620000, recurringEntriesOverBudgetSatang: null },
+    ]);
+  });
+
+  it('says nothing goes over when the recurring entries add up to the household budget exactly', async () => {
+    const { housing, add, fixedCosts, setBudget } = await household();
+    await add({ amount: '12000', splitMethod: 'HALF' });
+    await setBudget(housing.id, { scope: 'HOUSEHOLD', amount: '12000' });
+
+    expect((await fixedCosts()).budgets[0].recurringEntriesOverBudgetSatang).toBeNull();
+  });
+
+  it('leaves a stopped recurring entry out of the comparison and out of the budget’s list', async () => {
+    const { api, housing, add, fixedCosts, setBudget } = await household();
+    const condo = await add({ amount: '12000', splitMethod: 'HALF' });
+    await setBudget(housing.id, { scope: 'HOUSEHOLD', amount: '10000' });
+
+    const stopped = await api.patch(`/recurring-entries/${condo.body.recurringEntry.id}`, { stopped: true });
+
+    expect(stopped.status).toBe(200);
+    const plan = await fixedCosts();
+    expect(plan.household).toEqual({ fixedCostsSatang: 1000000 });
+    expect(plan.budgets[0].recurringEntriesOverBudgetSatang).toBeNull();
+    expect(plan.budgets[0].recurringEntries).toEqual([]);
+    expect(plan.recurringEntries).toEqual([expect.objectContaining({ title: 'ค่าคอนโดสมมุติ', stopped: true })]);
   });
 });
 

@@ -1,4 +1,4 @@
-import type { Category, CategoryChoice, RecurringEntry, RecurringFrequency } from './api';
+import type { BudgetScope, Category, CategoryChoice, FixedCosts, FixedCostsBudget, RecurringEntry, RecurringFrequency } from './api';
 import { formatBaht, formatMonthShort } from './format';
 import { satangToBahtText } from './money';
 import { SPLIT_METHOD_LABELS, type SplitDraft } from './split-preview';
@@ -122,4 +122,20 @@ export function isSameDraft(draft: RecurringEntryDraft, other: RecurringEntryDra
 export function recurringEntryLabelOf(recurringEntry: RecurringEntry): string {
   const shares = recurringEntry.shares.length > 1 ? recurringEntry.shares.map((share) => `${share.member.displayName} ${formatBaht(share.perCycleSatang)}`) : [];
   return [`แก้ไข ${recurringEntry.title} ${formatBaht(recurringEntry.perCycleSatang)}`, ...recurringEntryNotesOf(recurringEntry), ...shares].join(', ');
+}
+
+export const BUDGET_SCOPE_LABELS: Record<BudgetScope, string> = { PERSONAL: 'งบรายคน', HOUSEHOLD: 'งบรวมของบ้าน' };
+
+export function recurringEntriesOverBudgetNotesOf(budget: Pick<FixedCostsBudget, 'recurringEntriesOverBudgetSatang' | 'members'>): string[] {
+  const ofHousehold = budget.recurringEntriesOverBudgetSatang === null ? [] : [`รายการประจำรวมกันเกินงบ ${formatBaht(budget.recurringEntriesOverBudgetSatang)}`];
+  const ofMembers = budget.members.flatMap(({ member, recurringEntriesOverBudgetSatang }) =>
+    recurringEntriesOverBudgetSatang === null ? [] : [`รายการประจำของ${member.displayName}เกินงบ ${formatBaht(recurringEntriesOverBudgetSatang)}`],
+  );
+  return [...ofHousehold, ...ofMembers];
+}
+
+export function noRecurringEntriesNoteOf(plan: Pick<FixedCosts, 'budgets' | 'recurringEntries'>): string | null {
+  if (plan.recurringEntries.length > 0) return null;
+  if (plan.budgets.some((budget) => budget.recurringEntries.length > 0)) return 'รายการประจำทุกรายการอยู่ในหมวดที่มีงบ ดูได้ใต้งบของหมวดนั้น';
+  return 'ยังไม่มีรายการประจำ เพิ่มรายจ่ายที่เกิดซ้ำทุกรอบบัญชี เช่น ค่าที่พักหรือค่าบริการรายเดือน เพื่อดูว่ารอบหนึ่งบ้านต้องจ่ายเท่าไร';
 }

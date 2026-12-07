@@ -23,7 +23,7 @@ export default async function FixedCostsPage() {
       {plan.ok ? (
         <>
           <HouseholdPlan plan={plan.data} />
-          <RecurringEntriesCard recurringEntries={plan.data.recurringEntries} />
+          <RecurringEntriesCard budgets={plan.data.budgets} recurringEntries={plan.data.recurringEntries} />
         </>
       ) : (
         <p role="alert" className="text-body text-over">

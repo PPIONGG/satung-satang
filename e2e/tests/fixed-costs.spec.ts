@@ -194,3 +194,30 @@ test('recurring entries are listed by due day, with those that have none after t
   await expect(rows.nth(0)).toContainText('ครบกำหนดวันที่ 5');
   await expect(rows.nth(2)).toContainText('฿100');
 });
+
+test('setting a budget for a category that has a recurring entry makes the total count the budget instead', async ({ page }) => {
+  await addRecurringEntry(page, { title: 'ค่าคอนโดสมมุติ', amount: '12000' });
+  await page.goto('/budgets/fixed-costs');
+  const plan = page.getByRole('region', { name: 'บ้านต้องจ่ายรอบบัญชีละ' });
+  const budgets = page.getByRole('region', { name: 'งบที่ตั้งไว้' });
+  const recurringEntries = page.getByRole('region', { name: 'รายการประจำ', exact: true });
+  await expect(plan).toContainText('฿12,000');
+  await expect(budgets).toContainText('ยังไม่ได้ตั้งงบในรอบบัญชีนี้');
+  await expect(recurringEntries.getByRole('button', { name: /ค่าคอนโดสมมุติ/ })).toBeVisible();
+
+  const budgetSet = await page.request.put(`/api/budgets/${housingId}`, { data: { scope: 'HOUSEHOLD', amount: '10000.01' } });
+  expect(budgetSet.ok()).toBe(true);
+  await page.reload();
+
+  await expect(plan).toContainText('฿10,000.01');
+  await expect(plan.getByRole('definition')).toHaveText(['฿5,000.01', '฿5,000']);
+  await expect(budgets.getByRole('heading', { level: 3 })).toHaveText(['ที่พักสมมุติ']);
+  await expect(budgets).toContainText('งบรวมของบ้าน');
+  await expect(budgets).toContainText('รายการประจำรวมกันเกินงบ ฿1,999.99');
+  await expect(budgets.getByRole('list', { name: 'รายการประจำในงบที่พักสมมุติ' }).getByRole('button', { name: /ค่าคอนโดสมมุติ/ })).toBeVisible();
+  await expect(recurringEntries.getByRole('button', { name: /ค่าคอนโดสมมุติ/ })).toHaveCount(0);
+  await expect(recurringEntries).toContainText('รายการประจำทุกรายการอยู่ในหมวดที่มีงบ');
+
+  await budgets.getByRole('button', { name: /ค่าคอนโดสมมุติ/ }).click();
+  await expect(page.getByRole('dialog', { name: 'แก้ไขรายการประจำ' }).getByLabel('จำนวนเงินต่อรอบบัญชี')).toHaveValue('12000');
+});

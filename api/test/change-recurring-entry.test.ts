@@ -69,6 +69,7 @@ describe('แก้รายการประจำ', () => {
         { member: mine(me), fixedCostsSatang: 0 },
         { member: theirs(partner), fixedCostsSatang: 59900 },
       ],
+      budgets: [],
       recurringEntries: [
         {
           id,

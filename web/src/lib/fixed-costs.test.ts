@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import type { RecurringEntry } from './api';
+import type { FixedCostsBudget, RecurringEntry } from './api';
 import {
   categoryChoicesKeeping,
   dueSummaryOf,
@@ -7,6 +7,8 @@ import {
   recurringEntryRequestOf,
   isSameDraft,
   missingRecurringEntryStep,
+  noRecurringEntriesNoteOf,
+  recurringEntriesOverBudgetNotesOf,
   recurringEntriesByStopped,
   recurringEntryDraftOf,
   recurringEntryLabelOf,
@@ -309,5 +311,72 @@ describe('recurringEntryLabelOf for a yearly recurring entry', () => {
     });
 
     expect(recurringEntryLabelOf(yearly)).toBe('แก้ไข ค่าคอนโดสมมุติ ฿149.16, ที่พัก, หารครึ่ง, รายปี ฿1,790.01, ครบกำหนด 5 มี.ค., สมาชิก 1 ฿74.58, สมาชิก 2 ฿74.58');
+  });
+});
+
+function budget(fields: Partial<FixedCostsBudget>): FixedCostsBudget {
+  return {
+    category: { id: 'housing', name: 'ที่พัก' },
+    scope: 'HOUSEHOLD',
+    budgetSatang: 1000000,
+    recurringEntriesOverBudgetSatang: null,
+    members: [
+      { member: ME, budgetSatang: 500000, recurringEntriesOverBudgetSatang: null },
+      { member: PARTNER, budgetSatang: 500000, recurringEntriesOverBudgetSatang: null },
+    ],
+    recurringEntries: [],
+    ...fields,
+  };
+}
+
+describe('recurringEntriesOverBudgetNotesOf', () => {
+  it('says nothing when the recurring entries fit in the budget', () => {
+    expect(recurringEntriesOverBudgetNotesOf(budget({}))).toEqual([]);
+  });
+
+  it('tells by how much the recurring entries go over a household budget, with the word เกิน', () => {
+    expect(recurringEntriesOverBudgetNotesOf(budget({ recurringEntriesOverBudgetSatang: 210050 }))).toEqual(['รายการประจำรวมกันเกินงบ ฿2,100.50']);
+  });
+
+  it('names the member whose share of the recurring entries goes over a personal budget', () => {
+    const personal = budget({
+      scope: 'PERSONAL',
+      members: [
+        { member: ME, budgetSatang: 500000, recurringEntriesOverBudgetSatang: null },
+        { member: PARTNER, budgetSatang: 500000, recurringEntriesOverBudgetSatang: 100000 },
+      ],
+    });
+
+    expect(recurringEntriesOverBudgetNotesOf(personal)).toEqual(['รายการประจำของสมาชิก 2เกินงบ ฿1,000']);
+  });
+
+  it('gives one note for each member who goes over', () => {
+    const personal = budget({
+      scope: 'PERSONAL',
+      members: [
+        { member: ME, budgetSatang: 500000, recurringEntriesOverBudgetSatang: 1 },
+        { member: PARTNER, budgetSatang: 500000, recurringEntriesOverBudgetSatang: 100000 },
+      ],
+    });
+
+    expect(recurringEntriesOverBudgetNotesOf(personal)).toEqual(['รายการประจำของสมาชิก 1เกินงบ ฿0.01', 'รายการประจำของสมาชิก 2เกินงบ ฿1,000']);
+  });
+});
+
+describe('noRecurringEntriesNoteOf', () => {
+  it('invites the member to add the first recurring entry when the household has none', () => {
+    expect(noRecurringEntriesNoteOf({ budgets: [budget({})], recurringEntries: [] })).toBe(
+      'ยังไม่มีรายการประจำ เพิ่มรายจ่ายที่เกิดซ้ำทุกรอบบัญชี เช่น ค่าที่พักหรือค่าบริการรายเดือน เพื่อดูว่ารอบหนึ่งบ้านต้องจ่ายเท่าไร',
+    );
+  });
+
+  it('points to the budgets when every recurring entry is part of one', () => {
+    expect(noRecurringEntriesNoteOf({ budgets: [budget({}), budget({ recurringEntries: [recurringEntry({})] })], recurringEntries: [] })).toBe(
+      'รายการประจำทุกรายการอยู่ในหมวดที่มีงบ ดูได้ใต้งบของหมวดนั้น',
+    );
+  });
+
+  it('says nothing when a recurring entry is listed outside the budgets', () => {
+    expect(noRecurringEntriesNoteOf({ budgets: [], recurringEntries: [recurringEntry({})] })).toBeNull();
   });
 });

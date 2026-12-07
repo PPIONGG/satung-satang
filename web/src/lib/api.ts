@@ -186,9 +186,19 @@ export interface RecurringEntry {
   shares: { member: MemberWithSlot; amountSatang: number; perCycleSatang: number }[];
 }
 
+export interface FixedCostsBudget {
+  category: Category;
+  scope: BudgetScope;
+  budgetSatang: number;
+  recurringEntriesOverBudgetSatang: number | null;
+  members: { member: MemberWithSlot; budgetSatang: number; recurringEntriesOverBudgetSatang: number | null }[];
+  recurringEntries: RecurringEntry[];
+}
+
 export interface FixedCosts {
   household: { fixedCostsSatang: number };
   members: { member: MemberWithSlot; fixedCostsSatang: number }[];
+  budgets: FixedCostsBudget[];
   recurringEntries: RecurringEntry[];
 }
 

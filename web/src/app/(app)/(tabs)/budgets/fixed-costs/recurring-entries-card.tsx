@@ -6,20 +6,21 @@ import { PlusIcon } from '@/components/icons';
 import { MemberMark } from '@/components/member-mark';
 import { cardClass, smallPrimaryButtonClass } from '@/components/page-parts';
 import { SidePanel } from '@/components/side-panel';
-import type { RecurringEntry } from '@/lib/api';
+import type { FixedCosts, RecurringEntry } from '@/lib/api';
 import type { ApiResult } from '@/lib/api-result';
 import { callApi } from '@/lib/browser-api';
 import { type EntryFormChoices, loadEntryFormChoices } from '@/lib/entry-form-choices';
-import { recurringEntriesByStopped, recurringEntryLabelOf, recurringEntryNotesOf } from '@/lib/fixed-costs';
+import { noRecurringEntriesNoteOf, recurringEntriesByStopped, recurringEntryLabelOf, recurringEntryNotesOf } from '@/lib/fixed-costs';
 import { formatBaht } from '@/lib/format';
 import { cn } from '@/lib/utils';
+import { BudgetsCard } from './budgets-card';
 import { RecurringEntryForm } from './recurring-entry-form';
 
 const browserGet = <T,>(path: string) => callApi<T>('GET', path);
 
 type OpenPanel = { key: number; editing?: RecurringEntry };
 
-export function RecurringEntriesCard({ recurringEntries }: { recurringEntries: RecurringEntry[] }) {
+export function RecurringEntriesCard({ budgets, recurringEntries }: Pick<FixedCosts, 'budgets' | 'recurringEntries'>) {
   const router = useRouter();
   const dialog = useRef<HTMLDialogElement>(null);
   const opener = useRef<HTMLElement | null>(null);
@@ -31,6 +32,7 @@ export function RecurringEntriesCard({ recurringEntries }: { recurringEntries: R
   const headingId = useId();
   const stoppedHeadingId = useId();
   const { inUse, stopped } = recurringEntriesByStopped(recurringEntries);
+  const noRecurringEntriesNote = noRecurringEntriesNoteOf({ budgets, recurringEntries });
 
   useEffect(() => {
     const element = dialog.current;
@@ -84,63 +86,62 @@ export function RecurringEntriesCard({ recurringEntries }: { recurringEntries: R
   );
 
   return (
-    <section aria-labelledby={headingId} className={cn(cardClass, 'flex min-w-0 flex-col gap-3 p-4 sm:p-5')}>
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <h2 id={headingId} className="text-section-title">
-          รายการประจำ
-        </h2>
-        <button type="button" onClick={(event) => open(event.currentTarget)} className={smallPrimaryButtonClass}>
-          <PlusIcon className="size-4" />
-          เพิ่มรายการประจำ
-        </button>
-      </div>
-      {recurringEntries.length === 0 && (
-        <p className="text-body text-ink-2">
-          ยังไม่มีรายการประจำ เพิ่มรายจ่ายที่เกิดซ้ำทุกรอบบัญชี เช่น ค่าที่พักหรือค่าบริการรายเดือน เพื่อดูว่ารอบหนึ่งบ้านต้องจ่ายเท่าไร
-        </p>
-      )}
-      {inUse.length > 0 && <ul className="flex flex-col">{inUse.map(rowOf)}</ul>}
-      {stopped.length > 0 && (
-        <section aria-labelledby={stoppedHeadingId} className="flex flex-col gap-1 border-t-2 border-line pt-3">
-          <h3 id={stoppedHeadingId} className="text-label text-ink-2">
-            หยุดแล้ว ไม่ถูกนับในค่าใช้จ่ายคงที่
-          </h3>
-          <ul className="flex flex-col">{stopped.map(rowOf)}</ul>
-        </section>
-      )}
-      <SidePanel
-        dialogRef={dialog}
-        titleId={titleId}
-        title={panel?.editing ? 'แก้ไขรายการประจำ' : 'เพิ่มรายการประจำ'}
-        shown={panel !== null}
-        onDismiss={close}
-        onClosed={() => {
-          if (shownKey.current !== null) close();
-        }}
-      >
-        {panel === null ? null : choices === null ? (
-          <p role="status" className="text-body text-ink-2">
-            กำลังโหลด…
-          </p>
-        ) : !choices.ok ? (
-          <p role="alert" className="text-body text-over">
-            {choices.message}
-          </p>
-        ) : (
-          <RecurringEntryForm
-            key={panel.key}
-            expenseCategories={choices.data.expenseCategories}
-            members={choices.data.members}
-            viewerId={choices.data.viewerId}
-            editing={panel.editing}
-            onChanged={() => {
-              close();
-              router.refresh();
-            }}
-            onGone={() => router.refresh()}
-          />
+    <>
+      <BudgetsCard budgets={budgets} rowOf={rowOf} />
+      <section aria-labelledby={headingId} className={cn(cardClass, 'flex min-w-0 flex-col gap-3 p-4 sm:p-5')}>
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <h2 id={headingId} className="text-section-title">
+            รายการประจำ
+          </h2>
+          <button type="button" onClick={(event) => open(event.currentTarget)} className={smallPrimaryButtonClass}>
+            <PlusIcon className="size-4" />
+            เพิ่มรายการประจำ
+          </button>
+        </div>
+        {noRecurringEntriesNote !== null && <p className="text-body text-ink-2">{noRecurringEntriesNote}</p>}
+        {inUse.length > 0 && <ul className="flex flex-col">{inUse.map(rowOf)}</ul>}
+        {stopped.length > 0 && (
+          <section aria-labelledby={stoppedHeadingId} className="flex flex-col gap-1 border-t-2 border-line pt-3">
+            <h3 id={stoppedHeadingId} className="text-label text-ink-2">
+              หยุดแล้ว ไม่ถูกนับในค่าใช้จ่ายคงที่
+            </h3>
+            <ul className="flex flex-col">{stopped.map(rowOf)}</ul>
+          </section>
         )}
-      </SidePanel>
-    </section>
+        <SidePanel
+          dialogRef={dialog}
+          titleId={titleId}
+          title={panel?.editing ? 'แก้ไขรายการประจำ' : 'เพิ่มรายการประจำ'}
+          shown={panel !== null}
+          onDismiss={close}
+          onClosed={() => {
+            if (shownKey.current !== null) close();
+          }}
+        >
+          {panel === null ? null : choices === null ? (
+            <p role="status" className="text-body text-ink-2">
+              กำลังโหลด…
+            </p>
+          ) : !choices.ok ? (
+            <p role="alert" className="text-body text-over">
+              {choices.message}
+            </p>
+          ) : (
+            <RecurringEntryForm
+              key={panel.key}
+              expenseCategories={choices.data.expenseCategories}
+              members={choices.data.members}
+              viewerId={choices.data.viewerId}
+              editing={panel.editing}
+              onChanged={() => {
+                close();
+                router.refresh();
+              }}
+              onGone={() => router.refresh()}
+            />
+          )}
+        </SidePanel>
+      </section>
+    </>
   );
 }
