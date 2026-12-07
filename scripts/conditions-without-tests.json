@@ -6,5 +6,9 @@
     { "change": "against !== null → true", "why": "null < 0 เป็น false อยู่แล้วใน JavaScript ส่วนถัดไปของ && จึงกันกรณีนี้ไว้" },
     { "change": "!row.overBudget || row.remainingSatang === null → (!row.overBudget)", "why": "API ส่ง overBudget เป็น true เฉพาะเมื่อมีงบ ซึ่งมียอดคงเหลือเสมอ" },
     { "change": "row.remainingSatang === null → false", "why": "ให้ TypeScript รู้ว่าเป็นตัวเลข API ส่ง overBudget เป็น true เฉพาะเมื่อมีงบ" }
+  ],
+  "web/src/lib/split-preview.ts": [
+    { "change": "totalSatang === null → false", "why": "null % 2 เป็น 0 อยู่แล้วใน JavaScript มีการเช็กไว้ให้ TypeScript ยอมคิดเศษ และบรรทัดถัดไปคืน null ให้ครึ่งของยอดที่ยังไม่เป็นเงิน" },
+    { "change": "share.satang ?? 0 → share.satang", "why": "บรรทัดก่อนหน้าคืน null ไปแล้วเมื่อมีส่วนแบ่งที่ยังไม่เป็นเงิน มี ?? 0 ไว้ให้ TypeScript ยอมบวก" }
   ]
 }

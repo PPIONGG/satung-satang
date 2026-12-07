@@ -169,6 +169,21 @@ export interface Budgets {
   budgets: CategoryBudget[];
 }
 
+export interface RecurringEntry {
+  id: string;
+  title: string;
+  totalSatang: number;
+  category: Category;
+  splitMethod: SplitMethod;
+  shares: { member: MemberWithSlot; amountSatang: number }[];
+}
+
+export interface FixedCosts {
+  household: { fixedCostsSatang: number };
+  members: { member: MemberWithSlot; fixedCostsSatang: number }[];
+  recurringEntries: RecurringEntry[];
+}
+
 export interface YearTotals {
   incomeSatang: number;
   expenseSatang: number;

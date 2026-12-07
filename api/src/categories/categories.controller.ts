@@ -128,6 +128,9 @@ export class CategoriesController {
   async delete(@Param('id') id: string) {
     const category = await this.existing(id);
     if (isFoodAndDrinks(category)) throw systemCategory();
+    if (await this.hasRecurringEntries(category)) {
+      throw new ApiError(409, 'CATEGORY_HAS_RECURRING_ENTRIES', 'ลบไม่ได้ เพราะหมวดนี้มีรายการประจำ ให้ซ่อนหมวดแทน');
+    }
     await unlessRefused(this.prisma.category.delete({ where: { id: category.id } }));
   }
 
@@ -139,6 +142,10 @@ export class CategoriesController {
 
   private async hasEntries(category: Category): Promise<boolean> {
     return (await this.prisma.entry.count({ where: { categoryId: category.id }, take: 1 })) > 0;
+  }
+
+  private async hasRecurringEntries(category: Category): Promise<boolean> {
+    return (await this.prisma.recurringEntry.count({ where: { categoryId: category.id }, take: 1 })) > 0;
   }
 
   private async managed(category: Category) {

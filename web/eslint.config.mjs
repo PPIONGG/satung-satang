@@ -32,7 +32,7 @@ const STATUS_RULES = [
     message: STATUS_MESSAGE,
   },
 ];
-const MONEY_RULE_EXCEPTIONS = ['src/app/(app)/entries/new/split-preview.ts', 'src/lib/format.ts'];
+const MONEY_RULE_EXCEPTIONS = ['src/lib/split-preview.ts', 'src/lib/format.ts'];
 
 const config = [
   ...nextVitals,

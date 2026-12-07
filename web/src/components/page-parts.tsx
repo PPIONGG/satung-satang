@@ -1,4 +1,8 @@
+import type { Category } from '@/lib/api';
 import { cn } from '@/lib/utils';
+
+export const KEPT_WHEN_OFFLINE = 'ข้อมูลที่กรอกยังอยู่ กดบันทึกอีกครั้งเมื่อต่อเน็ตได้';
+const TITLE_MAX_LENGTH = 100;
 
 export const cardClass = 'rounded-card border-2 border-line bg-card';
 
@@ -115,5 +119,80 @@ export function EmptyScreen({ title }: { title: string }) {
       <ScreenTitle>{title}</ScreenTitle>
       <NoContentYet />
     </>
+  );
+}
+
+export function AmountField({ label, value, onChange }: { label: string; value: string; onChange: (value: string) => void }) {
+  return (
+    <label className="flex flex-col gap-2">
+      <span className="text-label">{label}</span>
+      <span className={fieldBoxClass}>
+        <span className="text-figure-lg text-ink-2">฿</span>
+        <input
+          name="amount"
+          inputMode="decimal"
+          autoComplete="off"
+          placeholder="0"
+          value={value}
+          onChange={(event) => onChange(event.target.value)}
+          className={cn(fieldBoxInputClass, 'money text-input-amount')}
+        />
+      </span>
+    </label>
+  );
+}
+
+export function CategoryPicker({
+  categories,
+  selectedId,
+  emptyText,
+  onSelect,
+}: {
+  categories: Category[];
+  selectedId: string;
+  emptyText: string;
+  onSelect: (categoryId: string) => void;
+}) {
+  return (
+    <fieldset>
+      <legend className="mb-2 text-label">หมวด</legend>
+      {categories.length === 0 ? (
+        <p className="text-body text-ink-2">{emptyText}</p>
+      ) : (
+        <div className="grid grid-cols-2 gap-2">
+          {categories.map((category) => (
+            <button key={category.id} type="button" aria-pressed={selectedId === category.id} onClick={() => onSelect(category.id)} className={chipClass}>
+              {category.name}
+            </button>
+          ))}
+        </div>
+      )}
+    </fieldset>
+  );
+}
+
+export function TitleField({ label, value, onChange }: { label: string; value: string; onChange: (value: string) => void }) {
+  return (
+    <label className="flex flex-col gap-2">
+      <span className="text-label">{label}</span>
+      <input name="title" autoComplete="off" maxLength={TITLE_MAX_LENGTH} value={value} onChange={(event) => onChange(event.target.value)} className={cn(fieldClass, 'w-full')} />
+    </label>
+  );
+}
+
+export function SaveBar({ error, hint, busy, disabled }: { error: string | null; hint: string; busy: boolean; disabled: boolean }) {
+  return (
+    <div className="sticky bottom-0 -mx-gutter mt-auto flex flex-col gap-2 border-t-2 border-line bg-inherit px-gutter pt-3 pb-[calc(var(--spacing-safe-bottom)+var(--spacing)*3)]">
+      {error ? (
+        <p role="alert" className="text-body text-over">
+          {error}
+        </p>
+      ) : (
+        <p className="text-caption text-ink-2">{hint}</p>
+      )}
+      <button type="submit" disabled={disabled} className={cn(primaryButtonClass, 'w-full')}>
+        {busy ? 'กำลังบันทึก…' : 'บันทึก'}
+      </button>
+    </div>
   );
 }

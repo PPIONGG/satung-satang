@@ -2,8 +2,7 @@
 
 import { useRouter } from 'next/navigation';
 import { type FormEvent, useState } from 'react';
-import { chipClass, compactChipClass, fieldBoxClass, fieldBoxInputClass, fieldClass } from '@/components/page-parts';
-import { PrimaryButton } from '@/components/primary-button';
+import { AmountField, CategoryPicker, chipClass, compactChipClass, fieldClass, KEPT_WHEN_OFFLINE, SaveBar, TitleField } from '@/components/page-parts';
 import type { CategoryChoice, Entry, EntryType, HouseholdMember, MealKind } from '@/lib/api';
 import { callApi } from '@/lib/browser-api';
 import { ENTRY_TYPES } from '@/lib/entry-types';
@@ -12,12 +11,10 @@ import { satangToBahtText } from '@/lib/money';
 import type { CalendarDate } from '@/lib/format';
 import { DayPicker } from './day-picker';
 import { SplitPicker } from './split-picker';
-import { missingSplitStep, previewShares, type SharePreview, type SplitDraft } from './split-preview';
+import { missingSplitStep, previewShares, type SharePreview, type SplitDraft, splitRequestOf } from '@/lib/split-preview';
 import { cn } from '@/lib/utils';
 
-const TITLE_MAX_LENGTH = 100;
 const NOTE_MAX_LENGTH = 500;
-const KEPT_WHEN_OFFLINE = 'ข้อมูลที่กรอกยังอยู่ กดบันทึกอีกครั้งเมื่อต่อเน็ตได้';
 
 interface Draft {
   type: EntryType;
@@ -44,15 +41,6 @@ function missingStep(
   return missingSplitStep(draft.split, shares, draft.amount);
 }
 
-
-function splitFields(split: SplitDraft, shares: SharePreview[]) {
-  if (split.splitMethod === 'SOLO') return { splitMethod: split.splitMethod, soloMemberId: split.soloMemberId };
-  if (split.splitMethod === 'HALF') return { splitMethod: split.splitMethod };
-  return {
-    splitMethod: split.splitMethod,
-    shares: shares.map((share) => ({ memberId: share.member.id, amount: split.customShares[share.member.id] })),
-  };
-}
 
 function blankDraft(recorderId: string): Draft {
   return {
@@ -156,7 +144,7 @@ export function RecordEntryForm({
       title: draft.title,
       date: draft.pickedDate ?? undefined,
       note: draft.note,
-      ...(canSplit ? splitFields(draft.split, shares) : {}),
+      ...(canSplit ? splitRequestOf(draft.split, shares) : {}),
     });
     if (result.ok) {
       if (onSaved) {
@@ -191,43 +179,15 @@ export function RecordEntryForm({
         </div>
       </fieldset>
 
-      <label className="flex flex-col gap-2">
-        <span className="text-label">จำนวนเงิน</span>
-        <span className={fieldBoxClass}>
-          <span className="text-figure-lg text-ink-2">฿</span>
-          <input
-            name="amount"
-            inputMode="decimal"
-            autoComplete="off"
-            placeholder="0"
-            value={draft.amount}
-            onChange={(event) => update('amount', event.target.value)}
-            className={cn(fieldBoxInputClass, 'money text-input-amount')}
-          />
-        </span>
-      </label>
+      <AmountField label="จำนวนเงิน" value={draft.amount} onChange={(amount) => update('amount', amount)} />
 
       {requiresCategory && (
-        <fieldset>
-          <legend className="mb-2 text-label">หมวด</legend>
-          {categories.length === 0 ? (
-            <p className="text-body text-ink-2">{isExpense ? 'ยังไม่มีหมวดรายจ่าย' : 'ยังไม่มีหมวดรายรับ'}</p>
-          ) : (
-            <div className="grid grid-cols-2 gap-2">
-              {categories.map((category) => (
-                <button
-                  key={category.id}
-                  type="button"
-                  aria-pressed={draft.categoryId === category.id}
-                  onClick={() => update('categoryId', category.id)}
-                  className={chipClass}
-                >
-                  {category.name}
-                </button>
-              ))}
-            </div>
-          )}
-        </fieldset>
+        <CategoryPicker
+          categories={categories}
+          selectedId={draft.categoryId}
+          emptyText={isExpense ? 'ยังไม่มีหมวดรายจ่าย' : 'ยังไม่มีหมวดรายรับ'}
+          onSelect={(categoryId) => update('categoryId', categoryId)}
+        />
       )}
 
       {requiresMealKind && (
@@ -249,17 +209,7 @@ export function RecordEntryForm({
         </fieldset>
       )}
 
-      <label className="flex flex-col gap-2">
-        <span className="text-label">ชื่อรายการ</span>
-        <input
-          name="title"
-          autoComplete="off"
-          maxLength={TITLE_MAX_LENGTH}
-          value={draft.title}
-          onChange={(event) => update('title', event.target.value)}
-          className={cn(fieldClass, 'w-full')}
-        />
-      </label>
+      <TitleField label="ชื่อรายการ" value={draft.title} onChange={(title) => update('title', title)} />
 
       {canSplit && (
         <SplitPicker
@@ -288,18 +238,7 @@ export function RecordEntryForm({
         />
       </label>
 
-      <div className="sticky bottom-0 -mx-gutter mt-auto flex flex-col gap-2 border-t-2 border-line bg-inherit px-gutter pt-3 pb-[calc(var(--spacing-safe-bottom)+var(--spacing)*3)]">
-        {error ? (
-          <p role="alert" className="text-body text-over">
-            {error}
-          </p>
-        ) : (
-          <p className="text-caption text-ink-2">{missing ?? readyHint}</p>
-        )}
-        <PrimaryButton type="submit" disabled={missing !== null || busy}>
-          {busy ? 'กำลังบันทึก…' : 'บันทึก'}
-        </PrimaryButton>
-      </div>
+      <SaveBar error={error} hint={missing ?? readyHint} busy={busy} disabled={missing !== null || busy} />
     </form>
   );
 }

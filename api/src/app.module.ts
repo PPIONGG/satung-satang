@@ -8,6 +8,7 @@ import { BudgetsController } from './budgets/budgets.controller';
 import { FoodBudgetController } from './budgets/food-budget.controller';
 import { CategoriesController } from './categories/categories.controller';
 import { EntriesController } from './entries/entries.controller';
+import { FixedCostsController } from './fixed-costs/fixed-costs.controller';
 import { MembersController } from './members/members.controller';
 import { LoginThrottleService } from './auth/login-throttle.service';
 import { SessionsService } from './auth/sessions.service';
@@ -15,6 +16,7 @@ import { CycleSummaryController } from './cycle-summary/cycle-summary.controller
 import { CLOCK, type Clock } from './clock';
 import { AppConfig } from './config';
 import { PrismaService } from './prisma.service';
+import { RecurringEntriesController } from './recurring-entries/recurring-entries.controller';
 import { YearSummaryController } from './year-summary/year-summary.controller';
 import { SettingsController } from './settings/settings.controller';
 import { StatusController } from './status/status.controller';
@@ -41,7 +43,7 @@ export class AppModule {
     return {
       module: AppModule,
       imports: [CoreModule.register(clock)],
-      controllers: [StatusController, AuthController, CategoriesController, EntriesController, MembersController, CycleSummaryController, BudgetsController, FoodBudgetController, YearSummaryController, SettingsController],
+      controllers: [StatusController, AuthController, CategoriesController, EntriesController, MembersController, CycleSummaryController, BudgetsController, FoodBudgetController, YearSummaryController, SettingsController, RecurringEntriesController, FixedCostsController],
       providers: [
         SessionsService,
         LoginThrottleService,

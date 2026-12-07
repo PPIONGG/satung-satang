@@ -1,5 +1,11 @@
-import type { HouseholdMember, SplitMethod } from '@/lib/api';
-import { bahtTextToSatang } from '@/lib/money';
+import type { HouseholdMember, SplitMethod } from './api';
+import { bahtTextToSatang } from './money';
+
+export const SPLIT_METHOD_LABELS: Record<SplitMethod, string> = {
+  SOLO: 'คนเดียว',
+  HALF: 'หารครึ่ง',
+  CUSTOM: 'กำหนดเอง',
+};
 
 export interface SplitDraft {
   splitMethod: SplitMethod;
@@ -49,4 +55,13 @@ export function missingSplitStep(split: SplitDraft, shares: SharePreview[], amou
     return 'ยอดเต็มน้อยเกินกว่าจะแบ่งสองคน';
   }
   return null;
+}
+
+export function splitRequestOf(split: SplitDraft, shares: SharePreview[]) {
+  if (split.splitMethod === 'SOLO') return { splitMethod: split.splitMethod, soloMemberId: split.soloMemberId };
+  if (split.splitMethod === 'HALF') return { splitMethod: split.splitMethod };
+  return {
+    splitMethod: split.splitMethod,
+    shares: shares.map((share) => ({ memberId: share.member.id, amount: split.customShares[share.member.id] })),
+  };
 }

@@ -3,14 +3,10 @@
 import type { HouseholdMember, SplitMethod } from '@/lib/api';
 import { chipClass, fieldBoxClass, fieldBoxInputClass } from '@/components/page-parts';
 import { formatBaht } from '@/lib/format';
-import { customSharesGap, type SharePreview, type SplitDraft } from './split-preview';
+import { customSharesGap, type SharePreview, SPLIT_METHOD_LABELS, type SplitDraft } from '@/lib/split-preview';
 import { cn } from '@/lib/utils';
 
-const SPLIT_METHODS: { value: SplitMethod; label: string }[] = [
-  { value: 'SOLO', label: 'คนเดียว' },
-  { value: 'HALF', label: 'หารครึ่ง' },
-  { value: 'CUSTOM', label: 'กำหนดเอง' },
-];
+const SPLIT_METHODS: SplitMethod[] = ['SOLO', 'HALF', 'CUSTOM'];
 
 
 export function SplitPicker({
@@ -36,13 +32,13 @@ export function SplitPicker({
       <div className="grid grid-cols-3 gap-2">
         {SPLIT_METHODS.map((method) => (
           <button
-            key={method.value}
+            key={method}
             type="button"
-            aria-pressed={split.splitMethod === method.value}
-            onClick={() => onChange({ ...split, splitMethod: method.value })}
+            aria-pressed={split.splitMethod === method}
+            onClick={() => onChange({ ...split, splitMethod: method })}
             className={chipClass}
           >
-            {method.label}
+            {SPLIT_METHOD_LABELS[method]}
           </button>
         ))}
       </div>

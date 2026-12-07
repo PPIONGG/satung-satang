@@ -8,19 +8,23 @@ datasource db {
 }
 
 model Member {
-  id              String              @id @default(uuid()) @db.Uuid
-  username        String              @unique
-  displayName     String
-  passwordHash    String
-  createdAt       DateTime            @default(now()) @db.Timestamptz(3)
-  sessions        Session[]
-  createdEntries  Entry[]             @relation("EntryCreatedBy")
-  updatedEntries  Entry[]             @relation("EntryUpdatedBy")
-  shares          EntryShare[]
-  ownedEntries    Entry[]             @relation("EntryOwner")
-  budgets         Budget[]
-  updatedBudgets  Budget[]            @relation("BudgetUpdatedBy")
-  updatedSettings HouseholdSettings[]
+  id                      String                @id @default(uuid()) @db.Uuid
+  username                String                @unique
+  displayName             String
+  passwordHash            String
+  createdAt               DateTime              @default(now()) @db.Timestamptz(3)
+  sessions                Session[]
+  createdEntries          Entry[]               @relation("EntryCreatedBy")
+  updatedEntries          Entry[]               @relation("EntryUpdatedBy")
+  shares                  EntryShare[]
+  ownedEntries            Entry[]               @relation("EntryOwner")
+  budgets                 Budget[]
+  updatedBudgets          Budget[]              @relation("BudgetUpdatedBy")
+  updatedSettings         HouseholdSettings[]
+  recurringShares         RecurringEntryShare[]
+  ownedRecurringEntries   RecurringEntry[]      @relation("RecurringEntryOwner")
+  createdRecurringEntries RecurringEntry[]      @relation("RecurringEntryCreatedBy")
+  updatedRecurringEntries RecurringEntry[]      @relation("RecurringEntryUpdatedBy")
 }
 
 enum CategoryKind {
@@ -29,15 +33,16 @@ enum CategoryKind {
 }
 
 model Category {
-  id        String       @id @default(uuid()) @db.Uuid
-  kind      CategoryKind
-  name      String
-  sortOrder Int
-  hidden    Boolean      @default(false)
-  key       String?      @unique
-  createdAt DateTime     @default(now()) @db.Timestamptz(3)
-  entries   Entry[]
-  budgets   Budget[]
+  id               String           @id @default(uuid()) @db.Uuid
+  kind             CategoryKind
+  name             String
+  sortOrder        Int
+  hidden           Boolean          @default(false)
+  key              String?          @unique
+  createdAt        DateTime         @default(now()) @db.Timestamptz(3)
+  entries          Entry[]
+  budgets          Budget[]
+  recurringEntries RecurringEntry[]
 
   @@unique([kind, name])
 }
@@ -117,6 +122,52 @@ model Budget {
   updatedAt             DateTime    @db.Timestamptz(3)
 
   @@unique([categoryId, memberId, effectiveFrom])
+}
+
+enum RecurringEntryType {
+  EXPENSE
+  INCOME
+}
+
+enum RecurringFrequency {
+  EVERY_CYCLE
+  YEARLY
+}
+
+model RecurringEntry {
+  id          String                @id @default(uuid()) @db.Uuid
+  type        RecurringEntryType    @default(EXPENSE)
+  title       String
+  totalSatang Int
+  categoryId  String                @db.Uuid
+  category    Category              @relation(fields: [categoryId], references: [id], onDelete: Restrict)
+  splitMethod SplitMethod?
+  ownerId     String?               @db.Uuid
+  owner       Member?               @relation("RecurringEntryOwner", fields: [ownerId], references: [id], onDelete: Restrict)
+  frequency   RecurringFrequency    @default(EVERY_CYCLE)
+  dueDay      Int?
+  dueMonth    Int?
+  stopped     Boolean               @default(false)
+  createdById String                @db.Uuid
+  createdBy   Member                @relation("RecurringEntryCreatedBy", fields: [createdById], references: [id], onDelete: Restrict)
+  createdAt   DateTime              @db.Timestamptz(3)
+  updatedById String                @db.Uuid
+  updatedBy   Member                @relation("RecurringEntryUpdatedBy", fields: [updatedById], references: [id], onDelete: Restrict)
+  updatedAt   DateTime              @db.Timestamptz(3)
+  shares      RecurringEntryShare[]
+
+  @@index([categoryId])
+}
+
+model RecurringEntryShare {
+  recurringEntryId String         @db.Uuid
+  recurringEntry   RecurringEntry @relation(fields: [recurringEntryId], references: [id], onDelete: Cascade)
+  memberId         String         @db.Uuid
+  member           Member         @relation(fields: [memberId], references: [id], onDelete: Restrict)
+  amountSatang     Int
+
+  @@id([recurringEntryId, memberId])
+  @@index([memberId])
 }
 
 model HouseholdSettings {
