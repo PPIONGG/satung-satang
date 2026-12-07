@@ -13,5 +13,14 @@
   ],
   "web/src/lib/fixed-costs.ts": [
     { "change": "dueMonth !== null → true", "why": "ให้ TypeScript ยอมใช้เดือนเป็นเลขลำดับ เมื่อไม่มีเดือน วันสุดท้ายของเดือนเป็น undefined และการเทียบกับ undefined เป็น false อยู่แล้วใน JavaScript" }
+  ],
+  "api/src/fixed-costs/fixed-costs.ts": [
+    { "change": "due.dueMonth ?? EVERY_MONTH → due.dueMonth", "why": "null คูณเลขได้ 0 อยู่แล้วใน JavaScript มี ?? ไว้ให้ TypeScript ยอมคูณ" }
+  ],
+  "api/src/recurring-entries/recurring-entry-store.ts": [
+    { "change": "typeof raw === 'number' → true", "why": "Number.isInteger ปฏิเสธค่าที่ไม่ใช่ตัวเลขอยู่แล้ว มีไว้ให้ TypeScript รู้ว่าเป็นตัวเลข" },
+    { "change": "locked.length === 0 → false", "sometimes": true, "why": "กันรายการประจำที่ถูกลบระหว่างหาเจอกับล็อกแถว ถึงได้เฉพาะเมื่อคำขอแก้กับลบมาชนกัน เทสต์คำขอชนกันจึงจับได้บางรอบ" },
+    { "change": "!changed → false", "sometimes": true, "why": "กันรายการประจำที่ถูกลบระหว่างหยุดกับอ่านกลับ ถึงได้เฉพาะเมื่อคำขอมาชนกัน" },
+    { "change": "count === 0 → false", "sometimes": true, "why": "กันรายการประจำที่ถูกลบซ้อนระหว่างหาเจอกับลบ ถึงได้เฉพาะเมื่อคำขอลบสองอันมาชนกัน" }
   ]
 }

@@ -1,13 +1,14 @@
 import assert from 'node:assert/strict';
 import { spawn, spawnSync } from 'node:child_process';
-import { chmodSync, existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, symlinkSync, writeFileSync } from 'node:fs';
+import { chmodSync, existsSync, mkdirSync, mkdtempSync, readFileSync, realpathSync, rmSync, symlinkSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { describe, it } from 'node:test';
 import { fileURLToPath } from 'node:url';
-import { backupOf, conditionMutationsOf, originalCopyOf, runnerOf, stopTree, tryEach, tryWithout } from './try-without.mjs';
+import { backupOf, conditionMutationsOf, originalCopyOf, parsed, runnerOf, stopTree, tryEach, tryWithout } from './try-without.mjs';
 
 const SCRIPT = fileURLToPath(new URL('./try-without.mjs', import.meta.url));
+const WORKING_COPY = fileURLToPath(new URL('./working-copy.mjs', import.meta.url));
 
 const SOURCE = 'if (spent > budget) return over;\nreturn within;\n';
 const PASSED = { status: 0 };
@@ -907,6 +908,7 @@ describe('สั่งจากบรรทัดคำสั่ง', () => {
     writeFileSync(join(dir, 'api', 'package.json'), '{}');
     const script = join(dir, 'scripts', 'try-without.mjs');
     writeFileSync(script, readFileSync(SCRIPT, 'utf8'));
+    writeFileSync(join(dir, 'scripts', 'working-copy.mjs'), readFileSync(WORKING_COPY, 'utf8'));
     const file = join(dir, 'rule.ts');
     writeFileSync(file, SOURCE);
 
@@ -1137,5 +1139,101 @@ describe('สั่งจากบรรทัดคำสั่ง', () => {
 
     assert.equal(result.status, 0);
     assert.match(result.stdout, /มีเทสต์คุมครบทั้ง 2 จุด/);
+  });
+});
+
+describe('a file inside a git repo', () => {
+  function repoWithRule() {
+    const root = realpathSync(tempDir());
+    spawnSync('git', ['init', '-q'], { cwd: root });
+    mkdirSync(join(root, 'src'));
+    const file = join(root, 'src', 'rule.ts');
+    writeFileSync(file, SOURCE);
+    const seenInRepo = join(root, 'seen.log');
+    writeFileSync(
+      join(root, 'check.mjs'),
+      [
+        "import { appendFileSync, readFileSync } from 'node:fs';",
+        `appendFileSync(${JSON.stringify(seenInRepo)}, JSON.stringify({ cwd: process.cwd(), real: readFileSync(${JSON.stringify(file)}, 'utf8'), here: readFileSync('src/rule.ts', 'utf8') }) + '\\n');`,
+        "process.exit(readFileSync('src/rule.ts', 'utf8').includes('spent > budget') ? 0 : 1);",
+        '',
+      ].join('\n'),
+    );
+    const runsSeen = () => readFileSync(seenInRepo, 'utf8').trim().split('\n').map((line) => JSON.parse(line));
+    const tool = (...words) => spawnSync('node', [SCRIPT, ...words, '--', 'node', 'check.mjs'], { cwd: root, encoding: 'utf8', timeout: 60_000 });
+    return { root, file, runsSeen, tool };
+  }
+
+  it('reads --in-place only as the first word, and keeps the rest of the request as it was', () => {
+    assert.deepEqual(parsed(['--in-place', '--each', 'a.ts', '--', 'node', 'check.mjs']), { inPlace: true, each: true, file: 'a.ts', command: ['node', 'check.mjs'] });
+    assert.deepEqual(parsed(['--each', 'a.ts', '--', 'node', 'check.mjs']), { inPlace: false, each: true, file: 'a.ts', command: ['node', 'check.mjs'] });
+    assert.deepEqual(parsed(['--in-place', 'a.ts', 'x > 0', 'true', '--', 'node', 'check.mjs']), {
+      inPlace: true,
+      each: false,
+      file: 'a.ts',
+      find: 'x > 0',
+      replace: 'true',
+      command: ['node', 'check.mjs'],
+    });
+    assert.equal(parsed(['--each', '--in-place', 'a.ts', '--', 'node', 'check.mjs']), null);
+    assert.equal(parsed(['a.ts', '--in-place', 'true', '--', 'node', 'check.mjs']), null);
+  });
+
+  it('is changed in a copy of the repo, never itself, and the copy is removed when done', () => {
+    const { root, file, runsSeen, tool } = repoWithRule();
+
+    const result = tool('--each', 'src/rule.ts');
+    const runs = runsSeen();
+
+    assert.equal(result.status, 0, result.stdout + result.stderr);
+    assert.ok(runs.length > 1);
+    assert.ok(runs.every((run) => run.real === SOURCE));
+    assert.ok(runs.slice(1).every((run) => run.here !== SOURCE));
+    assert.ok(runs.every((run) => run.cwd !== root));
+    assert.equal(existsSync(runs[0].cwd), false);
+    assert.equal(readFileSync(file, 'utf8'), SOURCE);
+    assert.equal(existsSync(backupOf(file)), false);
+    assert.match(result.stdout, /src\/rule\.ts/);
+  });
+
+  it('is changed in the copy too when it is named by its full path', () => {
+    const { file, runsSeen, tool } = repoWithRule();
+
+    const result = tool('--each', file);
+    const runs = runsSeen();
+
+    assert.equal(result.status, 0, result.stdout + result.stderr);
+    assert.ok(runs.every((run) => run.real === SOURCE));
+    assert.ok(runs.slice(1).every((run) => run.here !== SOURCE));
+  });
+
+  it('is changed itself, with no copy, when --in-place asks for that', () => {
+    const { root, file, runsSeen, tool } = repoWithRule();
+
+    const result = tool('--in-place', '--each', 'src/rule.ts');
+    const runs = runsSeen();
+
+    assert.equal(result.status, 0, result.stdout + result.stderr);
+    assert.ok(runs.every((run) => run.cwd === root));
+    assert.ok(runs.slice(1).every((run) => run.real !== SOURCE));
+    assert.equal(readFileSync(file, 'utf8'), SOURCE);
+  });
+
+  it('removes the copy when the tool is stopped while the tests run', async () => {
+    const { root, file } = repoWithRule();
+    const started = join(root, 'started.cwd');
+    writeFileSync(join(root, 'hang.mjs'), ["import { writeFileSync } from 'node:fs';", `writeFileSync(${JSON.stringify(started)}, process.cwd());`, 'setTimeout(() => {}, 60000);', ''].join('\n'));
+    const tool = spawn('node', [SCRIPT, '--each', 'src/rule.ts', '--', 'node', 'hang.mjs'], { cwd: root, stdio: 'ignore' });
+    const exited = new Promise((resolve) => tool.on('close', resolve));
+    while (!existsSync(started)) await new Promise((resolve) => setTimeout(resolve, 50));
+    const copy = readFileSync(started, 'utf8');
+
+    tool.kill('SIGINT');
+    const status = await exited;
+
+    assert.equal(status, 2);
+    assert.notEqual(copy, root);
+    assert.equal(existsSync(copy), false);
+    assert.equal(readFileSync(file, 'utf8'), SOURCE);
   });
 });

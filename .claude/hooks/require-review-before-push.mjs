@@ -63,7 +63,8 @@ const conditions = spawnSync(process.execPath, [fileURLToPath(new URL('../../scr
 });
 if (conditions.status !== 0) {
   block(
-    `pnpm check:conditions found conditions in web/src/lib that no test guards:\n${conditions.stdout}${conditions.stderr}\n` +
-      `Add a test for each, or explain it in scripts/conditions-without-tests.json when removing it changes nothing.`,
+    `pnpm check:conditions found conditions in web/src/lib or api/src that no test guards:\n${conditions.stdout}${conditions.stderr}\n` +
+      `Add a test for each, or explain it in scripts/conditions-without-tests.json when removing it changes nothing. ` +
+      `An API file with conditions needs its tests listed in scripts/api-condition-tests.json.`,
   );
 }

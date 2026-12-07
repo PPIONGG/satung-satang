@@ -33,6 +33,20 @@ const STATUS_RULES = [
   },
 ];
 const MONEY_RULE_EXCEPTIONS = ['src/lib/split-preview.ts', 'src/lib/format.ts'];
+const DECISION_MESSAGE =
+  'A .ts file outside src/lib decides something no unit test can reach. Move the decision to src/lib with a test beside it (CODING_STANDARDS.md "logic ทุกส่วนมีเทสต์"); pnpm check:conditions only reads src/lib.';
+const DECISION_RULES = [
+  'IfStatement',
+  'ConditionalExpression',
+  'LogicalExpression',
+  'SwitchStatement',
+  'WhileStatement',
+  'DoWhileStatement',
+  'ForStatement',
+  'BinaryExpression[operator=/^([!=]==?|[<>]=?)$/]',
+].map((selector) => ({ selector, message: DECISION_MESSAGE }));
+const TS_RULES = [...MONEY_RULES, ...STATUS_RULES];
+const DECIDES_OUTSIDE_LIB = ['src/app/(app)/(tabs)/budgets/motion.ts', 'src/proxy.ts'];
 
 const config = [
   ...nextVitals,
@@ -64,7 +78,12 @@ const config = [
   {
     files: ['src/**/*.ts'],
     ignores: ['src/**/*.test.ts', ...MONEY_RULE_EXCEPTIONS],
-    rules: { 'no-restricted-syntax': ['error', ...MONEY_RULES, ...STATUS_RULES] },
+    rules: { 'no-restricted-syntax': ['error', ...TS_RULES] },
+  },
+  {
+    files: ['src/**/*.ts'],
+    ignores: ['src/lib/**', 'src/**/*.test.ts', ...DECIDES_OUTSIDE_LIB],
+    rules: { 'no-restricted-syntax': ['error', ...TS_RULES, ...DECISION_RULES] },
   },
   {
     files: ['src/**/*.{ts,tsx}'],

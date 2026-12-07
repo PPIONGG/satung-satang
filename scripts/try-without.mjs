@@ -3,10 +3,13 @@ import { existsSync, readFileSync, realpathSync, rmSync, writeFileSync } from 'n
 import { createRequire } from 'node:module';
 import { performance } from 'node:perf_hooks';
 import { fileURLToPath } from 'node:url';
+import { join, relative } from 'node:path';
+import { enterWorkingCopy, pathInside, repoRootOf } from './working-copy.mjs';
 
 const USAGE = [
-  'ใช้: node scripts/try-without.mjs <ไฟล์> <ข้อความที่จะเปลี่ยน> <ข้อความแทน> -- <คำสั่งรันเทสต์...>',
-  '  หรือ: node scripts/try-without.mjs --each <ไฟล์> -- <คำสั่งรันเทสต์...>',
+  'ใช้: node scripts/try-without.mjs [--in-place] <ไฟล์> <ข้อความที่จะเปลี่ยน> <ข้อความแทน> -- <คำสั่งรันเทสต์...>',
+  '  หรือ: node scripts/try-without.mjs [--in-place] --each <ไฟล์> -- <คำสั่งรันเทสต์...>',
+  'ไฟล์ที่อยู่ใน git repo ถูกลองบนสำเนาชั่วคราวของ repo ไฟล์จริงไม่ถูกแตะ ใส่ --in-place เพื่อแก้ไฟล์จริงระหว่างรัน',
   'exit code: 0 = มีเทสต์คุม, 1 = ไม่มีเทสต์คุม, 2 = รันไม่ได้หรือถูกปฏิเสธ',
 ].join('\n');
 
@@ -416,14 +419,31 @@ function printFileNote(file, fileState) {
   if (note) console.log(note);
 }
 
-function parsed(argv) {
-  const separator = argv.indexOf('--');
-  const command = argv.slice(separator + 1);
+const IN_PLACE = '--in-place';
+
+export function parsed(argv) {
+  const inPlace = argv[0] === IN_PLACE;
+  const words = inPlace ? argv.slice(1) : argv;
+  const separator = words.indexOf('--');
+  const command = words.slice(separator + 1);
   if (separator < 0 || command.length === 0) return null;
-  const before = argv.slice(0, separator);
-  if (before[0] === '--each' && before.length === 2) return { each: true, file: before[1], command };
-  if (before.length === 3 && !before.includes('--each')) return { each: false, file: before[0], find: before[1], replace: before[2], command };
+  const before = words.slice(0, separator);
+  if (before.includes(IN_PLACE)) return null;
+  if (before[0] === '--each' && before.length === 2) return { inPlace, each: true, file: before[1], command };
+  if (before.length === 3 && !before.includes('--each')) return { inPlace, each: false, file: before[0], find: before[1], replace: before[2], command };
   return null;
+}
+
+function fileToChange(request) {
+  const root = request.inPlace ? null : repoRootOf(process.cwd());
+  const insideRepo = root === null ? null : pathInside(root, request.file);
+  if (insideRepo === null) return request.file;
+  const { copy } = enterWorkingCopy(root);
+  return relative(process.cwd(), join(copy, insideRepo));
+}
+
+export function stopRuns() {
+  running.forEach((child) => stopTree(child));
 }
 
 async function stopAndReport(file, heading) {
@@ -444,11 +464,12 @@ async function main(argv) {
     console.error(USAGE);
     return 2;
   }
-  const { file } = request;
+  let file = request.file;
   process.stdout.on('error', () => {});
   process.stderr.on('error', () => {});
   for (const signal of ['SIGINT', 'SIGTERM', 'SIGHUP']) process.on(signal, () => stopAndReport(file, `หยุดตามสัญญาณ ${signal}`));
   process.on('uncaughtException', (error) => stopAndReport(file, `หยุดเพราะเกิดข้อผิดพลาด: ${error.message}`));
+  file = fileToChange(request);
   const run = runnerOf(request.command);
   const result = request.each
     ? await tryEach({

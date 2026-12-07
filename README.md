@@ -99,6 +99,8 @@ pnpm --filter api db:generate
 
 ```sh
 pnpm db:up
+pnpm check         # ตรวจชนิดข้อมูล lint เทสต์ และตัวตรวจเงื่อนไข บอกผลขั้นละบรรทัด หยุดที่ขั้นแรกที่ไม่ผ่าน
+pnpm check --e2e   # ต่อท้ายด้วยเทสต์เบราว์เซอร์
 pnpm test          # เทสต์ทั้งหมด
 pnpm typecheck
 pnpm lint

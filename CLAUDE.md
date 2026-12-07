@@ -14,6 +14,10 @@ Default five-role vocabulary: `needs-triage`, `needs-info`, `ready-for-agent`, `
 
 Single-context: one `GLOSSARY.md` and `docs/adr/` at the repo root. See `docs/agents/domain.md`.
 
+## Checks
+
+Run `pnpm check` before a commit: typecheck, lint, tests and the condition check, one line per step, stopping at the first that fails. Add `--e2e` when the change touches a screen.
+
 ## Database
 
 Create every migration with `pnpm --filter api db:new-migration <name>`. It runs against a scratch database and drops it, so `satung` and `satung_test` stay untouched. See "สร้าง migration" in `README.md`.

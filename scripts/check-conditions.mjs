@@ -1,10 +1,15 @@
 import { execFileSync } from 'node:child_process';
 import { existsSync, readFileSync, realpathSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
-import { conditionMutationsOf, describePoint, runnerOf, tryEach } from './try-without.mjs';
+import { conditionMutationsOf, describePoint, runnerOf, stopRuns, tryEach } from './try-without.mjs';
+import { enterWorkingCopy, repoRootOf } from './working-copy.mjs';
 
 const LIB = 'web/src/lib/';
+const API = 'api/src/';
 const EXPLAINED_FILE = 'scripts/conditions-without-tests.json';
+const API_TESTS_FILE = 'scripts/api-condition-tests.json';
+const STOPPED = 2;
+const STOP_AT_FIRST_FAILURE = ['--bail', '1'];
 const LINE_PREFIX = /^บรรทัด \d+: /;
 
 export function testOf(file) {
@@ -18,15 +23,26 @@ export function libFilesToCheck(changedPaths, exists = existsSync) {
     .sort();
 }
 
+export function apiFilesToCheck(changedPaths, exists = existsSync) {
+  return [...new Set(changedPaths)].filter((path) => path.startsWith(API) && path.endsWith('.ts') && exists(path)).sort();
+}
+
+export function testCommandOf(file, apiTests) {
+  if (file.startsWith(LIB)) return ['pnpm', '--filter', 'web', 'exec', 'vitest', 'run', ...STOP_AT_FIRST_FAILURE, testOf(file).replace(/^web\//, '')];
+  const tests = apiTests[file] ?? [];
+  return tests.length === 0 ? null : ['pnpm', '--filter', 'api', 'exec', 'vitest', 'run', ...STOP_AT_FIRST_FAILURE, ...tests];
+}
+
 export function changeOf(point) {
   return describePoint(point).replace(LINE_PREFIX, '');
 }
 
-export function judge(unguardedChanges, explained) {
+export function judge({ unguarded, tried }, explained) {
   const explainedChanges = explained.map((entry) => entry.change);
+  const stillFits = (entry) => (entry.sometimes ? tried.includes(entry.change) : unguarded.includes(entry.change));
   return {
-    unexplained: unguardedChanges.filter((change) => !explainedChanges.includes(change)),
-    stale: explainedChanges.filter((change) => !unguardedChanges.includes(change)),
+    unexplained: unguarded.filter((change) => !explainedChanges.includes(change)),
+    stale: explained.filter((entry) => !stillFits(entry)).map((entry) => entry.change),
   };
 }
 
@@ -35,28 +51,54 @@ function changedPaths(base) {
   return [...git('diff', '--name-only', `${base}...HEAD`), ...git('diff', '--name-only', 'HEAD')];
 }
 
-function explainedOf(file) {
-  const all = existsSync(EXPLAINED_FILE) ? JSON.parse(readFileSync(EXPLAINED_FILE, 'utf8')) : {};
-  return all[file] ?? [];
+function jsonOf(file) {
+  return existsSync(file) ? JSON.parse(readFileSync(file, 'utf8')) : {};
 }
 
-async function unguardedChangesOf(file) {
-  if (conditionMutationsOf(readFileSync(file, 'utf8'), file).length === 0) return [];
-  const test = testOf(file).replace(/^web\//, '');
-  const result = await tryEach({ file, run: runnerOf(['pnpm', '--filter', 'web', 'exec', 'vitest', 'run', test]) });
+function explainedOf(file) {
+  return jsonOf(EXPLAINED_FILE)[file] ?? [];
+}
+
+async function changesOf(file) {
+  if (conditionMutationsOf(readFileSync(file, 'utf8'), file).length === 0) return { tests: 'not needed', unguarded: [], tried: [] };
+  const command = testCommandOf(file, jsonOf(API_TESTS_FILE));
+  if (!command) return { tests: 'not listed' };
+  const result = await tryEach({ file, run: runnerOf(command) });
   if (!result.results) throw new Error(`${file}: ${result.message}`);
-  return result.results.filter((point) => point.caught === 'passed').map(changeOf);
+  return {
+    tests: 'ran',
+    unguarded: result.results.filter((point) => point.caught === 'passed').map(changeOf),
+    tried: result.results.map(changeOf),
+  };
+}
+
+function stopOnSignal() {
+  for (const signal of ['SIGINT', 'SIGTERM', 'SIGHUP']) {
+    process.on(signal, () => {
+      stopRuns();
+      process.exit(STOPPED);
+    });
+  }
 }
 
 async function main([base = 'origin/main']) {
-  const files = libFilesToCheck(changedPaths(base));
+  const changed = changedPaths(base);
+  const files = [...libFilesToCheck(changed), ...apiFilesToCheck(changed)];
   if (files.length === 0) {
-    console.log(`ไม่มีไฟล์ใน ${LIB} ที่เปลี่ยนจาก ${base}`);
+    console.log(`ไม่มีไฟล์ใน ${LIB} หรือ ${API} ที่เปลี่ยนจาก ${base}`);
     return 0;
   }
+  stopOnSignal();
+  enterWorkingCopy(repoRootOf(process.cwd()));
   let failed = false;
   for (const file of files) {
-    const { unexplained, stale } = judge(await unguardedChangesOf(file), explainedOf(file));
+    const changes = await changesOf(file);
+    if (changes.tests === 'not listed') {
+      failed = true;
+      console.log(`${file}: มีเงื่อนไข แต่ยังไม่ได้บอกว่าเทสต์ไฟล์ไหนคุม เพิ่มรายการเทสต์ของไฟล์นี้ใน ${API_TESTS_FILE}`);
+      continue;
+    }
+    const { unexplained, stale } = judge(changes, explainedOf(file));
     if (unexplained.length === 0 && stale.length === 0) {
       console.log(`${file}: มีเทสต์คุมหรือมีคำอธิบายครบ`);
       continue;
