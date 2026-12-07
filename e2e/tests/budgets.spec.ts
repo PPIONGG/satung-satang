@@ -45,6 +45,28 @@ test('a member without a food budget sets one from the panel and sees what they 
   await expect(budget).toContainText('ใช้ไป ฿0 จากงบ ฿3,000');
 });
 
+test('changing the food budget from the cycle budget card changes the numbers on the screen', async ({ page }) => {
+  const set = await page.request.put(`/api/food-budget/${household.member1.id}`, { data: { amount: '3000' } });
+  expect(set.ok()).toBe(true);
+  await page.goto('/budgets');
+  const budget = page.getByRole('region', { name: `งบค่ากินของ${MEMBER_1.displayName}`, exact: true });
+  const cycleBudget = budget.getByRole('region', { name: 'งบของรอบ' });
+  await expect(cycleBudget).toContainText('ใช้ไป ฿0 จากงบ ฿3,000');
+  const dailyAllowanceBefore = await budget.getByText(/จากงบต่อวัน ฿[\d,.]+/).first().innerText();
+  await expect(page.getByRole('button', { name: 'บันทึกงบ' })).toBeHidden();
+
+  await cycleBudget.getByRole('button', { name: 'แก้งบ' }).click();
+  const panel = page.getByRole('dialog', { name: `งบค่ากินของ${MEMBER_1.displayName}` });
+  await expect(panel.getByRole('textbox')).toHaveValue('3000');
+  await panel.getByRole('textbox').fill('6000');
+  await panel.getByRole('button', { name: 'บันทึกงบ' }).click();
+
+  await expect(panel).toBeHidden();
+  await expect(cycleBudget).toContainText('ใช้ไป ฿0 จากงบ ฿6,000');
+  await expect(budget.getByRole('img', { name: `งบค่ากินของ${MEMBER_1.displayName}: ใช้ไป ฿0, เหลือ ฿6,000` })).toBeVisible();
+  await expect(budget.getByText(/จากงบต่อวัน ฿[\d,.]+/).first()).not.toHaveText(dailyAllowanceBefore);
+});
+
 test('the budgets screen opens on the member who is logged in, and the other member is one tab away', async ({ page }) => {
   for (const member of [household.member1, household.member2]) {
     const budget = await page.request.put(`/api/food-budget/${member.id}`, { data: { amount: '3000' } });

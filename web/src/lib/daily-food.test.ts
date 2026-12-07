@@ -1,6 +1,15 @@
 import { describe, expect, it } from 'vitest';
 import type { DailyFood } from './api';
-import { dailyFoodList, foodBudgetParts, hasEarlierDailyFood, overFoodBudgetNote, recentDailyFood, savedNote } from './daily-food';
+import {
+  dailyFoodRows,
+  dailyListToggleLabel,
+  foodBudgetParts,
+  foodDayAxis,
+  foodDayBarColour,
+  foodDayReadout,
+  overFoodBudgetNote,
+  savedNote,
+} from './daily-food';
 
 const BAHT = 100;
 
@@ -11,14 +20,14 @@ function day(date: string, fields: Partial<DailyFood> = {}): DailyFood {
 const NOT_YET = { spentSatang: null, againstDailyAllowanceSatang: null };
 
 function rowsOf(dailyFood: DailyFood[], today: string | null) {
-  return dailyFoodList({ dailyFood, savedSatang: 150 * BAHT }, today)?.rows ?? [];
+  return dailyFoodRows({ dailyFood, savedSatang: 150 * BAHT }, today);
 }
 
 function rowOf(fields: Partial<DailyFood>) {
   return rowsOf([day('2026-11-30', fields)], '2026-12-03')[0];
 }
 
-describe('dailyFoodList', () => {
+describe('dailyFoodRows', () => {
   it('says what a day that stayed under the daily allowance ate and saved', () => {
     expect(rowOf({})).toEqual({
       date: '2026-11-30',
@@ -82,29 +91,110 @@ describe('dailyFoodList', () => {
     expect(rows[0].outcome).toEqual({ over: false, text: 'ประหยัด ฿150' });
   });
 
-  it('has no list for a cycle that has not started, though nothing saved is still a figure', () => {
-    expect(dailyFoodList({ dailyFood: [{ date: '2026-12-25', ...NOT_YET }], savedSatang: 0 }, null)).toBeNull();
+  it('has no rows for a cycle that has not started, though nothing saved is still a figure', () => {
+    expect(dailyFoodRows({ dailyFood: [{ date: '2026-12-25', ...NOT_YET }], savedSatang: 0 }, null)).toEqual([]);
   });
 
-  it('has no list for a member without a budget, whatever was eaten, today too', () => {
+  it('has no rows for a member without a budget, whatever was eaten, today too', () => {
     const dailyFood = [
       { date: '2026-11-30', ...NOT_YET, spentSatang: 80 * BAHT },
       { date: '2026-12-03', ...NOT_YET, spentSatang: 40 * BAHT },
     ];
 
-    expect(dailyFoodList({ dailyFood, savedSatang: null }, '2026-12-03')).toBeNull();
+    expect(dailyFoodRows({ dailyFood, savedSatang: null }, '2026-12-03')).toEqual([]);
+  });
+});
+
+describe('dailyListToggleLabel', () => {
+  it('offers the daily list with how many days it holds, and offers to hide it once open', () => {
+    expect(dailyListToggleLabel(false, 12)).toBe('ดูรายวัน (12 วัน)');
+    expect(dailyListToggleLabel(true, 12)).toBe('ซ่อนรายวัน');
+  });
+});
+
+const TODAY = '2026-12-03';
+const WITHIN_TODAY = { today: TODAY, dailyAllowanceSatang: 250 * BAHT, todayAgainstDailyAllowanceSatang: 160 * BAHT };
+
+describe('foodDayReadout', () => {
+  it('says what a day that ended ate and how it did against the daily allowance', () => {
+    expect(foodDayReadout(day('2026-11-30'), WITHIN_TODAY)).toBe('จ. 30 พ.ย. กิน ฿100 · ประหยัด ฿150');
+    expect(foodDayReadout(day('2026-11-30', { spentSatang: 250 * BAHT, againstDailyAllowanceSatang: 0 }), WITHIN_TODAY)).toBe(
+      'จ. 30 พ.ย. กิน ฿250 · พอดี',
+    );
   });
 
-  it('totals what was saved in the whole cycle under the rows', () => {
-    const list = dailyFoodList({ dailyFood: [day('2026-11-30')], savedSatang: 563.75 * BAHT }, '2026-12-03');
-
-    expect(list?.total).toEqual({ over: false, text: 'รวมประหยัดได้ ฿563.75' });
+  it('says เกิน for a day that went over the daily allowance', () => {
+    expect(foodDayReadout(day('2026-11-30', { spentSatang: 300 * BAHT, againstDailyAllowanceSatang: -50 * BAHT }), WITHIN_TODAY)).toBe(
+      'จ. 30 พ.ย. กิน ฿300 · เกิน ฿50',
+    );
   });
 
-  it('totals how much the whole cycle ate too much, in the over colour, once saved is below zero', () => {
-    const list = dailyFoodList({ dailyFood: [day('2026-11-30')], savedSatang: -120 * BAHT }, null);
+  it('says no food was recorded on a day that ended without any', () => {
+    expect(foodDayReadout(day('2026-11-30', { spentSatang: 0, againstDailyAllowanceSatang: 250 * BAHT }), WITHIN_TODAY)).toBe(
+      'จ. 30 พ.ย. ไม่ได้จดค่ากิน · ประหยัด ฿250',
+    );
+  });
 
-    expect(list?.total).toEqual({ over: true, text: 'รวมกินเกินไป ฿120' });
+  it('sets what today has eaten against the daily allowance, without a result while the day runs', () => {
+    expect(foodDayReadout(day(TODAY, { spentSatang: 90 * BAHT, againstDailyAllowanceSatang: null }), WITHIN_TODAY)).toBe(
+      'วันนี้ พฤ. 3 ธ.ค. กินแล้ว ฿90 จากงบต่อวัน ฿250',
+    );
+    expect(foodDayReadout(day(TODAY, { spentSatang: 0, againstDailyAllowanceSatang: null }), { ...WITHIN_TODAY, todayAgainstDailyAllowanceSatang: 250 * BAHT })).toBe(
+      'วันนี้ พฤ. 3 ธ.ค. กินแล้ว ฿0 จากงบต่อวัน ฿250',
+    );
+  });
+
+  it('says เกิน once today has eaten past the daily allowance, and not when it ate exactly that', () => {
+    const today = day(TODAY, { spentSatang: 300 * BAHT, againstDailyAllowanceSatang: null });
+
+    expect(foodDayReadout(today, { ...WITHIN_TODAY, todayAgainstDailyAllowanceSatang: -50 * BAHT })).toBe(
+      'วันนี้ พฤ. 3 ธ.ค. กินแล้ว ฿300 จากงบต่อวัน ฿250 · เกิน ฿50',
+    );
+    expect(foodDayReadout({ ...today, spentSatang: 250 * BAHT }, { ...WITHIN_TODAY, todayAgainstDailyAllowanceSatang: 0 })).toBe(
+      'วันนี้ พฤ. 3 ธ.ค. กินแล้ว ฿250 จากงบต่อวัน ฿250',
+    );
+  });
+
+  it('says a day has not come yet', () => {
+    expect(foodDayReadout({ date: '2026-12-04', ...NOT_YET }, WITHIN_TODAY)).toBe('ศ. 4 ธ.ค. ยังไม่ถึง');
+  });
+});
+
+describe('foodDayBarColour', () => {
+  it('keeps the member colour for a day within the daily allowance, or exactly on it', () => {
+    expect(foodDayBarColour(day('2026-11-30'), WITHIN_TODAY, 'member-1')).toBe('member-1');
+    expect(foodDayBarColour(day('2026-11-30', { againstDailyAllowanceSatang: 0 }), WITHIN_TODAY, 'member-1')).toBe('member-1');
+  });
+
+  it('turns to the over colour for a day that ended over the daily allowance', () => {
+    expect(foodDayBarColour(day('2026-11-30', { againstDailyAllowanceSatang: -1 }), WITHIN_TODAY, 'member-1')).toBe('over');
+  });
+
+  it('goes by what today has left, since today has no result of its own yet', () => {
+    const today = day(TODAY, { againstDailyAllowanceSatang: null });
+
+    expect(foodDayBarColour(today, WITHIN_TODAY, 'member-1')).toBe('member-1');
+    expect(foodDayBarColour(today, { ...WITHIN_TODAY, todayAgainstDailyAllowanceSatang: 0 }, 'member-1')).toBe('member-1');
+    expect(foodDayBarColour(today, { ...WITHIN_TODAY, todayAgainstDailyAllowanceSatang: -1 }, 'member-1')).toBe('over');
+  });
+});
+
+describe('foodDayAxis', () => {
+  it('reaches the daily allowance line even when every day ate far less', () => {
+    const axis = foodDayAxis([day('2026-11-30', { spentSatang: 20 * BAHT }), { date: '2026-12-01', ...NOT_YET }], 250 * BAHT);
+
+    expect(axis.floor).toBe(0);
+    expect(axis.ceiling).toBeGreaterThanOrEqual(250 * BAHT);
+  });
+
+  it('still has a scale before any food is recorded', () => {
+    const axis = foodDayAxis([day('2026-11-30', { spentSatang: 0 })], 250 * BAHT);
+
+    expect(axis.ceiling).toBeGreaterThanOrEqual(250 * BAHT);
+  });
+
+  it('is flat when there is neither food nor a daily allowance', () => {
+    expect(foodDayAxis([day('2026-11-30', { spentSatang: 0 })], 0).ceiling).toBe(0);
   });
 });
 
@@ -119,32 +209,6 @@ describe('savedNote', () => {
 
   it('says how much was eaten too much, in the over colour, when saved is below zero', () => {
     expect(savedNote(-0.01 * BAHT)).toEqual({ over: true, label: 'กินเกินไป', amount: '฿0.01' });
-  });
-});
-
-describe('recentDailyFood', () => {
-  const nineDays = ['27', '28', '29', '30'].map((d) => day(`2026-11-${d}`)).concat(['01', '02', '03', '04', '05'].map((d) => day(`2026-12-${d}`)));
-  const rows = rowsOf(nineDays, null);
-
-  it('keeps the seven newest days', () => {
-    expect(recentDailyFood(rows, false).map((row) => row.date)).toEqual([
-      '2026-12-05',
-      '2026-12-04',
-      '2026-12-03',
-      '2026-12-02',
-      '2026-12-01',
-      '2026-11-30',
-      '2026-11-29',
-    ]);
-  });
-
-  it('keeps every day once the whole cycle is asked for', () => {
-    expect(recentDailyFood(rows, true)).toHaveLength(9);
-  });
-
-  it('has earlier days to show only past the seventh day', () => {
-    expect(hasEarlierDailyFood(rowsOf(nineDays.slice(0, 7), null))).toBe(false);
-    expect(hasEarlierDailyFood(rowsOf(nineDays.slice(0, 8), null))).toBe(true);
   });
 });
 

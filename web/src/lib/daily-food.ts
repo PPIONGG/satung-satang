@@ -1,6 +1,8 @@
 import type { DailyFood, MemberFoodBudget } from './api';
+import type { ChartColour } from '@/components/charts/chart-colour';
 import type { BarNote } from './budget-pace';
-import { type CalendarDate, formatBaht, formatWeekdayAndDay } from './format';
+import { type Axis, cappedAxis } from './chart-axis';
+import { type CalendarDate, formatBaht, formatWeekdayAndDay, SATANG_PER_BAHT } from './format';
 
 export interface DailyFoodRow {
   date: CalendarDate;
@@ -43,32 +45,53 @@ export function savedNote(savedSatang: number): SavedNote {
   return { over: false, label: 'ประหยัดได้', amount: formatBaht(savedSatang) };
 }
 
-export interface DailyFoodList {
-  rows: DailyFoodRow[];
-  total: BarNote;
-}
-
-export function dailyFoodList(
+export function dailyFoodRows(
   { dailyFood, savedSatang }: Pick<MemberFoodBudget, 'dailyFood' | 'savedSatang'>,
   today: CalendarDate | null,
-): DailyFoodList | null {
-  const rows = dailyFood
+): DailyFoodRow[] {
+  if (savedSatang === null) return [];
+  return dailyFood
     .map((day) => rowOf(day, today))
     .filter((row) => row !== null)
     .reverse();
-  if (savedSatang === null || rows.length === 0) return null;
-  const saved = savedNote(savedSatang);
-  return { rows, total: { over: saved.over, text: `รวม${saved.label} ${saved.amount}` } };
 }
 
-const RECENT_DAYS = 7;
-
-export function hasEarlierDailyFood(rows: readonly DailyFoodRow[]): boolean {
-  return rows.length > RECENT_DAYS;
+export function dailyListToggleLabel(open: boolean, dayCount: number): string {
+  return open ? 'ซ่อนรายวัน' : `ดูรายวัน (${dayCount} วัน)`;
 }
 
-export function recentDailyFood(rows: readonly DailyFoodRow[], wholeCycle: boolean): readonly DailyFoodRow[] {
-  return wholeCycle ? rows : rows.slice(0, RECENT_DAYS);
+export interface FoodDayContext {
+  today: CalendarDate | null;
+  dailyAllowanceSatang: number;
+  todayAgainstDailyAllowanceSatang: number | null;
+}
+
+function againstDailyAllowanceOf(day: DailyFood, context: FoodDayContext): number | null {
+  return day.date === context.today ? context.todayAgainstDailyAllowanceSatang : day.againstDailyAllowanceSatang;
+}
+
+function wentOver(day: DailyFood, context: FoodDayContext): boolean {
+  return (againstDailyAllowanceOf(day, context) ?? 0) < 0;
+}
+
+export function foodDayReadout(day: DailyFood, context: FoodDayContext): string {
+  const name = formatWeekdayAndDay(day.date);
+  if (day.spentSatang === null) return `${name} ยังไม่ถึง`;
+  const against = againstDailyAllowanceOf(day, context);
+  if (day.date === context.today) {
+    const eaten = `วันนี้ ${name} กินแล้ว ${formatBaht(day.spentSatang)} จากงบต่อวัน ${formatBaht(context.dailyAllowanceSatang)}`;
+    return against !== null && against < 0 ? `${eaten} · เกิน ${formatBaht(-against)}` : eaten;
+  }
+  const eaten = day.spentSatang === 0 ? `${name} ไม่ได้จดค่ากิน` : `${name} กิน ${formatBaht(day.spentSatang)}`;
+  return against === null ? eaten : `${eaten} · ${outcomeOfDayThatEnded(against).text}`;
+}
+
+export function foodDayBarColour(day: DailyFood, context: FoodDayContext, withinColour: ChartColour): ChartColour {
+  return wentOver(day, context) ? 'over' : withinColour;
+}
+
+export function foodDayAxis(dailyFood: readonly DailyFood[], dailyAllowanceSatang: number): Axis {
+  return cappedAxis([...dailyFood.map((day) => day.spentSatang), dailyAllowanceSatang], { minimumStep: SATANG_PER_BAHT });
 }
 
 export type FoodBudgetPartKey = 'spent' | 'remaining';

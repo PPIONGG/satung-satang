@@ -241,16 +241,23 @@ test('a meal eaten today lowers what is left on the food budget bar of both scre
   await expect(todaysFood).not.toContainText('ใช้ได้วันละ');
 });
 
-test('the budgets screen lists food day by day with today first and not yet counted, and no words of the old rule', async ({ page }) => {
+test('the daily list on the budgets screen opens to every day with today first and not yet counted, and no words of the old rule', async ({ page }) => {
   await recordMeal(page, { title: 'ขนมสมมุติ', amount: '50', splitMethod: 'SOLO' });
   await page.goto('/budgets');
   const budget = page.getByRole('region', { name: `งบค่ากินของ${MEMBER_1.displayName}`, exact: true });
+  const daily = budget.getByRole('region', { name: 'ค่ากินรายวัน' });
+  await expect(daily.getByRole('figure', { name: 'ค่ากินแต่ละวันเทียบกับงบต่อวัน' })).toContainText(/กินแล้ว ฿50 จากงบต่อวัน ฿[\d,.]+/);
 
-  const today = budget.getByRole('region', { name: `ค่ากินรายวันของ${MEMBER_1.displayName}` }).getByRole('listitem').first();
+  const toggle = daily.getByRole('button', { name: /^ดูรายวัน \(\d+ วัน\)$/ });
+  await expect(toggle).toHaveAttribute('aria-expanded', 'false');
+  await expect(daily.getByRole('listitem')).toHaveCount(0);
+  await toggle.click();
+
+  await expect(daily.getByRole('button', { name: 'ซ่อนรายวัน' })).toHaveAttribute('aria-expanded', 'true');
+  const today = daily.getByRole('listitem').first();
   await expect(today).toContainText('วันนี้');
   await expect(today).toContainText('กินแล้ว ฿50');
   await expect(today).toContainText('ยังไม่นับ จนกว่าจะจบวัน');
-  await expect(budget).toContainText(/รวมประหยัดได้ ฿[\d,.]+/);
   for (const word of ['งบที่ยังใช้ได้', 'เติมคืน', 'หักออก', 'ใช้ได้วันละ', 'เส้น']) {
     await expect(budget).not.toContainText(word);
   }

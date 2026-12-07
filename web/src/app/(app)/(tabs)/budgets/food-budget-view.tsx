@@ -1,12 +1,12 @@
 'use client';
 
-import type { ReactNode } from 'react';
+import { type ReactNode, useId } from 'react';
 import { colourVar } from '@/components/charts/chart-colour';
 import { FoodBudgetBar } from '@/components/charts/food-budget-bar';
 import { MemberTabs } from '@/components/member-tabs';
 import { cardClass } from '@/components/page-parts';
 import type { MemberFoodBudget } from '@/lib/api';
-import { dailyFoodList } from '@/lib/daily-food';
+import { dailyFoodRows } from '@/lib/daily-food';
 import { type CycleState, type FoodHero, foodHeroOf, type HeroFigureSize, heroFigureSize, type Phrase, savedPhrase, yesterdayPhrase } from '@/lib/food-hero';
 import { type CalendarDate, formatBaht } from '@/lib/format';
 import { memberColours } from '@/lib/member-slot';
@@ -14,6 +14,7 @@ import { cn } from '@/lib/utils';
 import { DailyFoodList } from './daily-food-list';
 import { EditFoodBudgetButton } from './edit-food-budget-button';
 import { FoodBreakdown } from './food-breakdown';
+import { FoodDayChart } from './food-day-chart';
 
 export function FoodBudgetView({
   members,
@@ -40,17 +41,26 @@ export function FoodBudgetView({
 function MemberFood({ row, state, today, changeable }: { row: MemberFoodBudget; state: CycleState; today: CalendarDate | null; changeable: boolean }) {
   const hero = foodHeroOf(row, state);
   const name = row.member.displayName;
-  const editButton = changeable ? <EditFoodBudgetButton row={row} className="self-start" /> : null;
+  const withDetails = (hero.kind === 'today' || hero.kind === 'ended') && row.budgetSatang !== null && row.dailyAllowanceSatang !== null;
 
   return (
-    <section aria-label={`งบค่ากินของ${name}`} className="flex min-w-0 flex-col gap-section">
+    <section
+      aria-label={`งบค่ากินของ${name}`}
+      className={cn('min-w-0', withDetails ? 'grid gap-section lg:grid-cols-[minmax(0,5fr)_minmax(0,7fr)] lg:items-start' : 'flex flex-col')}
+    >
       <div className="flex min-w-0 flex-col gap-5">
         <HeroOf hero={hero} row={row} />
         {hero.kind === 'today' && <Figures row={row} />}
-        {(hero.kind === 'no-budget' || hero.kind === 'upcoming') && editButton}
+        {!withDetails && changeable && <EditFoodBudgetButton row={row} className="self-start" />}
       </div>
-      {(hero.kind === 'today' || hero.kind === 'ended') && row.budgetSatang !== null && (
-        <Details row={row} budgetSatang={row.budgetSatang} today={today} editButton={editButton} />
+      {withDetails && row.budgetSatang !== null && row.dailyAllowanceSatang !== null && (
+        <Details
+          row={row}
+          budgetSatang={row.budgetSatang}
+          dailyAllowanceSatang={row.dailyAllowanceSatang}
+          today={today}
+          editButton={changeable ? <EditFoodBudgetButton row={row} /> : null}
+        />
       )}
     </section>
   );
@@ -142,30 +152,58 @@ function Figures({ row }: { row: MemberFoodBudget }) {
   );
 }
 
+function Card({ title, action, children }: { title: string; action?: ReactNode; children: ReactNode }) {
+  const titleId = useId();
+  return (
+    <section aria-labelledby={titleId} className={cn(cardClass, 'flex min-w-0 flex-col gap-4 p-4 sm:p-5')}>
+      <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-2">
+        <h3 id={titleId} className="text-section-title">
+          {title}
+        </h3>
+        {action}
+      </div>
+      {children}
+    </section>
+  );
+}
+
 function Details({
   row,
   budgetSatang,
+  dailyAllowanceSatang,
   today,
   editButton,
 }: {
   row: MemberFoodBudget;
   budgetSatang: number;
+  dailyAllowanceSatang: number;
   today: CalendarDate | null;
   editButton: ReactNode;
 }) {
-  const dailyFood = dailyFoodList(row, today);
   const name = row.member.displayName;
+  const colour = memberColours(row.member.slot).bar;
   return (
-    <div className={cn(cardClass, 'flex min-w-0 flex-col gap-4 p-4 sm:p-5')}>
-      <div className="flex flex-col gap-2">
-        <span className="money text-caption text-ink-2">
-          ใช้ไป {formatBaht(row.spentSatang)} จากงบ {formatBaht(budgetSatang)}
-        </span>
-        <FoodBudgetBar description={`งบค่ากินของ${name}`} budgetSatang={budgetSatang} row={row} colour={memberColours(row.member.slot).bar} />
-      </div>
-      {dailyFood && <DailyFoodList list={dailyFood} memberName={name} />}
-      <FoodBreakdown row={row} />
-      {editButton}
+    <div className="flex min-w-0 flex-col gap-section">
+      <Card title="ค่ากินรายวัน">
+        <FoodDayChart
+          days={row.dailyFood}
+          context={{ today, dailyAllowanceSatang, todayAgainstDailyAllowanceSatang: row.todayAgainstDailyAllowanceSatang }}
+          colour={colour}
+        />
+        <DailyFoodList rows={dailyFoodRows(row, today)} />
+      </Card>
+      <Card title="งบของรอบ" action={editButton}>
+        <div className="flex flex-col gap-2">
+          <span className="money text-caption text-ink-2">
+            ใช้ไป {formatBaht(row.spentSatang)} จากงบ {formatBaht(budgetSatang)}
+          </span>
+          <FoodBudgetBar description={`งบค่ากินของ${name}`} budgetSatang={budgetSatang} row={row} colour={colour} />
+        </div>
+        <div className="flex flex-col gap-3 border-t-2 border-line pt-4">
+          <h4 className="text-label">แจกแจงค่ากิน</h4>
+          <FoodBreakdown row={row} />
+        </div>
+      </Card>
     </div>
   );
 }
