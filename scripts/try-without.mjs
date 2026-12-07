@@ -3,7 +3,7 @@ import { existsSync, readFileSync, realpathSync, rmSync, writeFileSync } from 'n
 import { createRequire } from 'node:module';
 import { performance } from 'node:perf_hooks';
 import { fileURLToPath } from 'node:url';
-import { join, relative } from 'node:path';
+import { dirname, join, relative, resolve } from 'node:path';
 import { enterWorkingCopy, pathInside, repoRootOf } from './working-copy.mjs';
 
 const USAGE = [
@@ -435,26 +435,35 @@ export function parsed(argv) {
 }
 
 function fileToChange(request) {
-  const root = request.inPlace ? null : repoRootOf(process.cwd());
-  const insideRepo = root === null ? null : pathInside(root, request.file);
-  if (insideRepo === null) return request.file;
+  const realFile = resolve(request.file);
+  const root = request.inPlace ? null : repoRootOf(dirname(realFile));
+  const insideRepo = root === null ? null : pathInside(root, realFile);
+  if (insideRepo === null) return { file: request.file, leftOutOfCopy: false };
   const { copy } = enterWorkingCopy(root);
-  return relative(process.cwd(), join(copy, insideRepo));
+  const inCopy = join(copy, insideRepo);
+  return { file: relative(process.cwd(), inCopy), leftOutOfCopy: existsSync(realFile) && !existsSync(inCopy) };
 }
+
+export const STOP_SIGNALS = ['SIGINT', 'SIGTERM', 'SIGHUP'];
 
 export function stopRuns() {
   running.forEach((child) => stopTree(child));
+}
+
+export async function stopRunsAndWait() {
+  stopRuns();
+  const deadline = Date.now() + GRACE_MS;
+  while (running.size > 0 && Date.now() < deadline) await new Promise((resolve) => setTimeout(resolve, 50));
 }
 
 async function stopAndReport(file, heading) {
   if (stopping) return;
   stopping = true;
   const fileState = [...swaps].map((swap) => swap.restore()).includes('kept') ? 'kept' : 'restored';
-  running.forEach((child) => stopTree(child));
+  stopRuns();
   console.log(`\n${heading}`);
   printFileNote(file, fileState);
-  const deadline = Date.now() + GRACE_MS;
-  while (running.size > 0 && Date.now() < deadline) await new Promise((resolve) => setTimeout(resolve, 50));
+  await stopRunsAndWait();
   process.exit(2);
 }
 
@@ -467,9 +476,14 @@ async function main(argv) {
   let file = request.file;
   process.stdout.on('error', () => {});
   process.stderr.on('error', () => {});
-  for (const signal of ['SIGINT', 'SIGTERM', 'SIGHUP']) process.on(signal, () => stopAndReport(file, `หยุดตามสัญญาณ ${signal}`));
+  for (const signal of STOP_SIGNALS) process.on(signal, () => stopAndReport(file, `หยุดตามสัญญาณ ${signal}`));
   process.on('uncaughtException', (error) => stopAndReport(file, `หยุดเพราะเกิดข้อผิดพลาด: ${error.message}`));
-  file = fileToChange(request);
+  const target = fileToChange(request);
+  if (target.leftOutOfCopy) {
+    console.error(`git ไม่ได้ติดตามไฟล์ ${request.file} และ ignore ไว้ สำเนาของ repo จึงไม่มีไฟล์นี้ ใส่ ${IN_PLACE} เป็นคำแรกเพื่อลองกับไฟล์จริง`);
+    return EXIT_CODE_OF.refused;
+  }
+  file = target.file;
   const run = runnerOf(request.command);
   const result = request.each
     ? await tryEach({

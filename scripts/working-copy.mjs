@@ -1,5 +1,5 @@
 import { execFileSync } from 'node:child_process';
-import { cpSync, existsSync, mkdirSync, mkdtempSync, readdirSync, realpathSync, rmSync, symlinkSync } from 'node:fs';
+import { cpSync, existsSync, lstatSync, mkdirSync, mkdtempSync, readdirSync, realpathSync, rmSync, symlinkSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { dirname, isAbsolute, join, relative, resolve } from 'node:path';
 
@@ -13,7 +13,11 @@ function git(root, ...args) {
 function filesOf(root) {
   return git(root, 'ls-files', '--cached', '--others', '--exclude-standard', '-z')
     .split('\0')
-    .filter((path) => path !== '' && existsSync(join(root, path)));
+    .filter((path) => path !== '' && isFileOrLink(join(root, path)));
+}
+
+function isFileOrLink(path) {
+  return lstatSync(path, { throwIfNoEntry: false })?.isDirectory() === false;
 }
 
 function foldersWithPackages(root) {
@@ -60,7 +64,7 @@ export function pathInside(root, path, from = process.cwd()) {
 }
 
 export function enterWorkingCopy(root) {
-  const here = relative(root, realpathSync(process.cwd()));
+  const here = pathInside(root, '.') ?? '';
   const copy = emptyCopyFolder();
   process.on('exit', () => rmSync(copy, { recursive: true, force: true }));
   fill(copy, root);

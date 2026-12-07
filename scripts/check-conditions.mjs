@@ -1,7 +1,7 @@
 import { execFileSync } from 'node:child_process';
 import { existsSync, readFileSync, realpathSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
-import { conditionMutationsOf, describePoint, runnerOf, stopRuns, tryEach } from './try-without.mjs';
+import { conditionMutationsOf, describePoint, runnerOf, STOP_SIGNALS, stopRunsAndWait, tryEach } from './try-without.mjs';
 import { enterWorkingCopy, repoRootOf } from './working-copy.mjs';
 
 const LIB = 'web/src/lib/';
@@ -73,9 +73,9 @@ async function changesOf(file) {
 }
 
 function stopOnSignal() {
-  for (const signal of ['SIGINT', 'SIGTERM', 'SIGHUP']) {
-    process.on(signal, () => {
-      stopRuns();
+  for (const signal of STOP_SIGNALS) {
+    process.on(signal, async () => {
+      await stopRunsAndWait();
       process.exit(STOPPED);
     });
   }

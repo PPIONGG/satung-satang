@@ -5,7 +5,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { describe, it } from 'node:test';
 import { fileURLToPath } from 'node:url';
-import { backupOf, conditionMutationsOf, originalCopyOf, parsed, runnerOf, stopTree, tryEach, tryWithout } from './try-without.mjs';
+import { backupOf, conditionMutationsOf, originalCopyOf, parsed, runnerOf, stopRunsAndWait, stopTree, tryEach, tryWithout } from './try-without.mjs';
 
 const SCRIPT = fileURLToPath(new URL('./try-without.mjs', import.meta.url));
 const WORKING_COPY = fileURLToPath(new URL('./working-copy.mjs', import.meta.url));
@@ -1207,6 +1207,31 @@ describe('a file inside a git repo', () => {
     assert.ok(runs.slice(1).every((run) => run.here !== SOURCE));
   });
 
+  it('is changed in the copy when the tool is run from a folder outside the repo, where the command then runs at the top of the copy', () => {
+    const { file, runsSeen } = repoWithRule();
+    const outside = realpathSync(tempDir());
+
+    const result = spawnSync('node', [SCRIPT, '--each', file, '--', 'node', 'check.mjs'], { cwd: outside, encoding: 'utf8', timeout: 60_000 });
+    const runs = runsSeen();
+
+    assert.equal(result.status, 0, result.stdout + result.stderr);
+    assert.ok(runs.every((run) => run.real === SOURCE));
+    assert.ok(runs.slice(1).every((run) => run.here !== SOURCE));
+    assert.equal(readFileSync(file, 'utf8'), SOURCE);
+  });
+
+  it('is refused when git ignores it, because the copy does not hold it, and names --in-place as the way', () => {
+    const { root, file, tool } = repoWithRule();
+    writeFileSync(join(root, '.gitignore'), 'src/rule.ts\n');
+
+    const result = tool('--each', 'src/rule.ts');
+
+    assert.equal(result.status, 2, result.stdout + result.stderr);
+    assert.match(result.stderr, /--in-place/);
+    assert.equal(readFileSync(file, 'utf8'), SOURCE);
+    assert.equal(existsSync(join(root, 'seen.log')), false);
+  });
+
   it('is changed itself, with no copy, when --in-place asks for that', () => {
     const { root, file, runsSeen, tool } = repoWithRule();
 
@@ -1235,5 +1260,21 @@ describe('a file inside a git repo', () => {
     assert.notEqual(copy, root);
     assert.equal(existsSync(copy), false);
     assert.equal(readFileSync(file, 'utf8'), SOURCE);
+  });
+});
+
+describe('stopping every run and waiting', () => {
+  it('comes back only once the command that was running has ended', async () => {
+    const run = runnerOf(['node', '-e', 'setInterval(() => {}, 1000)']);
+    let ended = false;
+    const finished = run({ output: 'ignore' }).then(() => {
+      ended = true;
+    });
+    await new Promise((resolve) => setTimeout(resolve, 300));
+
+    await stopRunsAndWait();
+
+    assert.equal(ended, true);
+    await finished;
   });
 });

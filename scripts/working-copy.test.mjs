@@ -131,3 +131,35 @@ test('keeps a link that is checked in as the same link, so writing through it st
   assert.equal(readlinkSync(join(copy, 'link.ts')), 'real.ts');
   assert.equal(realpathSync(join(copy, 'link.ts')), join(copy, 'real.ts'));
 });
+
+test('leaves out a repo nested inside the repo, which git lists as a folder', (t) => {
+  const root = repoWith({ 'a.ts': 'committed' });
+  commitAll(root);
+  mkdirSync(join(root, 'nested'));
+  execFileSync('git', ['init', '-q'], { cwd: join(root, 'nested') });
+  writeFileSync(join(root, 'nested/b.ts'), 'belongs to the nested repo');
+  commitAll(join(root, 'nested'));
+  const copy = makeWorkingCopy(root);
+  t.after(() => [root, copy].forEach((dir) => rmSync(dir, { recursive: true, force: true })));
+
+  assert.equal(readFileSync(join(copy, 'a.ts'), 'utf8'), 'committed');
+  assert.equal(existsSync(join(copy, 'nested')), false);
+});
+
+test('entering the copy from a folder outside the repo moves to the top of the copy', (t) => {
+  const root = repoWith({ 'api/src/a.ts': 'committed' });
+  commitAll(root);
+  const outside = realpathSync(mkdtempSync(join(tmpdir(), 'working-copy-outside-')));
+  t.after(() => [root, outside].forEach((dir) => rmSync(dir, { recursive: true, force: true })));
+  const module = fileURLToPath(new URL('./working-copy.mjs', import.meta.url));
+  const program = [
+    `const { enterWorkingCopy } = await import(${JSON.stringify(module)});`,
+    `const { copy } = enterWorkingCopy(${JSON.stringify(root)});`,
+    'console.log(JSON.stringify({ copy, cwd: process.cwd() }));',
+  ].join('\n');
+
+  const run = spawnSync('node', ['--input-type=module', '-e', program], { cwd: outside, encoding: 'utf8' });
+  const entered = JSON.parse(run.stdout);
+
+  assert.equal(entered.cwd, entered.copy);
+});

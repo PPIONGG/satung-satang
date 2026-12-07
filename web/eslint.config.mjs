@@ -34,7 +34,7 @@ const STATUS_RULES = [
 ];
 const MONEY_RULE_EXCEPTIONS = ['src/lib/split-preview.ts', 'src/lib/format.ts'];
 const DECISION_MESSAGE =
-  'A .ts file outside src/lib decides something no unit test can reach. Move the decision to src/lib with a test beside it (CODING_STANDARDS.md "logic ทุกส่วนมีเทสต์"); pnpm check:conditions only reads src/lib.';
+  'A .ts file outside src/lib decides something no unit test can reach. Move the decision to src/lib with a test beside it (CODING_STANDARDS.md "logic ทุกส่วนมีเทสต์"); in the web app pnpm check:conditions reads src/lib only.';
 const DECISION_RULES = [
   'IfStatement',
   'ConditionalExpression',
