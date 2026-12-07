@@ -425,6 +425,7 @@ describe('รายการประจำรวมกันเกินงบ�
   it('still counts the household budget alone and tells by how much its recurring entries go over each cycle', async () => {
     const { me, partner, housing, add, fixedCosts, setBudget } = await household();
     await add({ title: 'ค่าคอนโดสมมุติ', amount: '12000', splitMethod: 'HALF' });
+    clock.advanceDays(1);
     await add({ title: 'ค่าประกันสมมุติ', amount: '1200', frequency: 'YEARLY' });
     await setBudget(housing.id, { scope: 'HOUSEHOLD', amount: '10000' });
 
