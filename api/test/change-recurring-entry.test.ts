@@ -66,9 +66,10 @@ describe('แก้รายการประจำ', () => {
     expect(await fixedCosts()).toEqual({
       household: { fixedCostsSatang: 59900 },
       members: [
-        { member: mine(me), fixedCostsSatang: 0 },
-        { member: theirs(partner), fixedCostsSatang: 59900 },
+        { member: mine(me), fixedCostsSatang: 0, recurringIncomeSatang: 0, plannedLeftoverSatang: null },
+        { member: theirs(partner), fixedCostsSatang: 59900, recurringIncomeSatang: 0, plannedLeftoverSatang: null },
       ],
+      recurringIncomes: [],
       budgets: [],
       recurringEntries: [
         {
@@ -106,8 +107,8 @@ describe('แก้รายการประจำ', () => {
     const plan = await fixedCosts();
     expect(plan.household).toEqual({ fixedCostsSatang: 1200000 });
     expect(plan.members).toEqual([
-      { member: mine(me), fixedCostsSatang: 750050 },
-      { member: theirs(partner), fixedCostsSatang: 449950 },
+      { member: mine(me), fixedCostsSatang: 750050, recurringIncomeSatang: 0, plannedLeftoverSatang: null },
+      { member: theirs(partner), fixedCostsSatang: 449950, recurringIncomeSatang: 0, plannedLeftoverSatang: null },
     ]);
     expect(plan.recurringEntries[0].splitMethod).toBe('CUSTOM');
   });
@@ -121,8 +122,8 @@ describe('แก้รายการประจำ', () => {
     expect(reply.status).toBe(200);
     const plan = await fixedCosts();
     expect(plan.members).toEqual([
-      { member: mine(me), fixedCostsSatang: 29951 },
-      { member: theirs(partner), fixedCostsSatang: 29950 },
+      { member: mine(me), fixedCostsSatang: 29951, recurringIncomeSatang: 0, plannedLeftoverSatang: null },
+      { member: theirs(partner), fixedCostsSatang: 29950, recurringIncomeSatang: 0, plannedLeftoverSatang: null },
     ]);
     expect(plan.recurringEntries[0].createdBy).toEqual({ id: me.id, displayName: MEMBER.displayName });
   });
@@ -135,8 +136,8 @@ describe('แก้รายการประจำ', () => {
 
     expect(reply.status).toBe(200);
     expect((await fixedCosts()).members).toEqual([
-      { member: mine(me), fixedCostsSatang: 1200000 },
-      { member: theirs(partner), fixedCostsSatang: 0 },
+      { member: mine(me), fixedCostsSatang: 1200000, recurringIncomeSatang: 0, plannedLeftoverSatang: null },
+      { member: theirs(partner), fixedCostsSatang: 0, recurringIncomeSatang: 0, plannedLeftoverSatang: null },
     ]);
   });
 
@@ -235,8 +236,8 @@ describe('หยุดรายการประจำ', () => {
     const plan = await fixedCosts();
     expect(plan.household).toEqual({ fixedCostsSatang: 59901 });
     expect(plan.members).toEqual([
-      { member: mine(me), fixedCostsSatang: 29951 },
-      { member: theirs(partner), fixedCostsSatang: 29950 },
+      { member: mine(me), fixedCostsSatang: 29951, recurringIncomeSatang: 0, plannedLeftoverSatang: null },
+      { member: theirs(partner), fixedCostsSatang: 29950, recurringIncomeSatang: 0, plannedLeftoverSatang: null },
     ]);
     expect(plan.recurringEntries.map((recurringEntry: { id: string; stopped: boolean }) => [recurringEntry.id, recurringEntry.stopped])).toEqual([
       [internet.id, false],
@@ -259,8 +260,8 @@ describe('หยุดรายการประจำ', () => {
     const plan = await fixedCosts();
     expect(plan.household).toEqual({ fixedCostsSatang: 1259901 });
     expect(plan.members).toEqual([
-      { member: mine(me), fixedCostsSatang: 629951 },
-      { member: theirs(partner), fixedCostsSatang: 629950 },
+      { member: mine(me), fixedCostsSatang: 629951, recurringIncomeSatang: 0, plannedLeftoverSatang: null },
+      { member: theirs(partner), fixedCostsSatang: 629950, recurringIncomeSatang: 0, plannedLeftoverSatang: null },
     ]);
     expect(plan.recurringEntries.map((recurringEntry: { id: string }) => recurringEntry.id)).toEqual([condo.id, internet.id]);
   });
@@ -312,8 +313,8 @@ describe('ลบรายการประจำ', () => {
     const plan = await fixedCosts();
     expect(plan.household).toEqual({ fixedCostsSatang: 59901 });
     expect(plan.members).toEqual([
-      { member: mine(me), fixedCostsSatang: 29951 },
-      { member: theirs(partner), fixedCostsSatang: 29950 },
+      { member: mine(me), fixedCostsSatang: 29951, recurringIncomeSatang: 0, plannedLeftoverSatang: null },
+      { member: theirs(partner), fixedCostsSatang: 29950, recurringIncomeSatang: 0, plannedLeftoverSatang: null },
     ]);
     expect(plan.recurringEntries.map((recurringEntry: { id: string }) => recurringEntry.id)).toEqual([internet.id]);
   });

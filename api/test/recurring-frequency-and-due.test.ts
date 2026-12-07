@@ -59,8 +59,8 @@ describe('รายการประจำรายปี', () => {
 
     expect(plan.household).toEqual({ fixedCostsSatang: 10000 });
     expect(plan.members).toEqual([
-      { member: mine(me), fixedCostsSatang: 10000 },
-      { member: theirs(partner), fixedCostsSatang: 0 },
+      { member: mine(me), fixedCostsSatang: 10000, recurringIncomeSatang: 0, plannedLeftoverSatang: null },
+      { member: theirs(partner), fixedCostsSatang: 0, recurringIncomeSatang: 0, plannedLeftoverSatang: null },
     ]);
     expect(plan.recurringEntries[0]).toMatchObject({
       totalSatang: 120000,
@@ -95,8 +95,8 @@ describe('รายการประจำรายปี', () => {
       ],
     });
     expect(plan.members).toEqual([
-      { member: mine(me), fixedCostsSatang: 7458 },
-      { member: theirs(partner), fixedCostsSatang: 7458 },
+      { member: mine(me), fixedCostsSatang: 7458, recurringIncomeSatang: 0, plannedLeftoverSatang: null },
+      { member: theirs(partner), fixedCostsSatang: 7458, recurringIncomeSatang: 0, plannedLeftoverSatang: null },
     ]);
     expect(plan.household).toEqual({ fixedCostsSatang: 14916 });
   });
@@ -135,8 +135,8 @@ describe('รายการประจำรายปี', () => {
     const plan = await fixedCosts();
 
     expect(plan.members).toEqual([
-      { member: mine(me), fixedCostsSatang: 600000 + 7458 },
-      { member: theirs(partner), fixedCostsSatang: 600000 + 7458 + 14917 },
+      { member: mine(me), fixedCostsSatang: 600000 + 7458, recurringIncomeSatang: 0, plannedLeftoverSatang: null },
+      { member: theirs(partner), fixedCostsSatang: 600000 + 7458 + 14917, recurringIncomeSatang: 0, plannedLeftoverSatang: null },
     ]);
     expect(plan.household).toEqual({ fixedCostsSatang: 1200000 + 14916 + 14917 });
   });

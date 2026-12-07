@@ -1,11 +1,17 @@
 import { describe, expect, it } from 'vitest';
-import type { FixedCostsBudget, RecurringEntry } from './api';
+import type { FixedCostsBudget, RecurringEntry, RecurringIncome } from './api';
 import {
   categoryChoicesKeeping,
   dueSummaryOf,
   recurringEntryNotesOf,
   recurringEntryRequestOf,
   isSameDraft,
+  isSameIncomeDraft,
+  plannedLeftoverOf,
+  recurringIncomeDraftOf,
+  recurringIncomeLabelOf,
+  recurringIncomeNotesOf,
+  recurringIncomeRequestOf,
   missingRecurringEntryStep,
   noRecurringEntriesNoteOf,
   recurringEntriesOverBudgetNotesOf,
@@ -378,5 +384,127 @@ describe('noRecurringEntriesNoteOf', () => {
 
   it('says nothing when a recurring entry is listed outside the budgets', () => {
     expect(noRecurringEntriesNoteOf({ budgets: [], recurringEntries: [recurringEntry({})] })).toBeNull();
+  });
+});
+
+function recurringIncome(fields: Partial<RecurringIncome>): RecurringIncome {
+  return {
+    id: 'pay',
+    title: 'เงินเดือนสมมุติ',
+    totalSatang: 3000050,
+    category: { id: 'salary', name: 'เงินเดือน' },
+    frequency: 'EVERY_CYCLE',
+    dueDay: null,
+    dueMonth: null,
+    perCycleSatang: 3000050,
+    stopped: false,
+    createdBy: ME,
+    owner: PARTNER,
+    ...fields,
+  };
+}
+
+describe('recurringIncomeDraftOf', () => {
+  it('fills the form with the amount in baht, the category, the title, the due date and the member it belongs to', () => {
+    expect(recurringIncomeDraftOf(recurringIncome({ frequency: 'YEARLY', dueDay: 15, dueMonth: 12 }))).toEqual({
+      amount: '30000.50',
+      categoryId: 'salary',
+      title: 'เงินเดือนสมมุติ',
+      frequency: 'YEARLY',
+      dueDay: '15',
+      dueMonth: 12,
+      ownerId: PARTNER.id,
+    });
+  });
+
+  it('leaves the due day empty when there is none', () => {
+    expect(recurringIncomeDraftOf(recurringIncome({})).dueDay).toBe('');
+  });
+});
+
+describe('recurringIncomeRequestOf', () => {
+  it('sends the recurring entry as income with its owner, and no split', () => {
+    const draft = { ...recurringIncomeDraftOf(recurringIncome({})), dueDay: ' 25 ' };
+
+    expect(recurringIncomeRequestOf(draft)).toEqual({
+      type: 'INCOME',
+      title: 'เงินเดือนสมมุติ',
+      amount: '30000.50',
+      categoryId: 'salary',
+      frequency: 'EVERY_CYCLE',
+      dueDay: 25,
+      dueMonth: null,
+      ownerId: PARTNER.id,
+    });
+  });
+});
+
+describe('isSameIncomeDraft', () => {
+  const original = recurringIncomeDraftOf(recurringIncome({}));
+
+  it('sees a draft nobody touched as the same, whatever spaces sit around the due day', () => {
+    expect(isSameIncomeDraft({ ...original, dueDay: ' ' }, original)).toBe(true);
+  });
+
+  it.each([
+    ['the amount', { amount: '31000' }],
+    ['the category', { categoryId: 'bonus' }],
+    ['the title', { title: 'เงินเดือนใหม่สมมุติ' }],
+    ['the frequency', { frequency: 'YEARLY' as const }],
+    ['the due day', { dueDay: '25' }],
+    ['the member it belongs to', { ownerId: ME.id }],
+  ])('sees a change of %s', (_field, change) => {
+    expect(isSameIncomeDraft({ ...original, ...change }, original)).toBe(false);
+  });
+
+  it('sees a change of the due month of a yearly recurring income', () => {
+    const yearly = { ...original, frequency: 'YEARLY' as const, dueDay: '5', dueMonth: 3 };
+
+    expect(isSameIncomeDraft({ ...yearly, dueMonth: 4 }, yearly)).toBe(false);
+  });
+});
+
+describe('recurringIncomeNotesOf', () => {
+  it('gives the category and the member it belongs to', () => {
+    expect(recurringIncomeNotesOf(recurringIncome({}))).toEqual(['เงินเดือน', 'ของสมาชิก 2']);
+  });
+
+  it('adds the amount of the whole year to a yearly recurring income, and the due date last', () => {
+    const yearly = recurringIncome({ frequency: 'YEARLY', totalSatang: 10000000, perCycleSatang: 833333, dueDay: 15, dueMonth: 12 });
+
+    expect(recurringIncomeNotesOf(yearly)).toEqual(['เงินเดือน', 'ของสมาชิก 2', 'รายปี ฿100,000', 'ครบกำหนด 15 ธ.ค.']);
+  });
+});
+
+describe('recurringIncomeLabelOf', () => {
+  it('reads the title, what it brings in each cycle and its notes, for the button that edits it', () => {
+    expect(recurringIncomeLabelOf(recurringIncome({ dueDay: 25 }))).toBe('แก้ไข เงินเดือนสมมุติ ฿30,000.50, เงินเดือน, ของสมาชิก 2, ครบกำหนดวันที่ 25');
+  });
+});
+
+describe('plannedLeftoverOf', () => {
+  it('has nothing to show for a member without recurring income', () => {
+    expect(plannedLeftoverOf({ plannedLeftoverSatang: null })).toBeNull();
+  });
+
+  it('shows what is left of the recurring income after the fixed costs', () => {
+    expect(plannedLeftoverOf({ plannedLeftoverSatang: 2100025 })).toEqual({ label: 'เหลือตามแผน', amount: '฿21,000.25', over: false });
+  });
+
+  it('counts nothing left as not below zero', () => {
+    expect(plannedLeftoverOf({ plannedLeftoverSatang: 0 })).toEqual({ label: 'เหลือตามแผน', amount: '฿0', over: false });
+  });
+
+  it('says in words that the fixed costs go over the recurring income, with the amount by which they do', () => {
+    expect(plannedLeftoverOf({ plannedLeftoverSatang: -200025 })).toEqual({ label: 'ค่าใช้จ่ายคงที่เกินรายรับประจำ', amount: '฿2,000.25', over: true });
+  });
+});
+
+describe('recurringEntriesByStopped with recurring incomes', () => {
+  it('keeps recurring incomes in use apart from stopped ones, in the order given', () => {
+    const inUse = recurringIncome({ id: 'new-job' });
+    const stopped = recurringIncome({ id: 'old-job', stopped: true });
+
+    expect(recurringEntriesByStopped([stopped, inUse])).toEqual({ inUse: [inUse], stopped: [stopped] });
   });
 });

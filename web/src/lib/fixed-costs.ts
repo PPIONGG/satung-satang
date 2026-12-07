@@ -1,4 +1,4 @@
-import type { BudgetScope, Category, CategoryChoice, FixedCosts, FixedCostsBudget, RecurringEntry, RecurringFrequency } from './api';
+import type { BudgetScope, Category, CategoryChoice, FixedCosts, FixedCostsBudget, FixedCostsOfMember, RecurringEntry, RecurringEntryType, RecurringFrequency, RecurringIncome } from './api';
 import { formatBaht, formatMonthShort } from './format';
 import { satangToBahtText } from './money';
 import { SPLIT_METHOD_LABELS, type SplitDraft } from './split-preview';
@@ -70,10 +70,60 @@ export function dueSummaryOf(due: Pick<RecurringEntry, 'dueDay' | 'dueMonth'>): 
   return due.dueMonth === null ? `ครบกำหนดวันที่ ${due.dueDay}` : `ครบกำหนด ${due.dueDay} ${formatMonthShort(due.dueMonth)}`;
 }
 
+function yearAndDueNotesOf(recurring: Pick<RecurringEntry, 'frequency' | 'totalSatang' | 'dueDay' | 'dueMonth'>): string[] {
+  const wholeYear = recurring.frequency === 'YEARLY' ? [`รายปี ${formatBaht(recurring.totalSatang)}`] : [];
+  const due = dueSummaryOf(recurring);
+  return [...wholeYear, ...(due === null ? [] : [due])];
+}
+
 export function recurringEntryNotesOf(recurringEntry: RecurringEntry): string[] {
-  const wholeYear = recurringEntry.frequency === 'YEARLY' ? [`รายปี ${formatBaht(recurringEntry.totalSatang)}`] : [];
-  const due = dueSummaryOf(recurringEntry);
-  return [recurringEntry.category.name, splitSummaryOf(recurringEntry), ...wholeYear, ...(due === null ? [] : [due])];
+  return [recurringEntry.category.name, splitSummaryOf(recurringEntry), ...yearAndDueNotesOf(recurringEntry)];
+}
+
+export function recurringIncomeNotesOf(recurringIncome: RecurringIncome): string[] {
+  return [recurringIncome.category.name, `ของ${recurringIncome.owner.displayName}`, ...yearAndDueNotesOf(recurringIncome)];
+}
+
+export function recurringIncomeLabelOf(recurringIncome: RecurringIncome): string {
+  return [`แก้ไข ${recurringIncome.title} ${formatBaht(recurringIncome.perCycleSatang)}`, ...recurringIncomeNotesOf(recurringIncome)].join(', ');
+}
+
+export interface RecurringIncomeDraft extends DraftWithoutSplit {
+  ownerId: string;
+}
+
+export function recurringIncomeDraftOf(recurringIncome: RecurringIncome): RecurringIncomeDraft {
+  return {
+    amount: satangToBahtText(recurringIncome.totalSatang),
+    categoryId: recurringIncome.category.id,
+    title: recurringIncome.title,
+    frequency: recurringIncome.frequency,
+    dueDay: recurringIncome.dueDay === null ? '' : String(recurringIncome.dueDay),
+    dueMonth: recurringIncome.dueMonth,
+    ownerId: recurringIncome.owner.id,
+  };
+}
+
+const INCOME: RecurringEntryType = 'INCOME';
+
+export function recurringIncomeRequestOf(draft: RecurringIncomeDraft) {
+  return { ...recurringEntryRequestOf(draft), type: INCOME, ownerId: draft.ownerId };
+}
+
+export function isSameIncomeDraft(draft: RecurringIncomeDraft, other: RecurringIncomeDraft): boolean {
+  return isSameWithoutSplit(draft, other) && draft.ownerId === other.ownerId;
+}
+
+export interface PlannedLeftover {
+  label: string;
+  amount: string;
+  over: boolean;
+}
+
+export function plannedLeftoverOf({ plannedLeftoverSatang }: Pick<FixedCostsOfMember, 'plannedLeftoverSatang'>): PlannedLeftover | null {
+  if (plannedLeftoverSatang === null) return null;
+  if (plannedLeftoverSatang < 0) return { label: 'ค่าใช้จ่ายคงที่เกินรายรับประจำ', amount: formatBaht(-plannedLeftoverSatang), over: true };
+  return { label: 'เหลือตามแผน', amount: formatBaht(plannedLeftoverSatang), over: false };
 }
 
 export function recurringEntryDraftOf(recurringEntry: RecurringEntry): RecurringEntryDraft {
@@ -97,22 +147,28 @@ export function categoryChoicesKeeping(categories: CategoryChoice[], kept: Categ
   return [...categories, { ...kept, requiresMealKind: false }];
 }
 
-export function recurringEntriesByStopped(recurringEntries: RecurringEntry[]): { inUse: RecurringEntry[]; stopped: RecurringEntry[] } {
+export function recurringEntriesByStopped<T extends { stopped: boolean }>(recurringEntries: T[]): { inUse: T[]; stopped: T[] } {
   return {
     inUse: recurringEntries.filter((recurringEntry) => !recurringEntry.stopped),
     stopped: recurringEntries.filter((recurringEntry) => recurringEntry.stopped),
   };
 }
 
-export function isSameDraft(draft: RecurringEntryDraft, other: RecurringEntryDraft): boolean {
-  const members = new Set([...Object.keys(draft.split.customShares), ...Object.keys(other.split.customShares)]);
+function isSameWithoutSplit(draft: DraftWithoutSplit, other: DraftWithoutSplit): boolean {
   return (
     draft.amount === other.amount &&
     draft.categoryId === other.categoryId &&
     draft.title === other.title &&
     draft.frequency === other.frequency &&
     typedDueDayOf(draft) === typedDueDayOf(other) &&
-    dueMonthOf(draft) === dueMonthOf(other) &&
+    dueMonthOf(draft) === dueMonthOf(other)
+  );
+}
+
+export function isSameDraft(draft: RecurringEntryDraft, other: RecurringEntryDraft): boolean {
+  const members = new Set([...Object.keys(draft.split.customShares), ...Object.keys(other.split.customShares)]);
+  return (
+    isSameWithoutSplit(draft, other) &&
     draft.split.splitMethod === other.split.splitMethod &&
     draft.split.soloMemberId === other.split.soloMemberId &&
     [...members].every((memberId) => draft.split.customShares[memberId] === other.split.customShares[memberId])

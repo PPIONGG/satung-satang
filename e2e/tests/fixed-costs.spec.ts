@@ -221,3 +221,65 @@ test('setting a budget for a category that has a recurring entry makes the total
   await budgets.getByRole('button', { name: /ค่าคอนโดสมมุติ/ }).click();
   await expect(page.getByRole('dialog', { name: 'แก้ไขรายการประจำ' }).getByLabel('จำนวนเงินต่อรอบบัญชี')).toHaveValue('12000');
 });
+
+test('adding a recurring income shows that member’s planned leftover, and nobody else’s', async ({ page }) => {
+  const salary = await page.request.post('/api/categories', { data: { kind: 'INCOME', name: 'เงินเดือนสมมุติ' } });
+  expect(salary.ok()).toBe(true);
+  await addRecurringEntry(page, { title: 'ค่าคอนโดสมมุติ', amount: '12000' });
+  await page.goto('/budgets/fixed-costs');
+  const leftovers = page.getByRole('region', { name: 'เหลือตามแผนของแต่ละคน' });
+  await expect(leftovers.getByRole('listitem')).toHaveCount(2);
+  await expect(leftovers.getByRole('listitem').first()).toContainText('ยังไม่มีรายรับประจำ');
+  const incomes = page.getByRole('region', { name: 'รายรับประจำ' });
+  await expect(incomes).toContainText('ยังไม่มีรายรับประจำ');
+
+  await page.getByRole('button', { name: 'เพิ่มรายการประจำ' }).click();
+  const panel = page.getByRole('dialog', { name: 'เพิ่มรายการประจำ' });
+  await expect(panel.getByRole('button', { name: 'รายจ่าย', exact: true })).toHaveAttribute('aria-pressed', 'true');
+  await panel.getByRole('button', { name: 'รายรับ', exact: true }).click();
+  await expect(panel.getByRole('button', { name: 'หารครึ่ง' })).toHaveCount(0);
+  await panel.getByLabel('จำนวนเงินต่อรอบบัญชี').fill('30000');
+  await panel.getByRole('button', { name: 'เงินเดือนสมมุติ' }).click();
+  await panel.getByLabel('ชื่อรายการประจำ').fill('เงินเดือนของฉันสมมุติ');
+  await expect(panel.getByRole('button', { name: MEMBER_1.displayName })).toHaveAttribute('aria-pressed', 'true');
+  await expect(panel).not.toContainText('คงเหลือ');
+  await panel.getByRole('button', { name: 'บันทึก', exact: true }).click();
+
+  await expect(panel).toBeHidden();
+  const mine = leftovers.getByRole('listitem').filter({ hasText: MEMBER_1.displayName });
+  await expect(mine).toContainText('เหลือตามแผน');
+  await expect(mine).toContainText('฿24,000');
+  await expect(mine).toContainText('รายรับประจำ ฿30,000 หักค่าใช้จ่ายคงที่ ฿6,000');
+  await expect(leftovers.getByRole('listitem').filter({ hasText: MEMBER_2.displayName })).toContainText('ยังไม่มีรายรับประจำ');
+  await expect(incomes.getByRole('button', { name: /เงินเดือนของฉันสมมุติ/ })).toHaveAccessibleName(
+    `แก้ไข เงินเดือนของฉันสมมุติ ฿30,000, เงินเดือนสมมุติ, ของ${MEMBER_1.displayName}`,
+  );
+  await expect(page.getByRole('region', { name: 'บ้านต้องจ่ายรอบบัญชีละ' })).toContainText('฿12,000');
+  await expect(page.getByRole('region', { name: 'รายการประจำ' })).not.toContainText('เงินเดือนของฉันสมมุติ');
+  await expect(page.getByRole('main')).not.toContainText('คงเหลือ');
+});
+
+test('a planned leftover below zero says that the fixed costs go over the recurring income, and stopping the recurring income takes the planned leftover away', async ({ page }) => {
+  const salary = await page.request.post('/api/categories', { data: { kind: 'INCOME', name: 'เงินเดือนสมมุติ' } });
+  const salaryId = (await salary.json()).category.id;
+  const me = (await (await page.request.get('/api/auth/me')).json()).member.id;
+  await addRecurringEntry(page, { title: 'ค่าคอนโดสมมุติ', amount: '12000' });
+  const income = await page.request.post('/api/recurring-entries', { data: { type: 'INCOME', title: 'งานเสริมสมมุติ', amount: '4000', categoryId: salaryId, ownerId: me } });
+  expect(income.ok()).toBe(true);
+
+  await page.goto('/budgets/fixed-costs');
+  const mine = page.getByRole('region', { name: 'เหลือตามแผนของแต่ละคน' }).getByRole('listitem').filter({ hasText: MEMBER_1.displayName });
+  await expect(mine).toContainText('ค่าใช้จ่ายคงที่เกินรายรับประจำ');
+  await expect(mine).toContainText('฿2,000');
+
+  const incomes = page.getByRole('region', { name: 'รายรับประจำ' });
+  await incomes.getByRole('button', { name: /งานเสริมสมมุติ/ }).click();
+  const panel = page.getByRole('dialog', { name: 'แก้ไขรายการประจำ' });
+  await expect(panel.getByRole('button', { name: 'รายรับ', exact: true })).toHaveCount(0);
+  await expect(panel.getByLabel('ชื่อรายการประจำ')).toHaveValue('งานเสริมสมมุติ');
+  await panel.getByRole('button', { name: 'หยุดรายการประจำ' }).click();
+
+  await expect(panel).toBeHidden();
+  await expect(mine).toContainText('ยังไม่มีรายรับประจำที่ใช้อยู่');
+  await expect(incomes.getByRole('region', { name: 'หยุดแล้ว ไม่ถูกนับในรายรับประจำ' })).toContainText('งานเสริมสมมุติ');
+});

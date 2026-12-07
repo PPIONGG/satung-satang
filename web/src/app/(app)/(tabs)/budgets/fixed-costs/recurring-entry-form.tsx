@@ -2,22 +2,12 @@
 
 import { type FormEvent, useState } from 'react';
 import { SplitPicker } from '@/app/(app)/entries/new/split-picker';
-import { ConfirmDelete } from '@/components/confirm-delete';
-import { AmountField, CategoryPicker, chipClass, fieldClass, KEPT_WHEN_OFFLINE, SaveBar, secondaryButtonClass, TitleField } from '@/components/page-parts';
-import type { CategoryChoice, HouseholdMember, RecurringEntry, RecurringFrequency } from '@/lib/api';
+import { AmountField, CategoryPicker, KEPT_WHEN_OFFLINE, SaveBar, TitleField } from '@/components/page-parts';
+import type { CategoryChoice, HouseholdMember, RecurringEntry } from '@/lib/api';
 import { callApi } from '@/lib/browser-api';
 import { categoryChoicesKeeping, isSameDraft, missingRecurringEntryStep, type RecurringEntryDraft, recurringEntryDraftOf, recurringEntryRequestOf } from '@/lib/fixed-costs';
-import { formatMonthShort } from '@/lib/format';
 import { missingSplitStep, previewShares, splitRequestOf } from '@/lib/split-preview';
-import { cn } from '@/lib/utils';
-
-const NOT_FOUND = 'RECURRING_ENTRY_NOT_FOUND';
-
-const FREQUENCIES: { value: RecurringFrequency; label: string }[] = [
-  { value: 'EVERY_CYCLE', label: 'ทุกรอบบัญชี' },
-  { value: 'YEARLY', label: 'รายปี' },
-];
-const MONTHS = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12];
+import { DueField, FrequencyField, RECURRING_ENTRY_NOT_FOUND, StopOrDelete } from './recurring-form-parts';
 
 function blankDraft(viewerId: string): RecurringEntryDraft {
   return {
@@ -37,6 +27,7 @@ export function RecurringEntryForm({
   viewerId,
   editing,
   onChanged,
+  onBusyChange,
   onGone,
 }: {
   expenseCategories: CategoryChoice[];
@@ -44,6 +35,7 @@ export function RecurringEntryForm({
   viewerId: string;
   editing?: RecurringEntry;
   onChanged: () => void;
+  onBusyChange: (busy: boolean) => void;
   onGone: () => void;
 }) {
   const [draft, setDraft] = useState<RecurringEntryDraft>(() => (editing ? recurringEntryDraftOf(editing) : blankDraft(viewerId)));
@@ -65,15 +57,17 @@ export function RecurringEntryForm({
   async function send(method: 'POST' | 'PUT' | 'PATCH', path: string, body: unknown) {
     if (busy || deleting) return;
     setBusy(true);
+    onBusyChange(true);
     setError(null);
     const result = await callApi<unknown>(method, path, body);
     if (result.ok) {
       onChanged();
       return;
     }
-    if (result.code === NOT_FOUND) onGone();
+    if (result.code === RECURRING_ENTRY_NOT_FOUND) onGone();
     setError(result.status === 0 ? `${result.message} ${KEPT_WHEN_OFFLINE}` : result.message);
     setBusy(false);
+    onBusyChange(false);
   }
 
   function submit(event: FormEvent<HTMLFormElement>) {
@@ -87,22 +81,7 @@ export function RecurringEntryForm({
 
   return (
     <form onSubmit={submit} className="flex flex-1 flex-col gap-section bg-inherit">
-      <fieldset>
-        <legend className="mb-2 text-label">ความถี่</legend>
-        <div className="grid grid-cols-2 gap-2">
-          {FREQUENCIES.map((frequency) => (
-            <button
-              key={frequency.value}
-              type="button"
-              aria-pressed={draft.frequency === frequency.value}
-              onClick={() => update('frequency', frequency.value)}
-              className={chipClass}
-            >
-              {frequency.label}
-            </button>
-          ))}
-        </div>
-      </fieldset>
+      <FrequencyField frequency={draft.frequency} onChange={(frequency) => update('frequency', frequency)} />
       <AmountField label={yearly ? 'จำนวนเงินทั้งปี' : 'จำนวนเงินต่อรอบบัญชี'} value={draft.amount} onChange={(amount) => update('amount', amount)} />
       <CategoryPicker
         categories={categoryChoicesKeeping(expenseCategories, editing?.category)}
@@ -111,37 +90,13 @@ export function RecurringEntryForm({
         onSelect={(categoryId) => update('categoryId', categoryId)}
       />
       <TitleField label="ชื่อรายการประจำ" value={draft.title} onChange={(title) => update('title', title)} />
-      <fieldset>
-        <legend className="mb-2 text-label">
-          วันครบกำหนด <span className="font-normal text-ink-2">ไม่บังคับ</span>
-        </legend>
-        <div className="flex gap-2">
-          <input
-            aria-label="วันที่ครบกำหนด"
-            inputMode="numeric"
-            autoComplete="off"
-            placeholder="วันที่ 1–31"
-            value={draft.dueDay}
-            onChange={(event) => update('dueDay', event.target.value)}
-            className={cn(fieldClass, 'w-0 flex-1')}
-          />
-          {yearly && (
-            <select
-              aria-label="เดือนที่ครบกำหนด"
-              value={draft.dueMonth ?? ''}
-              onChange={(event) => update('dueMonth', event.target.value === '' ? null : Number(event.target.value))}
-              className={cn(fieldClass, 'w-0 flex-1')}
-            >
-              <option value="">ไม่ระบุเดือน</option>
-              {MONTHS.map((month) => (
-                <option key={month} value={month}>
-                  {formatMonthShort(month)}
-                </option>
-              ))}
-            </select>
-          )}
-        </div>
-      </fieldset>
+      <DueField
+        dueDay={draft.dueDay}
+        dueMonth={draft.dueMonth}
+        yearly={yearly}
+        onDueDayChange={(dueDay) => update('dueDay', dueDay)}
+        onDueMonthChange={(dueMonth) => update('dueMonth', dueMonth)}
+      />
       {canSplit && (
         <SplitPicker
           split={draft.split}
@@ -153,35 +108,17 @@ export function RecurringEntryForm({
         />
       )}
       {editing && (
-        <section aria-labelledby="stop-or-delete-title" className="flex flex-col gap-3 border-t-2 border-line pt-4">
-          <h3 id="stop-or-delete-title" className="text-label">
-            หยุดหรือลบ
-          </h3>
-          <p className="text-caption text-ink-2">
-            {edited
-              ? 'บันทึกสิ่งที่แก้ไว้ข้างบนก่อน แล้วค่อยหยุดหรือกลับมาใช้ต่อ'
-              : editing.stopped
-                ? 'รายการประจำนี้หยุดแล้ว จึงไม่ถูกนับในค่าใช้จ่ายคงที่'
-                : 'รายการประจำที่หยุดแล้วยังอยู่ในหน้านี้ แต่ไม่ถูกนับในค่าใช้จ่ายคงที่'}
-          </p>
-          <button
-            type="button"
-            disabled={busy || deleting || edited}
-            onClick={() => void send('PATCH', `/recurring-entries/${editing.id}`, { stopped: !editing.stopped })}
-            className={secondaryButtonClass}
-          >
-            {editing.stopped ? 'กลับมาใช้ต่อ' : 'หยุดรายการประจำ'}
-          </button>
-          <ConfirmDelete
-            label="ลบรายการประจำ"
-            warning="ลบรายการประจำนี้ถาวร กู้คืนไม่ได้"
-            path={`/recurring-entries/${editing.id}`}
-            alreadyDeletedCode={NOT_FOUND}
-            disabled={busy}
-            onBusyChange={setDeleting}
-            onDeleted={onChanged}
-          />
-        </section>
+        <StopOrDelete
+          id={editing.id}
+          stopped={editing.stopped}
+          edited={edited}
+          countedIn="ค่าใช้จ่ายคงที่"
+          busy={busy}
+          deleting={deleting}
+          onStoppedChange={(stopped) => void send('PATCH', `/recurring-entries/${editing.id}`, { stopped })}
+          onDeletingChange={setDeleting}
+          onDeleted={onChanged}
+        />
       )}
       <SaveBar
         error={error}

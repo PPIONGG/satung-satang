@@ -2,11 +2,13 @@
   "api/src/fixed-costs/fixed-costs.ts": [
     "test/fixed-costs.test.ts",
     "test/recurring-frequency-and-due.test.ts",
-    "test/change-recurring-entry.test.ts"
+    "test/change-recurring-entry.test.ts",
+    "test/recurring-income.test.ts"
   ],
   "api/src/recurring-entries/recurring-entry-store.ts": [
     "test/recurring-frequency-and-due.test.ts",
     "test/change-recurring-entry.test.ts",
-    "test/fixed-costs.test.ts"
+    "test/fixed-costs.test.ts",
+    "test/recurring-income.test.ts"
   ]
 }

@@ -1,10 +1,10 @@
-import type { PrismaClient, RecurringFrequency } from '@prisma/client';
+import type { Prisma, PrismaClient, RecurringFrequency } from '@prisma/client';
 import { budgetsOfCycle } from '../budgets/budget-history';
 import { inSetOrder } from '../categories/categories.controller';
 import type { Cycle } from '../cycle';
 import { householdMembersSeenBy, type MemberWithSlot } from '../members/household-members';
 import { divideRoundingHalfAwayFromZero } from '../money';
-import { type Due, memberSummary, recurringEntrySummary } from '../recurring-entries/recurring-entry-store';
+import { type Due, memberSummary, recurringEntrySummary, recurringIncomeSummary } from '../recurring-entries/recurring-entry-store';
 
 type FixedCostsDb = Pick<PrismaClient, 'recurringEntry' | 'member' | 'budget' | 'category' | '$transaction' | '$executeRaw'>;
 
@@ -50,12 +50,20 @@ function shareOfMemberPerCycle(recurringEntries: readonly RecurringEntryPerCycle
   return sumOf(recurringEntries.flatMap((recurringEntry) => recurringEntry.shares.filter((share) => share.member.id === memberId).map((share) => share.perCycleSatang)));
 }
 
+const inOrderAdded = [{ createdAt: 'asc' }, { id: 'asc' }] satisfies Prisma.RecurringEntryOrderByWithRelationInput[];
+
 export async function fixedCostsSeenBy(db: FixedCostsDb, viewerId: string, currentCycle: Cycle) {
-  const [members, storedRecurringEntries, budgetValues] = await Promise.all([
+  const [members, storedRecurringEntries, storedRecurringIncomes, budgetValues] = await Promise.all([
     householdMembersSeenBy(db, viewerId),
     db.recurringEntry.findMany({
-      orderBy: [{ createdAt: 'asc' }, { id: 'asc' }],
+      where: { type: 'EXPENSE' },
+      orderBy: inOrderAdded,
       select: { ...recurringEntrySummary, stopped: true, createdBy: memberSummary, shares: { select: { memberId: true, amountSatang: true } } },
+    }),
+    db.recurringEntry.findMany({
+      where: { type: 'INCOME' },
+      orderBy: inOrderAdded,
+      select: { ...recurringIncomeSummary, stopped: true, createdBy: memberSummary, ownerId: true },
     }),
     budgetsOfCycle(db, currentCycle),
   ]);
@@ -111,16 +119,25 @@ export async function fixedCostsSeenBy(db: FixedCostsDb, viewerId: string, curre
   const countedOnTheirOwn = inUse.filter((recurringEntry) => !idsOfCategoriesWithBudget.has(recurringEntry.category.id));
   const inBudgetsOfOtherMembersOnly = (memberId: string) =>
     budgets.filter((budget) => !budget.members.some((memberBudget) => memberBudget.member.id === memberId)).flatMap((budget) => budget.recurringEntries);
-  const memberCosts = members.map((member) => ({
-    member,
-    fixedCostsSatang:
+  const recurringIncomes = inPageOrder(storedRecurringIncomes).flatMap(({ ownerId, ...recurringIncome }) =>
+    members
+      .filter((member) => member.id === ownerId)
+      .map((owner) => ({ ...recurringIncome, perCycleSatang: perCycleOf(recurringIncome.frequency, recurringIncome.totalSatang), owner })),
+  );
+  const incomesInUse = recurringIncomes.filter((recurringIncome) => !recurringIncome.stopped);
+  const memberPlans = members.map((member) => {
+    const fixedCostsSatang =
       shareOfMemberPerCycle(countedOnTheirOwn, member.id) +
       shareOfMemberPerCycle(inBudgetsOfOtherMembersOnly(member.id), member.id) +
-      sumOf(budgets.flatMap((budget) => budget.members.filter((memberBudget) => memberBudget.member.id === member.id).map((memberBudget) => memberBudget.budgetSatang))),
-  }));
+      sumOf(budgets.flatMap((budget) => budget.members.filter((memberBudget) => memberBudget.member.id === member.id).map((memberBudget) => memberBudget.budgetSatang)));
+    const ownIncomes = incomesInUse.filter((recurringIncome) => recurringIncome.owner.id === member.id);
+    const recurringIncomeSatang = sumOf(ownIncomes.map((recurringIncome) => recurringIncome.perCycleSatang));
+    return { member, fixedCostsSatang, recurringIncomeSatang, plannedLeftoverSatang: ownIncomes.length > 0 ? recurringIncomeSatang - fixedCostsSatang : null };
+  });
   return {
-    household: { fixedCostsSatang: sumOf(memberCosts.map((costs) => costs.fixedCostsSatang)) },
-    members: memberCosts,
+    household: { fixedCostsSatang: sumOf(memberPlans.map((plan) => plan.fixedCostsSatang)) },
+    members: memberPlans,
+    recurringIncomes,
     budgets,
     recurringEntries: recurringEntries.filter((recurringEntry) => recurringEntry.stopped || countedOnTheirOwn.includes(recurringEntry)),
   };

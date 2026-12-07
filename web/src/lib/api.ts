@@ -171,6 +171,8 @@ export interface Budgets {
 
 export type RecurringFrequency = 'EVERY_CYCLE' | 'YEARLY';
 
+export type RecurringEntryType = 'EXPENSE' | 'INCOME';
+
 export interface RecurringEntry {
   id: string;
   title: string;
@@ -186,6 +188,20 @@ export interface RecurringEntry {
   shares: { member: MemberWithSlot; amountSatang: number; perCycleSatang: number }[];
 }
 
+export interface RecurringIncome {
+  id: string;
+  title: string;
+  totalSatang: number;
+  category: Category;
+  frequency: RecurringFrequency;
+  dueDay: number | null;
+  dueMonth: number | null;
+  perCycleSatang: number;
+  stopped: boolean;
+  createdBy: HouseholdMember;
+  owner: MemberWithSlot;
+}
+
 export interface FixedCostsBudget {
   category: Category;
   scope: BudgetScope;
@@ -195,9 +211,17 @@ export interface FixedCostsBudget {
   recurringEntries: RecurringEntry[];
 }
 
+export interface FixedCostsOfMember {
+  member: MemberWithSlot;
+  fixedCostsSatang: number;
+  recurringIncomeSatang: number;
+  plannedLeftoverSatang: number | null;
+}
+
 export interface FixedCosts {
   household: { fixedCostsSatang: number };
-  members: { member: MemberWithSlot; fixedCostsSatang: number }[];
+  members: FixedCostsOfMember[];
+  recurringIncomes: RecurringIncome[];
   budgets: FixedCostsBudget[];
   recurringEntries: RecurringEntry[];
 }
