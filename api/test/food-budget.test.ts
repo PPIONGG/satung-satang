@@ -7,6 +7,7 @@ import { client, resetDatabase, startTestApp, TestClock, type TestApp } from './
 
 const SECOND_OF_DECEMBER_IN_BANGKOK = new Date('2026-12-02T05:00:00.000Z');
 const TENTH_OF_NOVEMBER_IN_BANGKOK = new Date('2026-11-10T05:00:00.000Z');
+const FIRST_DAY_OF_THE_CYCLE_IN_BANGKOK = new Date('2026-11-27T05:00:00.000Z');
 const UNKNOWN_ID = '00000000-0000-4000-8000-000000000000';
 
 const clock = new TestClock(SECOND_OF_DECEMBER_IN_BANGKOK);
@@ -35,6 +36,7 @@ interface BudgetRow {
   spentTodaySatang: number | null;
   todayAgainstDailyAllowanceSatang: number | null;
   savedSatang: number | null;
+  yesterday: { date: string; spentSatang: number; againstDailyAllowanceSatang: number } | null;
   dailyFood: {
     date: string;
     spentSatang: number | null;
@@ -93,6 +95,7 @@ describe('ตั้งงบค่ากินรายคน', () => {
         spentTodaySatang: 0,
         todayAgainstDailyAllowanceSatang: null,
         savedSatang: null,
+        yesterday: null,
         byMealKind: { mainMealSatang: 0, snackAndDrinkSatang: 0, unspecifiedSatang: 0 },
         bySharing: { sharedMealSatang: 0, soloMealSatang: 0 },
         dailyFood: expect.any(Array),
@@ -107,6 +110,7 @@ describe('ตั้งงบค่ากินรายคน', () => {
         spentTodaySatang: 0,
         todayAgainstDailyAllowanceSatang: null,
         savedSatang: null,
+        yesterday: null,
         byMealKind: { mainMealSatang: 0, snackAndDrinkSatang: 0, unspecifiedSatang: 0 },
         bySharing: { sharedMealSatang: 0, soloMealSatang: 0 },
         dailyFood: expect.any(Array),
@@ -466,6 +470,72 @@ describe('ประหยัดได้', () => {
 
     expect(mine).toMatchObject({ budgetSatang: null, savedSatang: null, spentTodaySatang: 4000, todayAgainstDailyAllowanceSatang: null });
     expect(mine.dailyFood[1]).toEqual({ date: '2026-11-28', spentSatang: 8000, againstDailyAllowanceSatang: null });
+  });
+});
+
+describe('ผลของเมื่อวาน', () => {
+  it('is the daily allowance less what the member ate the day before today, from their own share only', async () => {
+    const { me, meal, setBudget, budgets } = await household();
+    await setBudget(me.id, '5600');
+    await meal('100', { date: '2026-12-01' });
+    await meal('100', { date: '2026-12-01', splitMethod: 'HALF' });
+    await meal('900', { date: '2026-11-30' });
+    await meal('40');
+
+    expect((await budgets()).mine.yesterday).toEqual({ date: '2026-12-01', spentSatang: 15000, againstDailyAllowanceSatang: 5000 });
+  });
+
+  it('is below zero when yesterday went over, and the whole daily allowance when no food was recorded', async () => {
+    const { me, partner, meal, setBudget, budgets } = await household();
+    await setBudget(me.id, '5600');
+    await setBudget(partner.id, '5600');
+    await meal('260', { date: '2026-12-01' });
+
+    const { mine, theirs } = await budgets();
+
+    expect(mine.yesterday).toEqual({ date: '2026-12-01', spentSatang: 26000, againstDailyAllowanceSatang: -6000 });
+    expect(theirs.yesterday).toEqual({ date: '2026-12-01', spentSatang: 0, againstDailyAllowanceSatang: 20000 });
+  });
+
+  it('comes from the last day of the cycle before on the first day of a cycle, against the budget of that cycle', async () => {
+    const { me, meal, setBudget, setBudgetOn, budgets } = await household();
+    await setBudgetOn(TENTH_OF_NOVEMBER_IN_BANGKOK, me.id, '1000');
+    clock.set(FIRST_DAY_OF_THE_CYCLE_IN_BANGKOK);
+    await setBudget(me.id, '5600');
+    await meal('30', { date: '2026-11-26' });
+    await meal('500', { date: '2026-11-25' });
+
+    const { body, mine } = await budgets();
+
+    expect(body.today).toBe('2026-11-27');
+    expect(mine.dailyAllowanceSatang).toBe(20000);
+    expect(mine.yesterday).toEqual({ date: '2026-11-26', spentSatang: 3000, againstDailyAllowanceSatang: 220 });
+  });
+
+  it('is nothing on the first day of a cycle when the cycle before had no food budget', async () => {
+    const { me, meal, setBudget, budgets } = await household();
+    clock.set(FIRST_DAY_OF_THE_CYCLE_IN_BANGKOK);
+    await setBudget(me.id, '5600');
+    await meal('30', { date: '2026-11-26' });
+
+    expect((await budgets()).mine.yesterday).toBeNull();
+  });
+
+  it('is nothing for a member without a food budget', async () => {
+    const { meal, budgets } = await household();
+    await meal('80', { date: '2026-12-01' });
+
+    expect((await budgets()).mine.yesterday).toBeNull();
+  });
+
+  it('is nothing in a cycle that has ended, and in a cycle that has not started', async () => {
+    const { me, meal, setBudgetOn, budgets } = await household();
+    await setBudgetOn(TENTH_OF_NOVEMBER_IN_BANGKOK, me.id, '3100');
+    await meal('50', { date: '2026-11-25' });
+    await meal('50', { date: '2026-12-01' });
+
+    expect((await budgets('?cycle=2026-11-01')).mine.yesterday).toBeNull();
+    expect((await budgets('?cycle=2026-12-25')).mine.yesterday).toBeNull();
   });
 });
 

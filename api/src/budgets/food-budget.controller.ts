@@ -10,16 +10,17 @@ import type { CurrentMember } from '../members/member';
 import { parseBahtAmount } from '../money';
 import { PrismaService } from '../prisma.service';
 import { budgetsOfCycle, recordBudgetChange } from './budget-history';
-import { dailyFoodWithoutBudget, foodAllowanceOf } from './food-allowance';
+import { type DailyFood, dailyFoodWithoutBudget, foodAllowanceOf, lastDayOf, yesterdayOf } from './food-allowance';
 import { foodBreakdownOf, type FoodSpending, foodSpendingOf } from './food-breakdown';
 import { fieldsOf } from '../request-body';
 import { datesWithin, requestedCycle } from '../requested-cycle';
 import { loadCycleStartDay } from '../settings/cycle-start-day';
-import { thaiDate } from '../thai-time';
+import { storedDateOf, thaiDate } from '../thai-time';
 
-function budgetStatus(budgetSatang: number | null, spending: FoodSpending, cycle: Cycle, today: string) {
+function budgetStatus(budgetSatang: number | null, spending: FoodSpending, cycle: Cycle, today: string, lastDayOfPreviousCycle: DailyFood | null) {
   const spentTodaySatang = isWithin(cycle, today) ? spending.spentTodaySatang : null;
   if (budgetSatang === null) {
+    const dailyFood = dailyFoodWithoutBudget(cycle, today, spending);
     return {
       budgetSatang,
       spentSatang: spending.spentSatang,
@@ -29,7 +30,8 @@ function budgetStatus(budgetSatang: number | null, spending: FoodSpending, cycle
       spentTodaySatang,
       todayAgainstDailyAllowanceSatang: null,
       savedSatang: null,
-      dailyFood: dailyFoodWithoutBudget(cycle, today, spending),
+      yesterday: yesterdayOf(dailyFood, today, lastDayOfPreviousCycle),
+      dailyFood,
     };
   }
   const allowance = foodAllowanceOf({ budgetSatang, cycle, today, spending });
@@ -42,6 +44,7 @@ function budgetStatus(budgetSatang: number | null, spending: FoodSpending, cycle
     spentTodaySatang,
     todayAgainstDailyAllowanceSatang: spentTodaySatang === null ? null : allowance.dailyAllowanceSatang - spentTodaySatang,
     savedSatang: allowance.savedSatang,
+    yesterday: yesterdayOf(allowance.dailyFood, today, lastDayOfPreviousCycle),
     dailyFood: allowance.dailyFood,
   };
 }
@@ -57,15 +60,24 @@ export class FoodBudgetController {
   async status(@Member() viewer: CurrentMember, @Query('cycle') dateInCycle: unknown) {
     const now = this.clock.now();
     const today = thaiDate(now);
-    const { cycle } = requestedCycle(dateInCycle, now, await loadCycleStartDay(this.prisma));
-    const [members, budgets, foodEntries] = await Promise.all([
+    const { cycle, previous } = requestedCycle(dateInCycle, now, await loadCycleStartDay(this.prisma));
+    const personalFoodBudget = { scope: 'PERSONAL', category: { key: FOOD_AND_DRINKS_KEY } } as const;
+    const foodEntryFields = { date: true, mealKind: true, shares: { select: { memberId: true, amountSatang: true } } } as const;
+    const startsToday = today === cycle.start;
+    const [members, budgets, foodEntries, previousBudgets, lastDayEntries] = await Promise.all([
       householdMembersSeenBy(this.prisma, viewer.id),
-      budgetsOfCycle(this.prisma, cycle, { scope: 'PERSONAL', category: { key: FOOD_AND_DRINKS_KEY } }),
-      this.prisma.entry.findMany({
-        where: { category: { key: FOOD_AND_DRINKS_KEY }, date: datesWithin(cycle) },
-        select: { date: true, mealKind: true, shares: { select: { memberId: true, amountSatang: true } } },
-      }),
+      budgetsOfCycle(this.prisma, cycle, personalFoodBudget),
+      this.prisma.entry.findMany({ where: { category: { key: FOOD_AND_DRINKS_KEY }, date: datesWithin(cycle) }, select: foodEntryFields }),
+      startsToday ? budgetsOfCycle(this.prisma, previous, personalFoodBudget) : [],
+      startsToday
+        ? this.prisma.entry.findMany({ where: { category: { key: FOOD_AND_DRINKS_KEY }, date: storedDateOf(previous.end) }, select: foodEntryFields })
+        : [],
     ]);
+    const lastDayOfPreviousCycle = (memberId: string): DailyFood | null => {
+      const budgetSatang = previousBudgets.find((budget) => budget.memberId === memberId)?.amountSatang;
+      if (budgetSatang === undefined) return null;
+      return lastDayOf({ budgetSatang, cycle: previous, today, spending: foodSpendingOf(lastDayEntries, memberId, today) });
+    };
 
     return {
       cycle,
@@ -76,6 +88,7 @@ export class FoodBudgetController {
           foodSpendingOf(foodEntries, member.id, today),
           cycle,
           today,
+          lastDayOfPreviousCycle(member.id),
         );
         return { member, ...status, ...foodBreakdownOf(foodEntries, member.id) };
       }),

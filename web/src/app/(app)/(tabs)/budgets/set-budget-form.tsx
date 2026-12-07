@@ -10,10 +10,12 @@ export function SetBudgetForm({
   memberId,
   memberName,
   currentBudget,
+  onSaved,
 }: {
   memberId: string;
   memberName: string;
   currentBudget: string;
+  onSaved?: () => void;
 }) {
   const router = useRouter();
   const [amount, setAmount] = useState(currentBudget);
@@ -34,6 +36,7 @@ export function SetBudgetForm({
     }
     setMessage({ text: 'บันทึกงบแล้ว', failed: false });
     router.refresh();
+    onSaved?.();
   }
 
   return (

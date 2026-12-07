@@ -48,13 +48,14 @@ async function expectDashboard(page: Page, expected: { expense: string; member1:
   await expect(termValue(byMember, MEMBER_2.displayName).locator('span').first()).toHaveText(expected.member2);
 }
 
+async function foodBudgetOf(page: Page, memberName: string): Promise<Locator> {
+  await page.getByRole('tablist', { name: 'งบค่ากินของใคร' }).getByRole('tab', { name: memberName }).click();
+  return page.getByRole('region', { name: `งบค่ากินของ${memberName}`, exact: true });
+}
+
 async function expectFoodSpent(page: Page, expected: { member1: string; member2: string }) {
-  await expect(page.getByRole('region', { name: `งบค่ากินของ${MEMBER_1.displayName}` })).toContainText(
-    `ใช้ไป ${expected.member1} จากงบ ${FOOD_BUDGET.shown}`,
-  );
-  await expect(page.getByRole('region', { name: `งบค่ากินของ${MEMBER_2.displayName}` })).toContainText(
-    `ใช้ไป ${expected.member2} จากงบ ${FOOD_BUDGET.shown}`,
-  );
+  await expect(await foodBudgetOf(page, MEMBER_1.displayName)).toContainText(`ใช้ไป ${expected.member1} จากงบ ${FOOD_BUDGET.shown}`);
+  await expect(await foodBudgetOf(page, MEMBER_2.displayName)).toContainText(`ใช้ไป ${expected.member2} จากงบ ${FOOD_BUDGET.shown}`);
 }
 
 async function expectSummariesAfterMoving(
@@ -217,7 +218,7 @@ function satangOf(baht: string): number {
 }
 
 async function savedOn(budget: Locator): Promise<number> {
-  return satangOf(await budget.getByText('ประหยัดได้', { exact: true }).locator('xpath=following-sibling::span[1]').innerText());
+  return satangOf(await termValue(budget, 'รอบนี้ประหยัดได้').innerText());
 }
 
 test('a meal eaten today lowers what is left on the food budget bar of both screens, and leaves what was saved', async ({ page }) => {

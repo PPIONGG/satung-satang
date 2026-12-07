@@ -58,8 +58,8 @@ for (const { width, menu } of WIDTHS) {
     expect(await horizontalOverflow(page), `record panel at ${width}px`).toBe(0);
 
     await page.goto('/budgets');
-    await page.getByRole('button', { name: 'เพิ่มงบ' }).click();
-    await expect(page.getByRole('dialog', { name: 'เพิ่มงบ' }).getByLabel(`งบของ${MEMBER_1.displayName}`)).toBeVisible();
+    await page.getByRole('button', { name: 'ตั้งงบค่ากิน' }).click();
+    await expect(page.getByRole('dialog', { name: `งบค่ากินของ${MEMBER_1.displayName}` }).getByRole('textbox')).toBeVisible();
     expect(await horizontalOverflow(page), `budget panel at ${width}px`).toBe(0);
 
     for (const screen of MAIN_MENU_SCREENS) {
@@ -109,7 +109,8 @@ for (const colorScheme of ['light', 'dark'] as const) {
     expect(await lowContrastText(page), `record panel in ${colorScheme} mode`).toEqual([]);
 
     await page.goto('/budgets');
-    await page.getByRole('button', { name: 'แก้งบเดินทางสมมุติ' }).click();
+    await page.getByRole('button', { name: 'ตั้งงบค่ากิน' }).click();
+    await expect(page.getByRole('dialog', { name: `งบค่ากินของ${MEMBER_1.displayName}` })).toBeVisible();
     expect(await lowContrastText(page), `budget panel in ${colorScheme} mode`).toEqual([]);
   });
 }

@@ -8,6 +8,12 @@ export interface DailyFood {
   againstDailyAllowanceSatang: number | null;
 }
 
+export interface DailyFoodThatEnded {
+  date: string;
+  spentSatang: number;
+  againstDailyAllowanceSatang: number;
+}
+
 export interface FoodAllowance {
   dailyAllowanceSatang: number;
   savedSatang: number;
@@ -49,4 +55,20 @@ export function foodAllowanceOf({ budgetSatang, cycle, today, spending }: FoodAl
   });
 
   return { dailyAllowanceSatang, savedSatang, dailyFood };
+}
+
+function thatEnded(day: DailyFood | null): DailyFoodThatEnded | null {
+  if (day === null || day.spentSatang === null || day.againstDailyAllowanceSatang === null) return null;
+  return { date: day.date, spentSatang: day.spentSatang, againstDailyAllowanceSatang: day.againstDailyAllowanceSatang };
+}
+
+export function lastDayOf(input: FoodAllowanceInput): DailyFood {
+  const { dailyFood } = foodAllowanceOf(input);
+  return dailyFood[dailyFood.length - 1];
+}
+
+export function yesterdayOf(dailyFood: readonly DailyFood[], today: string, lastDayOfPreviousCycle: DailyFood | null): DailyFoodThatEnded | null {
+  const todayIndex = dailyFood.findIndex((day) => day.date === today);
+  if (todayIndex === -1) return null;
+  return thatEnded(todayIndex === 0 ? lastDayOfPreviousCycle : dailyFood[todayIndex - 1]);
 }

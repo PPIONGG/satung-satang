@@ -21,10 +21,11 @@ for (const { viewer, other } of [
     await logIn(page, viewer);
 
     await page.goto('/budgets');
-    const cards = page.getByRole('region', { name: /^งบค่ากินของ/ });
-    await expect(cards.nth(0)).toHaveAccessibleName(`งบค่ากินของ${viewer.displayName}`);
-    await expect(cards.nth(1)).toHaveAccessibleName(`งบค่ากินของ${other.displayName}`);
-    const mark = (name: string) => page.getByRole('region', { name: `งบค่ากินของ${name}` }).locator('h3 span[aria-hidden="true"]');
+    const tabs = page.getByRole('tablist', { name: 'งบค่ากินของใคร' }).getByRole('tab');
+    await expect(tabs).toHaveText([viewer.displayName, other.displayName]);
+    await expect(tabs.nth(0)).toHaveAttribute('aria-selected', 'true');
+    await expect(page.getByRole('region', { name: /^งบค่ากินของ/ })).toHaveAccessibleName(`งบค่ากินของ${viewer.displayName}`);
+    const mark = (name: string) => tabs.filter({ hasText: name }).locator('span[aria-hidden="true"]');
     await expect(mark(MEMBER_1.displayName)).toHaveClass(SQUARE);
     await expect(mark(MEMBER_2.displayName)).toHaveClass(CIRCLE);
 

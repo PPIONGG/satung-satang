@@ -1,0 +1,171 @@
+'use client';
+
+import type { ReactNode } from 'react';
+import { colourVar } from '@/components/charts/chart-colour';
+import { FoodBudgetBar } from '@/components/charts/food-budget-bar';
+import { MemberTabs } from '@/components/member-tabs';
+import { cardClass } from '@/components/page-parts';
+import type { MemberFoodBudget } from '@/lib/api';
+import { dailyFoodList } from '@/lib/daily-food';
+import { type CycleState, type FoodHero, foodHeroOf, type HeroFigureSize, heroFigureSize, type Phrase, savedPhrase, yesterdayPhrase } from '@/lib/food-hero';
+import { type CalendarDate, formatBaht } from '@/lib/format';
+import { memberColours } from '@/lib/member-slot';
+import { cn } from '@/lib/utils';
+import { DailyFoodList } from './daily-food-list';
+import { EditFoodBudgetButton } from './edit-food-budget-button';
+import { FoodBreakdown } from './food-breakdown';
+
+export function FoodBudgetView({
+  members,
+  state,
+  today,
+  changeable,
+}: {
+  members: MemberFoodBudget[];
+  state: CycleState;
+  today: CalendarDate | null;
+  changeable: boolean;
+}) {
+  if (members.length === 0) return <p className="text-body text-ink-2">ยังไม่มีสมาชิกในบ้าน</p>;
+  return (
+    <MemberTabs label="งบค่ากินของใคร" className="gap-4" tabs={members.map((row) => ({ member: row.member, slot: row.member.slot }))}>
+      {(selected) => {
+        const row = members[selected];
+        return <MemberFood key={row.member.id} row={row} state={state} today={today} changeable={changeable} />;
+      }}
+    </MemberTabs>
+  );
+}
+
+function MemberFood({ row, state, today, changeable }: { row: MemberFoodBudget; state: CycleState; today: CalendarDate | null; changeable: boolean }) {
+  const hero = foodHeroOf(row, state);
+  const name = row.member.displayName;
+  const editButton = changeable ? <EditFoodBudgetButton row={row} className="self-start" /> : null;
+
+  return (
+    <section aria-label={`งบค่ากินของ${name}`} className="flex min-w-0 flex-col gap-section">
+      <div className="flex min-w-0 flex-col gap-5">
+        <HeroOf hero={hero} row={row} />
+        {hero.kind === 'today' && <Figures row={row} />}
+        {(hero.kind === 'no-budget' || hero.kind === 'upcoming') && editButton}
+      </div>
+      {(hero.kind === 'today' || hero.kind === 'ended') && row.budgetSatang !== null && (
+        <Details row={row} budgetSatang={row.budgetSatang} today={today} editButton={editButton} />
+      )}
+    </section>
+  );
+}
+
+const FIGURE_SIZE_CLASS: Record<HeroFigureSize, string> = {
+  short: 'text-[min(22vw,104px)]',
+  medium: 'text-[min(16vw,84px)]',
+  long: 'text-[min(12.5vw,64px)]',
+};
+
+function Hero({ label, figure, over = false, children }: { label: string; figure: string; over?: boolean; children?: ReactNode }) {
+  return (
+    <div className="flex min-w-0 flex-col gap-2 pt-1">
+      <p className={cn('text-label', over && 'text-over')}>{label}</p>
+      <p className={cn('money leading-none font-bold tracking-tight wrap-anywhere', FIGURE_SIZE_CLASS[heroFigureSize(figure)], over && 'text-over')}>{figure}</p>
+      <div className="flex flex-col gap-2">{children}</div>
+    </div>
+  );
+}
+
+function Money({ children }: { children: string }) {
+  return <span className="money text-ink">{children}</span>;
+}
+
+function HeroOf({ hero, row }: { hero: FoodHero; row: MemberFoodBudget }) {
+  if (hero.kind === 'no-budget') {
+    return (
+      <div className="flex flex-col gap-2">
+        <p className="text-figure-lg">{hero.title}</p>
+        {hero.hint && <p className="text-body text-ink-2">{hero.hint}</p>}
+        {hero.spent && <p className="money text-body">{hero.spent}</p>}
+      </div>
+    );
+  }
+  if (hero.kind === 'upcoming') {
+    return (
+      <Hero label={hero.label} figure={hero.amount}>
+        <p className="text-body text-ink-2">
+          งบของรอบ <Money>{hero.budget}</Money>
+        </p>
+      </Hero>
+    );
+  }
+  if (hero.kind === 'ended') {
+    return (
+      <Hero label={hero.phrase.label} figure={hero.phrase.amount} over={hero.phrase.over}>
+        <p className="text-body text-ink-2">
+          กินไป <Money>{hero.spent}</Money> จากงบ <Money>{hero.budget}</Money>
+        </p>
+        <p className="text-caption text-ink-2">งบต่อวัน {hero.dailyAllowance} · รอบนี้จบแล้ว</p>
+      </Hero>
+    );
+  }
+  const lineColour = colourVar(hero.phrase.over ? 'over' : memberColours(row.member.slot).bar);
+  return (
+    <Hero label={hero.phrase.label} figure={hero.phrase.amount} over={hero.phrase.over}>
+      <div role="img" aria-label={`กินแล้ว ${hero.eaten} จากงบต่อวัน ${hero.dailyAllowance}`} className="h-2 overflow-hidden rounded-full bg-track">
+        <div className="h-full w-full origin-left rounded-full" style={{ transform: `scaleX(${hero.eatenShare})`, backgroundColor: lineColour }} />
+      </div>
+      <p className="text-body text-ink-2">
+        กินแล้ว <Money>{hero.eaten}</Money> จากงบต่อวัน <Money>{hero.dailyAllowance}</Money>
+      </p>
+    </Hero>
+  );
+}
+
+function Figure({ phrase, note }: { phrase: Phrase; note: string | null }) {
+  return (
+    <div className="flex min-w-0 flex-col gap-1">
+      <dt className={cn('text-caption', phrase.over ? 'font-semibold text-over' : 'text-ink-2')}>{phrase.label}</dt>
+      <dd className={cn('money text-display leading-tight wrap-anywhere', phrase.over && 'text-over')}>{phrase.amount}</dd>
+      {note && <dd className="money text-caption text-ink-2">{note}</dd>}
+    </div>
+  );
+}
+
+function Figures({ row }: { row: MemberFoodBudget }) {
+  const yesterday = row.yesterday === null ? null : yesterdayPhrase(row.yesterday);
+  return (
+    <dl className="grid grid-cols-2 gap-4 border-t-2 border-line pt-4">
+      {row.savedSatang !== null && <Figure phrase={savedPhrase(row.savedSatang)} note={null} />}
+      {yesterday ? (
+        <Figure phrase={yesterday} note={yesterday.note} />
+      ) : (
+        <Figure phrase={{ label: 'เมื่อวาน', amount: '—', over: false }} note="รอบก่อนไม่มีงบค่ากิน" />
+      )}
+    </dl>
+  );
+}
+
+function Details({
+  row,
+  budgetSatang,
+  today,
+  editButton,
+}: {
+  row: MemberFoodBudget;
+  budgetSatang: number;
+  today: CalendarDate | null;
+  editButton: ReactNode;
+}) {
+  const dailyFood = dailyFoodList(row, today);
+  const name = row.member.displayName;
+  return (
+    <div className={cn(cardClass, 'flex min-w-0 flex-col gap-4 p-4 sm:p-5')}>
+      <div className="flex flex-col gap-2">
+        <span className="money text-caption text-ink-2">
+          ใช้ไป {formatBaht(row.spentSatang)} จากงบ {formatBaht(budgetSatang)}
+        </span>
+        <FoodBudgetBar description={`งบค่ากินของ${name}`} budgetSatang={budgetSatang} row={row} colour={memberColours(row.member.slot).bar} />
+      </div>
+      {dailyFood && <DailyFoodList list={dailyFood} memberName={name} />}
+      <FoodBreakdown row={row} />
+      {editButton}
+    </div>
+  );
+}

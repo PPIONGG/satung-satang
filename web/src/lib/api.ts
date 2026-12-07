@@ -111,6 +111,12 @@ export interface DailyFood {
   againstDailyAllowanceSatang: number | null;
 }
 
+export interface DailyFoodThatEnded {
+  date: CalendarDate;
+  spentSatang: number;
+  againstDailyAllowanceSatang: number;
+}
+
 export interface MemberFoodBudget {
   member: MemberWithSlot;
   budgetSatang: number | null;
@@ -121,6 +127,7 @@ export interface MemberFoodBudget {
   spentTodaySatang: number | null;
   todayAgainstDailyAllowanceSatang: number | null;
   savedSatang: number | null;
+  yesterday: DailyFoodThatEnded | null;
   dailyFood: DailyFood[];
   byMealKind: { mainMealSatang: number; snackAndDrinkSatang: number; unspecifiedSatang: number };
   bySharing: { sharedMealSatang: number; soloMealSatang: number };
