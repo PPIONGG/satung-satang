@@ -155,6 +155,10 @@ describe('foodDayReadout', () => {
     );
   });
 
+  it('says only what a past day ate when it has no result', () => {
+    expect(foodDayReadout(day('2026-11-30', { againstDailyAllowanceSatang: null }), WITHIN_TODAY)).toBe('จ. 30 พ.ย. กิน ฿100');
+  });
+
   it('says a day has not come yet', () => {
     expect(foodDayReadout({ date: '2026-12-04', ...NOT_YET }, WITHIN_TODAY)).toBe('ศ. 4 ธ.ค. ยังไม่ถึง');
   });

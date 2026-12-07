@@ -21,10 +21,16 @@ export type FoodHeroRow = Pick<
   'budgetSatang' | 'spentSatang' | 'remainingSatang' | 'dailyAllowanceSatang' | 'spentTodaySatang' | 'todayAgainstDailyAllowanceSatang'
 >;
 
+export interface TodayCount {
+  kind: 'left' | 'over';
+  amountSatang: number;
+  firstFromSatang: number;
+}
+
 export type FoodHero =
   | { kind: 'no-budget'; title: string; hint: string | null; spent: string | null }
   | { kind: 'upcoming'; label: string; amount: string; budget: string }
-  | { kind: 'today'; phrase: Phrase; eatenShare: number; eaten: string; dailyAllowance: string }
+  | { kind: 'today'; phrase: Phrase; eatenShare: number; eaten: string; dailyAllowance: string; count: TodayCount; figureSize: HeroFigureSize }
   | { kind: 'ended'; phrase: Phrase; spent: string; budget: string; dailyAllowance: string };
 
 export function eatenShareOfDailyAllowance(spentTodaySatang: number, dailyAllowanceSatang: number): number {
@@ -37,9 +43,31 @@ function todayPhrase(todayAgainstDailyAllowanceSatang: number): Phrase {
   return { label: 'วันนี้กินได้อีก', amount: formatBaht(todayAgainstDailyAllowanceSatang), over: false };
 }
 
+function todayCount(todayAgainstDailyAllowanceSatang: number, dailyAllowanceSatang: number): TodayCount {
+  if (todayAgainstDailyAllowanceSatang < 0) return { kind: 'over', amountSatang: -todayAgainstDailyAllowanceSatang, firstFromSatang: 0 };
+  return { kind: 'left', amountSatang: todayAgainstDailyAllowanceSatang, firstFromSatang: dailyAllowanceSatang };
+}
+
 function cycleResultPhrase(remainingSatang: number): Phrase {
   if (remainingSatang < 0) return { label: 'รอบนี้เกินงบ', amount: formatBaht(-remainingSatang), over: true };
   return { label: 'รอบนี้ประหยัดได้', amount: formatBaht(remainingSatang), over: false };
+}
+
+export type HeroFigureSize = 'short' | 'medium' | 'long';
+
+const LONGEST_SHORT_FIGURE = 5;
+const LONGEST_MEDIUM_FIGURE = 7;
+
+export function heroFigureSize(figure: string, alsoShown: string = figure): HeroFigureSize {
+  const longest = Math.max(figure.length, alsoShown.length);
+  if (longest <= LONGEST_SHORT_FIGURE) return 'short';
+  return longest <= LONGEST_MEDIUM_FIGURE ? 'medium' : 'long';
+}
+
+const LONGEST_FULL_SIZE_SIDE_FIGURE = 6;
+
+export function sideFigureFitsFullSize(amount: string): boolean {
+  return amount.length <= LONGEST_FULL_SIZE_SIDE_FIGURE;
 }
 
 export function foodHeroOf(row: FoodHeroRow, state: CycleState): FoodHero {
@@ -55,9 +83,12 @@ export function foodHeroOf(row: FoodHeroRow, state: CycleState): FoodHero {
   const dailyAllowance = formatBaht(row.dailyAllowanceSatang);
   if (state === 'upcoming') return { kind: 'upcoming', label: 'รอบนี้ยังไม่เริ่ม · งบต่อวัน', amount: dailyAllowance, budget };
   if (row.todayAgainstDailyAllowanceSatang !== null && row.spentTodaySatang !== null) {
+    const phrase = todayPhrase(row.todayAgainstDailyAllowanceSatang);
     return {
       kind: 'today',
-      phrase: todayPhrase(row.todayAgainstDailyAllowanceSatang),
+      phrase,
+      count: todayCount(row.todayAgainstDailyAllowanceSatang, row.dailyAllowanceSatang),
+      figureSize: heroFigureSize(phrase.amount, dailyAllowance),
       eatenShare: eatenShareOfDailyAllowance(row.spentTodaySatang, row.dailyAllowanceSatang),
       eaten: formatBaht(row.spentTodaySatang),
       dailyAllowance,
@@ -82,12 +113,3 @@ export function yesterdayPhrase({ spentSatang, againstDailyAllowanceSatang }: No
   return { label: 'เมื่อวานประหยัด', amount: formatBaht(againstDailyAllowanceSatang), over: false, note };
 }
 
-export type HeroFigureSize = 'short' | 'medium' | 'long';
-
-const LONGEST_SHORT_FIGURE = 5;
-const LONGEST_MEDIUM_FIGURE = 7;
-
-export function heroFigureSize(figure: string): HeroFigureSize {
-  if (figure.length <= LONGEST_SHORT_FIGURE) return 'short';
-  return figure.length <= LONGEST_MEDIUM_FIGURE ? 'medium' : 'long';
-}

@@ -4,6 +4,7 @@ import { useId, useState } from 'react';
 import { secondaryButtonClass } from '@/components/page-parts';
 import { type DailyFoodRow, dailyListToggleLabel } from '@/lib/daily-food';
 import { cn } from '@/lib/utils';
+import { staggerStep } from './motion';
 
 export function DailyFoodList({ rows }: { rows: readonly DailyFoodRow[] }) {
   const [open, setOpen] = useState(false);
@@ -17,8 +18,8 @@ export function DailyFoodList({ rows }: { rows: readonly DailyFoodRow[] }) {
       </button>
       {open && (
         <ol id={listId} className="flex flex-col divide-y divide-line">
-          {rows.map((row) => (
-            <li key={row.date} className="grid grid-cols-[1fr_auto] items-baseline gap-x-3 gap-y-0.5 py-2">
+          {rows.map((row, index) => (
+            <li key={row.date} className="food-row grid grid-cols-[1fr_auto] items-baseline gap-x-3 gap-y-0.5 py-2" style={staggerStep(index)}>
               <span className="text-body">{row.day}</span>
               <span className="money col-span-2 row-start-2 text-caption text-ink-2">{row.spent}</span>
               {row.outcome && (

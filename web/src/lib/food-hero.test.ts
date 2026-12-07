@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { DailyFood, MemberFoodBudget } from './api';
-import { cycleStateOf, eatenShareOfDailyAllowance, type FoodHeroRow, foodHeroOf, heroFigureSize, savedPhrase, yesterdayPhrase } from './food-hero';
+import { cycleStateOf, eatenShareOfDailyAllowance, type FoodHeroRow, foodHeroOf, heroFigureSize, savedPhrase, sideFigureFitsFullSize, yesterdayPhrase } from './food-hero';
 
 const BAHT = 100;
 
@@ -52,7 +52,25 @@ describe('foodHeroOf', () => {
       eatenShare: 0.4,
       eaten: '฿80',
       dailyAllowance: '฿200',
+      count: { kind: 'left', amountSatang: 120 * BAHT, firstFromSatang: 200 * BAHT },
+      figureSize: 'short',
     });
+  });
+
+  it('counts how far over from zero up, and what is left from the daily allowance down', () => {
+    const over = foodHeroOf(row({ spentTodaySatang: 250.5 * BAHT, todayAgainstDailyAllowanceSatang: -50.5 * BAHT }), 'current');
+    const exactly = foodHeroOf(row({ spentTodaySatang: 200 * BAHT, todayAgainstDailyAllowanceSatang: 0 }), 'current');
+
+    expect(over).toMatchObject({ count: { kind: 'over', amountSatang: 50.5 * BAHT, firstFromSatang: 0 } });
+    expect(exactly).toMatchObject({ count: { kind: 'left', amountSatang: 0, firstFromSatang: 200 * BAHT } });
+  });
+
+  it('sizes the today figure for the longest amount it will show while counting, so the size never jumps', () => {
+    const countingDown = foodHeroOf(row({ dailyAllowanceSatang: 1200 * BAHT, spentTodaySatang: 1150 * BAHT, todayAgainstDailyAllowanceSatang: 50 * BAHT }), 'current');
+    const farOver = foodHeroOf(row({ spentTodaySatang: 1400 * BAHT, todayAgainstDailyAllowanceSatang: -1200 * BAHT }), 'current');
+
+    expect(countingDown).toMatchObject({ phrase: { amount: '฿50' }, figureSize: 'medium' });
+    expect(farOver).toMatchObject({ phrase: { amount: '฿1,200' }, figureSize: 'medium' });
   });
 
   it('says today went over, in the over colour, once today passed the daily allowance', () => {
@@ -71,6 +89,17 @@ describe('foodHeroOf', () => {
     const hero = foodHeroOf(row({ spentTodaySatang: 0, todayAgainstDailyAllowanceSatang: 200 * BAHT }), 'current');
 
     expect(hero).toMatchObject({ kind: 'today', phrase: { label: 'วันนี้กินได้อีก', amount: '฿200', over: false }, eatenShare: 0, eaten: '฿0' });
+  });
+
+  it('treats a row that lacks any one of the budget, the daily allowance or what is left as having no budget', () => {
+    for (const missing of ['budgetSatang', 'dailyAllowanceSatang', 'remainingSatang'] as const) {
+      expect(foodHeroOf(row({ [missing]: null }), 'current').kind).toBe('no-budget');
+    }
+  });
+
+  it('shows the result of the cycle instead of today when either of the today figures is missing', () => {
+    expect(foodHeroOf(row({ todayAgainstDailyAllowanceSatang: null }), 'current').kind).toBe('ended');
+    expect(foodHeroOf(row({ spentTodaySatang: null }), 'current').kind).toBe('ended');
   });
 
   it('says no food budget is set yet in the current cycle, with a hint and what was spent', () => {
@@ -194,5 +223,17 @@ describe('heroFigureSize', () => {
   it('is smallest from eight characters on', () => {
     expect(heroFigureSize('฿1,200.50')).toBe('long');
     expect(heroFigureSize('฿120,000')).toBe('long');
+  });
+});
+
+describe('sideFigureFitsFullSize', () => {
+  it('keeps the full size for amounts up to six characters, which fit half a phone screen', () => {
+    expect(sideFigureFitsFullSize('฿0')).toBe(true);
+    expect(sideFigureFitsFullSize('฿2,500')).toBe(true);
+  });
+
+  it('gives way from seven characters on, such as an amount with satang', () => {
+    expect(sideFigureFitsFullSize('฿308.60')).toBe(false);
+    expect(sideFigureFitsFullSize('กินพอดี')).toBe(false);
   });
 });

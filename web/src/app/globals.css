@@ -299,3 +299,61 @@
     outline-offset: 2px;
   }
 }
+
+@keyframes food-enter {
+  from {
+    opacity: 0;
+    transform: translateY(12px);
+  }
+}
+
+@keyframes food-swap {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+}
+
+@keyframes food-line-fill {
+  from {
+    transform: scaleX(0);
+  }
+}
+
+@keyframes food-row {
+  from {
+    opacity: 0;
+    transform: translateY(4px);
+  }
+}
+
+@keyframes chart-bar-rise {
+  from {
+    transform: scaleY(0);
+  }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .food-enter {
+    animation: food-enter 0.6s cubic-bezier(0.22, 1, 0.36, 1) both;
+    animation-delay: calc(var(--i, 0) * 120ms);
+  }
+  .food-swap {
+    animation: food-swap 0.2s cubic-bezier(0.2, 0.8, 0.2, 1) both;
+  }
+  .food-line {
+    transition: transform 0.6s cubic-bezier(0.22, 1, 0.36, 1);
+  }
+  .food-line-enter {
+    animation: food-line-fill 1s cubic-bezier(0.22, 1, 0.36, 1) both;
+  }
+  .food-row {
+    animation: food-row 0.3s cubic-bezier(0.2, 0.8, 0.2, 1) both;
+    animation-delay: calc(var(--i, 0) * 25ms);
+  }
+  .chart-bar-rise {
+    transform-origin: bottom;
+    animation: chart-bar-rise 0.5s cubic-bezier(0.22, 1, 0.36, 1) both;
+    animation-delay: calc(var(--i, 0) * 18ms);
+  }
+}

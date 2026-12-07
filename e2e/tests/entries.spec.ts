@@ -217,6 +217,26 @@ function satangOf(baht: string): number {
   return Math.round(Number(baht.replace(/[฿,]/g, '')) * 100);
 }
 
+test('with reduced motion, a meal recorded from the budgets screen drops the today figure at once, without counting', async ({ page }) => {
+  await page.goto('/budgets');
+  const budget = page.getByRole('region', { name: `งบค่ากินของ${MEMBER_1.displayName}`, exact: true });
+  const figure = budget.getByText('วันนี้กินได้อีก', { exact: true }).locator('xpath=following-sibling::p[1]/span[@aria-hidden="true"]');
+  const dailyAllowanceSatang = satangOf(await figure.innerText());
+  await expect(budget).toContainText('กินแล้ว ฿0 จากงบต่อวัน');
+
+  await page.getByRole('button', { name: 'บันทึกรายการใหม่' }).click();
+  const panel = page.getByRole('dialog', { name: 'บันทึกรายการ' });
+  await panel.getByLabel('จำนวนเงิน').fill('20');
+  await panel.getByRole('button', { name: 'อาหารและเครื่องดื่ม' }).click();
+  await panel.getByRole('button', { name: 'ขนมและเครื่องดื่ม' }).click();
+  await panel.getByLabel('ชื่อรายการ').fill('น้ำสมมุติ');
+  await panel.getByRole('button', { name: 'บันทึก', exact: true }).click();
+  await expect(panel).toBeHidden();
+
+  await expect(budget).toContainText('กินแล้ว ฿20 จากงบต่อวัน');
+  expect(satangOf(await figure.innerText())).toBe(dailyAllowanceSatang - 20 * 100);
+});
+
 async function savedOn(budget: Locator): Promise<number> {
   return satangOf(await termValue(budget, 'รอบนี้ประหยัดได้').innerText());
 }

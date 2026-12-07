@@ -12,6 +12,7 @@ export default defineConfig({
   use: {
     baseURL: `http://localhost:${WEB_PORT}`,
     trace: 'retain-on-failure',
+    contextOptions: { reducedMotion: 'reduce' },
   },
   projects: [
     { name: 'iphone-webkit', use: { ...devices['iPhone 13'] }, testIgnore: 'layout.spec.ts' },

@@ -8,7 +8,17 @@ import { clippedBarLabel, dailyAxisLabels } from '@/lib/daily-expense-bars';
 import { type FoodDayContext, foodDayAxis, foodDayBarColour, foodDayReadout } from '@/lib/daily-food';
 import { formatBaht } from '@/lib/format';
 
-export function FoodDayChart({ days, context, colour }: { days: readonly DailyFood[]; context: FoodDayContext; colour: ChartColour }) {
+export function FoodDayChart({
+  days,
+  context,
+  colour,
+  barsRise,
+}: {
+  days: readonly DailyFood[];
+  context: FoodDayContext;
+  colour: ChartColour;
+  barsRise: boolean;
+}) {
   const points = days.map((day) => ({ key: day.date, value: day.spentSatang }));
   const [selectedIndex, select] = useChartSelection(points, context.today);
   const axisLabels = dailyAxisLabels(
@@ -34,6 +44,7 @@ export function FoodDayChart({ days, context, colour }: { days: readonly DailyFo
           selectedIndex={selectedIndex}
           onSelect={select}
           tickLabel={formatBaht}
+          barsRise={barsRise}
         />
       </div>
       <LegendLine>งบต่อวัน {dailyAllowance}</LegendLine>
