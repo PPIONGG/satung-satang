@@ -12,7 +12,7 @@ const SCREENS: Screen[] = [
   { path: '/', showsWhenFilled: (page) => page.getByRole('link', { name: /ค่ารถสมมุติ/ }).first() },
   { path: '/entries', showsWhenFilled: (page) => page.getByText('ค่ารถสมมุติ').first() },
   { path: '/budgets', showsWhenFilled: (page) => page.getByRole('region', { name: 'งบของรอบ' }) },
-  { path: '/budgets/fixed-costs', showsWhenFilled: (page) => page.getByText('ค่าคอนโดสมมุติ').first() },
+  { path: '/budgets/fixed-costs', showsWhenFilled: (page) => page.getByRole('region', { name: 'หยุดแล้ว ไม่ถูกนับในค่าใช้จ่ายคงที่' }) },
   { path: '/year', showsWhenFilled: (page) => page.getByRole('figure', { name: 'รายรับคู่รายจ่ายของแต่ละรอบบัญชี' }) },
   { path: '/settings', showsWhenFilled: (page) => page.getByRole('heading', { level: 1 }) },
   { path: '/entries/new', showsWhenFilled: (page) => page.getByLabel('จำนวนเงิน') },
@@ -63,6 +63,12 @@ test.beforeEach(async ({ page }) => {
     data: { amount: '12345.67', categoryId: travelId, title: 'ค่าคอนโดสมมุติชื่อยาวพอให้ตัดบรรทัดบนจอเล็ก', splitMethod: 'HALF' },
   });
   expect(recurringEntry.ok()).toBe(true);
+  const stoppedRecurringEntry = await page.request.post('/api/recurring-entries', {
+    data: { amount: '1500', categoryId: travelId, title: 'ค่าฟิตเนสสมมุติ' },
+  });
+  expect(stoppedRecurringEntry.ok()).toBe(true);
+  const stopped = await page.request.patch(`/api/recurring-entries/${(await stoppedRecurringEntry.json()).recurringEntry.id}`, { data: { stopped: true } });
+  expect(stopped.ok()).toBe(true);
   const shopping = await page.request.post('/api/categories', { data: { kind: 'EXPENSE', name: 'ช้อปปิ้งสมมุติ' } });
   const householdBudget = await page.request.put(`/api/budgets/${(await shopping.json()).category.id}`, {
     data: { scope: 'HOUSEHOLD', amount: '2000', dailyAllowanceEnabled: true },
@@ -89,8 +95,10 @@ for (const { width, menu } of WIDTHS) {
     expect(await horizontalOverflow(page), `budget panel at ${width}px`).toBe(0);
 
     await page.goto('/budgets/fixed-costs');
-    await page.getByRole('button', { name: 'เพิ่มรายการประจำ' }).click();
-    await expect(page.getByRole('dialog', { name: 'เพิ่มรายการประจำ' }).getByLabel('จำนวนเงินต่อรอบบัญชี')).toBeVisible();
+    await page.getByRole('button', { name: /ค่าฟิตเนสสมมุติ/ }).click();
+    const recurringEntryPanel = page.getByRole('dialog', { name: 'แก้ไขรายการประจำ' });
+    await recurringEntryPanel.getByRole('button', { name: 'ลบรายการประจำ' }).click();
+    await expect(recurringEntryPanel.getByRole('button', { name: 'ยืนยันลบ' })).toBeVisible();
     expect(await horizontalOverflow(page), `recurring entry panel at ${width}px`).toBe(0);
 
     for (const screen of MAIN_MENU_SCREENS) {

@@ -59,6 +59,7 @@ describe('สร้างรายการประจำแบบรายจ�
       totalSatang: 1200050,
       category: { id: housing.id, name: 'ที่พัก' },
       splitMethod: 'HALF',
+      stopped: false,
       shares: [
         { member: { id: me.id, displayName: MEMBER.displayName }, amountSatang: 600025 },
         { member: { id: partner.id, displayName: PARTNER.displayName }, amountSatang: 600025 },
@@ -85,6 +86,8 @@ describe('สร้างรายการประจำแบบรายจ�
           totalSatang: 1200000,
           category: { id: housing.id, name: 'ที่พัก' },
           splitMethod: 'SOLO',
+          stopped: false,
+          createdBy: { id: me.id, displayName: MEMBER.displayName },
           shares: [{ member: theirs(partner), amountSatang: 1200000 }],
         },
       ],

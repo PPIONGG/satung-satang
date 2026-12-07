@@ -1,6 +1,6 @@
 import type { PrismaClient } from '@prisma/client';
 import { householdMembersSeenBy } from '../members/household-members';
-import { recurringEntrySummary } from '../recurring-entries/recurring-entry-store';
+import { memberSummary, recurringEntrySummary } from '../recurring-entries/recurring-entry-store';
 
 type FixedCostsDb = Pick<PrismaClient, 'recurringEntry' | 'member'>;
 
@@ -12,8 +12,8 @@ export async function fixedCostsSeenBy(db: FixedCostsDb, viewerId: string) {
   const [members, storedRecurringEntries] = await Promise.all([
     householdMembersSeenBy(db, viewerId),
     db.recurringEntry.findMany({
-      orderBy: [{ createdAt: 'asc' }, { id: 'asc' }],
-      select: { ...recurringEntrySummary, shares: { select: { memberId: true, amountSatang: true } } },
+      orderBy: [{ stopped: 'asc' }, { createdAt: 'asc' }, { id: 'asc' }],
+      select: { ...recurringEntrySummary, stopped: true, createdBy: memberSummary, shares: { select: { memberId: true, amountSatang: true } } },
     }),
   ]);
   const recurringEntries = storedRecurringEntries.map(({ shares, ...recurringEntry }) => ({
@@ -26,7 +26,9 @@ export async function fixedCostsSeenBy(db: FixedCostsDb, viewerId: string) {
   const memberCosts = members.map((member) => ({
     member,
     fixedCostsSatang: sumOf(
-      recurringEntries.flatMap((recurringEntry) => recurringEntry.shares.filter((share) => share.member.id === member.id).map((share) => share.amountSatang)),
+      recurringEntries
+        .filter((recurringEntry) => !recurringEntry.stopped)
+        .flatMap((recurringEntry) => recurringEntry.shares.filter((share) => share.member.id === member.id).map((share) => share.amountSatang)),
     ),
   }));
   return {

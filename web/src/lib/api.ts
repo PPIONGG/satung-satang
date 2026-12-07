@@ -175,6 +175,8 @@ export interface RecurringEntry {
   totalSatang: number;
   category: Category;
   splitMethod: SplitMethod;
+  stopped: boolean;
+  createdBy: HouseholdMember;
   shares: { member: MemberWithSlot; amountSatang: number }[];
 }
 
