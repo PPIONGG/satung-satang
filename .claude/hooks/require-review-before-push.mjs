@@ -1,4 +1,5 @@
-import { execFileSync } from 'node:child_process';
+import { execFileSync, spawnSync } from 'node:child_process';
+import { fileURLToPath } from 'node:url';
 import { bashCommandFromStdin, commandParts } from './shell-command-parts.mjs';
 
 const GIT_PUSH = /^git\s+(?:-[cC]\s+\S+\s+)*push\b/;
@@ -52,6 +53,17 @@ if (!reviewFindings) {
   block(
     `The newest commit has no Review-findings trailer, so ${range} has not been reviewed. ` +
       `Run the code-review skill on ${range}, fix what it finds, then mark the newest commit with ` +
-      `git commit --amend --no-edit --trailer "Review-findings: <n>", where <n> is how many findings the review reported (0 if none).`,
+      `git commit --amend --no-edit --trailer "Review-findings: <n>", where <n> is how many findings the review reported (0 if none). ` +
+      `Run that as its own command, then push in the next one: this check reads the commit before the command it is checking starts.`,
+  );
+}
+
+const conditions = spawnSync(process.execPath, [fileURLToPath(new URL('../../scripts/check-conditions.mjs', import.meta.url)), range.split('..')[0]], {
+  encoding: 'utf8',
+});
+if (conditions.status !== 0) {
+  block(
+    `pnpm check:conditions found conditions in web/src/lib that no test guards:\n${conditions.stdout}${conditions.stderr}\n` +
+      `Add a test for each, or explain it in scripts/conditions-without-tests.json when removing it changes nothing.`,
   );
 }

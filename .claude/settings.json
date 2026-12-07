@@ -10,7 +10,8 @@
           },
           {
             "type": "command",
-            "command": "node \"$CLAUDE_PROJECT_DIR/.claude/hooks/require-review-before-push.mjs\""
+            "command": "node \"$CLAUDE_PROJECT_DIR/.claude/hooks/require-review-before-push.mjs\"",
+            "timeout": 900
           }
         ]
       }

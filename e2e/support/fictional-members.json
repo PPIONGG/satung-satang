@@ -1,0 +1,12 @@
+{
+  "member1": {
+    "username": "member1",
+    "displayName": "สมาชิก 1",
+    "password": "fictional-pass-1234"
+  },
+  "member2": {
+    "username": "member2",
+    "displayName": "สมาชิก 2",
+    "password": "fictional-pass-5678"
+  }
+}

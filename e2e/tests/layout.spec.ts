@@ -1,9 +1,28 @@
-import { expect, test } from '@playwright/test';
+import { expect, type Locator, type Page, test } from '@playwright/test';
 import { freshHousehold, MEMBER_1 } from '../support/household';
 import { horizontalOverflow, lowContrastText } from '../support/page-checks';
 import { cycleStartDayAtLeastDaysAgo } from '../support/thai-calendar';
 
-const SCREENS = ['/', '/entries', '/budgets', '/year', '/settings', '/entries/new', '/settings/categories', '/settings/password'];
+interface Screen {
+  path: string;
+  showsWhenFilled: (page: Page) => Locator;
+}
+
+const SCREENS: Screen[] = [
+  { path: '/', showsWhenFilled: (page) => page.getByRole('link', { name: /ค่ารถสมมุติ/ }).first() },
+  { path: '/entries', showsWhenFilled: (page) => page.getByText('ค่ารถสมมุติ').first() },
+  { path: '/budgets', showsWhenFilled: (page) => page.getByRole('region', { name: 'งบของรอบ' }) },
+  { path: '/year', showsWhenFilled: (page) => page.getByRole('figure', { name: 'รายรับคู่รายจ่ายของแต่ละรอบบัญชี' }) },
+  { path: '/settings', showsWhenFilled: (page) => page.getByRole('heading', { level: 1 }) },
+  { path: '/entries/new', showsWhenFilled: (page) => page.getByLabel('จำนวนเงิน') },
+  { path: '/settings/categories', showsWhenFilled: (page) => page.getByText('เดินทางสมมุติ').first() },
+  { path: '/settings/password', showsWhenFilled: (page) => page.getByRole('heading', { level: 1 }) },
+];
+
+async function openFilled(page: Page, screen: Screen) {
+  await page.goto(screen.path);
+  await expect(screen.showsWhenFilled(page), `${screen.path} shows its content, not an empty state`).toBeVisible();
+}
 const MAIN_MENU_SCREENS = ['/', '/entries', '/budgets', '/year', '/settings'];
 const WIDTHS = [
   { width: 390, menu: 'bottom' },
@@ -50,8 +69,8 @@ for (const { width, menu } of WIDTHS) {
   test(`at ${width}px no screen scrolls sideways and only the ${menu} menu shows`, async ({ page }) => {
     await page.setViewportSize({ width, height: 900 });
     for (const screen of SCREENS) {
-      await page.goto(screen);
-      expect(await horizontalOverflow(page), `${screen} at ${width}px`).toBe(0);
+      await openFilled(page, screen);
+      expect(await horizontalOverflow(page), `${screen.path} at ${width}px`).toBe(0);
     }
 
     await page.goto('/');
@@ -111,8 +130,8 @@ for (const colorScheme of ['light', 'dark'] as const) {
   test(`text on every screen meets WCAG AA contrast in ${colorScheme} mode`, async ({ page }) => {
     await page.emulateMedia({ colorScheme, reducedMotion: 'reduce' });
     for (const screen of SCREENS) {
-      await page.goto(screen);
-      expect(await lowContrastText(page), `${screen} in ${colorScheme} mode`).toEqual([]);
+      await openFilled(page, screen);
+      expect(await lowContrastText(page), `${screen.path} in ${colorScheme} mode`).toEqual([]);
     }
 
     await page.goto('/');

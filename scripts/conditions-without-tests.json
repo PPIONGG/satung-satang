@@ -1,0 +1,10 @@
+{
+  "web/src/lib/daily-food.ts": [
+    { "change": "day.spentSatang === null → false", "why": "ให้ TypeScript รู้ว่าเป็นตัวเลข วันที่ยังไม่ถึงไม่มีผลเทียบงบต่อวันเช่นกัน บรรทัดถัดไปจึงคืน null ให้อยู่แล้ว" },
+    { "change": "day.againstDailyAllowanceSatang === null → false", "why": "ให้ TypeScript รู้ว่าเป็นตัวเลข วันที่จบแล้วของสมาชิกที่มีงบมีผลเทียบงบต่อวันเสมอ" },
+    { "change": "againstDailyAllowanceOf(day, context) ?? 0 → againstDailyAllowanceOf(day, context)", "why": "null < 0 เป็น false อยู่แล้วใน JavaScript มี ?? 0 ไว้ให้ TypeScript ยอมเทียบ" },
+    { "change": "against !== null → true", "why": "null < 0 เป็น false อยู่แล้วใน JavaScript ส่วนถัดไปของ && จึงกันกรณีนี้ไว้" },
+    { "change": "!row.overBudget || row.remainingSatang === null → (!row.overBudget)", "why": "API ส่ง overBudget เป็น true เฉพาะเมื่อมีงบ ซึ่งมียอดคงเหลือเสมอ" },
+    { "change": "row.remainingSatang === null → false", "why": "ให้ TypeScript รู้ว่าเป็นตัวเลข API ส่ง overBudget เป็น true เฉพาะเมื่อมีงบ" }
+  ]
+}

@@ -3,9 +3,10 @@ import { FOOD_AND_DRINKS_KEY } from '../../api/src/categories/default-categories
 import { seedDefaultCategories } from '../../api/src/categories/seed-default-categories';
 import { createMember } from '../../api/src/members/create-member';
 import { assertBrowserTestDatabase, E2E_DATABASE_URL } from './e2e-env';
+import fictionalMembers from './fictional-members.json';
 
-export const MEMBER_1 = { username: 'member1', displayName: 'สมาชิก 1', password: 'fictional-pass-1234' };
-export const MEMBER_2 = { username: 'member2', displayName: 'สมาชิก 2', password: 'fictional-pass-5678' };
+export const MEMBER_1 = fictionalMembers.member1;
+export const MEMBER_2 = fictionalMembers.member2;
 
 function connect(): PrismaClient {
   assertBrowserTestDatabase(E2E_DATABASE_URL);

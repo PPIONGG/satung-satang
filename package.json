@@ -11,6 +11,8 @@
     "test": "pnpm --filter api test && pnpm --filter web test && pnpm test:scripts",
     "test:scripts": "node --test 'scripts/*.test.mjs'",
     "test:e2e": "pnpm --filter e2e test",
+    "check:conditions": "node scripts/check-conditions.mjs",
+    "preview:seed": "node scripts/preview-seed.mjs",
     "deploy:vps": "node scripts/deploy.mjs",
     "prod:sql": "node scripts/prod-sql.mjs",
     "prod:entries": "node scripts/prod-record-entries.mjs"

@@ -69,8 +69,9 @@ pnpm --filter web dev    # http://localhost:3000 (อีกหน้าต่า
 
 ### preview สำหรับ Claude Code
 
-`.claude/launch.json` มี `preview-api` (port 4100) กับ `preview-web` (port 3100) ที่ใช้ฐานข้อมูล `satung_preview` แยกจาก `satung` ในฐานนี้มีสมาชิกสมมุติ `member1` กับ `member2` รหัสผ่านเดียวกับใน `e2e/support/household.ts`
+`.claude/launch.json` มี `preview-api` (port 4100) กับ `preview-web` (port 3100) ที่ใช้ฐานข้อมูล `satung_preview` แยกจาก `satung` ในฐานนี้มีสมาชิกสมมุติ `member1` กับ `member2` รหัสผ่านเดียวกับใน `e2e/support/fictional-members.json`
 
+- `pnpm preview:seed` ล้างรายการและงบในฐาน `satung_preview` แล้วเตรียมข้อมูลสมมุติของรอบก่อนกับรอบนี้ให้เห็นหน้างบครบสถานะ: วันที่ประหยัด วันที่กินเกิน วันที่ไม่ได้จด จำนวนที่มีเศษสตางค์ วันนี้ที่ยังเหลือ (สมาชิก 1) และวันนี้ที่กินเกิน (สมาชิก 2) ต้องเปิด `preview-api` ก่อน และจะไม่ทำงานกับฐานที่ชื่อไม่ลงท้าย `_preview` รันแล้วต้องเข้าระบบใหม่
 - `preview-api` เปิดฐานข้อมูลใน Docker (`pnpm db:up`) แล้วรัน `db:migrate` กับ `satung_preview` ก่อนเปิดทุกครั้ง ถ้า port 4100 ไม่ว่างจะล้มแทนการย้ายไป port อื่น เพราะ `preview-web` เรียก API ที่ 4100 ตายตัว หลังดึงหรือสร้าง commit ที่มี migration ขณะเซิร์ฟเวอร์เปิดอยู่ ให้หยุดแล้วเปิด `preview-api` ใหม่
 - ถ้าหน้าใดตอบ 500 ด้วย "Element type is invalid" ทั้งที่ typecheck ผ่าน แปลว่า dev server ค้าง cache เก่า ให้หยุดแล้วเปิด `preview-web` ใหม่
 - หน้าทดลองชั่วคราว เช่น หน้าลองกราฟ ให้วางใน `web/src/app/(scratch)/` ซึ่ง git ไม่เก็บ หน้าในโฟลเดอร์นี้ไม่ผ่านการเข้าระบบ
