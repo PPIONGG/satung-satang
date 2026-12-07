@@ -9,6 +9,7 @@ LOCK_DIR=$APP_DIR/.git/deploy.lock
 COMPOSE=(docker compose -f docker-compose.prod.yml)
 STATUS_ATTEMPTS=15
 STALE_LOCK_MINUTES=60
+BUILD_CACHE_KEPT_FOR=168h
 
 stop() {
   echo "deploy: $*" >&2
@@ -70,6 +71,15 @@ rebuild_and_check() {
   fi
 }
 
+clear_old_build_cache() {
+  local outcome
+  if outcome=$(docker builder prune -f --filter "until=$BUILD_CACHE_KEPT_FOR" 2>&1); then
+    echo "build cache: $(printf '%s\n' "$outcome" | grep -i 'reclaimed' || echo 'nothing to clear')"
+  else
+    echo "deploy: could not clear old build cache, the deploy itself is live." >&2
+  fi
+}
+
 main() {
   exec </dev/null
   local sha from_ci=false rebuild=false
@@ -121,6 +131,7 @@ main() {
 
   rebuild_and_check "$sha"
   record_deployed "$sha"
+  clear_old_build_cache
   echo "deployed ${sha:0:7}: /login 200, /api/status 401 without a session"
 }
 

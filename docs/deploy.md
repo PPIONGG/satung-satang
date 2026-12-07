@@ -65,6 +65,7 @@ push ขึ้น `main` แล้วรอ เมื่อ CI ของ commit 
 5. `docker compose -f docker-compose.prod.yml up -d --build`
 6. รอจน `/login` ตอบ 200 แล้วรอจน `/api/status` ที่ไม่มี session ตอบ 401 อย่างละไม่เกิน 15 ครั้ง ห่างกัน 2 วินาที (`deploy/vps/wait-for-status.sh`) เพราะ API อาจยังไม่พร้อมแม้หน้าเว็บขึ้นแล้ว จากนั้นพิมพ์สถานะ container กับ log ของ API
 7. ถ้าผ่าน จึงบันทึก commit ลง `.git/deployed-commit` ถ้าล้ม ไฟล์นี้ยังเป็น commit เดิม สั่ง deploy ซ้ำได้
+8. ลบแคชการ build ของ Docker ที่ไม่ถูกใช้เกิน 7 วัน (`docker builder prune -f --filter until=168h`) ทำเฉพาะเมื่อ build ใหม่และผ่านแล้ว ถ้าลบไม่สำเร็จ deploy ยังนับว่าผ่าน
 
 ### deploy ด้วยมือ
 

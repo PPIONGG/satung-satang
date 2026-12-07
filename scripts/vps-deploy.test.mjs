@@ -38,7 +38,7 @@ function fakeCommand(name, body) {
   chmodSync(path, 0o755);
 }
 
-function run(args, { sshCommand, loginStatus = '200', apiStatus = '401', buildFails = false, backup = 'works' } = {}) {
+function run(args, { sshCommand, loginStatus = '200', apiStatus = '401', buildFails = false, pruneFails = false, backup = 'works' } = {}) {
   const env = {
     ...process.env,
     APP_DIR: live,
@@ -49,6 +49,7 @@ function run(args, { sshCommand, loginStatus = '200', apiStatus = '401', buildFa
     FAKE_LOGIN_STATUS: loginStatus,
     FAKE_API_STATUS: apiStatus,
     FAKE_BUILD_FAILS: buildFails ? 'yes' : 'no',
+    FAKE_PRUNE_FAILS: pruneFails ? 'yes' : 'no',
     FAKE_BACKUP: backup,
   };
   if (sshCommand === undefined) delete env.SSH_ORIGINAL_COMMAND;
@@ -62,6 +63,7 @@ const deployFromCi = (sha, options = {}) => run(['--from-ci'], { ...options, ssh
 const deployByHand = (sha, options = {}) => run([sha], options);
 const deployedCommit = () => run(['--live']).output.trim();
 const rebuilt = (result) => result.actions.includes('docker compose -f docker-compose.prod.yml up');
+const clearedOldBuildCache = (result) => result.actions.includes('docker builder prune -f --filter until=168h');
 
 beforeEach(() => {
   root = mkdtempSync(join(tmpdir(), 'vps-deploy-'));
@@ -78,7 +80,10 @@ beforeEach(() => {
     'systemctl',
     'case $FAKE_BACKUP in fails) exit 1 ;; leaves-nothing) exit 0 ;; *) touch "$BACKUP_DIR/satung-$RANDOM$RANDOM.dump" ;; esac',
   );
-  fakeCommand('docker', 'if [[ "$*" == *" up "* && $FAKE_BUILD_FAILS == yes ]]; then exit 1; fi');
+  fakeCommand(
+    'docker',
+    'if [[ "$*" == *" up "* && $FAKE_BUILD_FAILS == yes ]]; then exit 1; fi\nif [[ "$*" == "builder prune"* && $FAKE_PRUNE_FAILS == yes ]]; then exit 1; fi',
+  );
   fakeCommand('curl', 'if [[ "${@: -1}" == */login ]]; then echo "$FAKE_LOGIN_STATUS"; else echo "$FAKE_API_STATUS"; fi');
 
   execFileSync('git', ['init', '-q', '--bare', '-b', 'main', origin]);
@@ -311,4 +316,41 @@ test('clears a lock left behind longer than any deploy can take', () => {
 
   assert.equal(result.status, 0, result.output);
   assert.equal(deployedCommit(), docsOnly);
+});
+
+test('clears build cache unused for a week once a rebuild is live', () => {
+  const appChange = commit({ 'web/src/page.tsx': 'export {};\n' });
+
+  const result = deployFromCi(appChange);
+
+  assert.equal(result.status, 0, result.output);
+  assert.equal(clearedOldBuildCache(result), true);
+});
+
+test('keeps the build cache when the health check fails, so the retry builds fast', () => {
+  const appChange = commit({ 'api/src/main.ts': 'export {};\n' });
+
+  const result = deployFromCi(appChange, { apiStatus: '500' });
+
+  assert.equal(result.status, 1);
+  assert.equal(clearedOldBuildCache(result), false);
+});
+
+test('leaves the build cache alone when nothing was rebuilt', () => {
+  const docsOnly = commit({ 'docs/deploy.md': 'new steps\n' });
+
+  const result = deployFromCi(docsOnly);
+
+  assert.equal(result.status, 0, result.output);
+  assert.equal(clearedOldBuildCache(result), false);
+});
+
+test('a build cache that will not clear does not fail a deploy that is already live', () => {
+  const appChange = commit({ 'web/src/page.tsx': 'export {};\n' });
+
+  const result = deployFromCi(appChange, { pruneFails: true });
+
+  assert.equal(result.status, 0, result.output);
+  assert.match(result.output, /could not clear old build cache/);
+  assert.equal(deployedCommit(), appChange);
 });
