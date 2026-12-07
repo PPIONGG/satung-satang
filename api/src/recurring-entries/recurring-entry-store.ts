@@ -1,4 +1,4 @@
-import type { Prisma, PrismaClient } from '@prisma/client';
+import { type Prisma, type PrismaClient, RecurringFrequency } from '@prisma/client';
 import { ApiError } from '../api-error';
 import { findCategory, parseTitle, UUID } from '../entries/entry-fields';
 import { splitExpense } from '../entries/split-shares';
@@ -16,6 +16,9 @@ export const recurringEntrySummary = {
   totalSatang: true,
   category: { select: { id: true, name: true } },
   splitMethod: true,
+  frequency: true,
+  dueDay: true,
+  dueMonth: true,
 } satisfies Prisma.RecurringEntrySelect;
 
 const recurringEntryView = {
@@ -34,7 +37,38 @@ async function parseRecurringExpense(db: RecurringEntryDb, body: Record<string, 
   const title = parseTitle(body.title);
   const category = await findCategory(db, 'EXPENSE', body.categoryId, context.keptCategoryId);
   const { splitMethod, shares } = await splitExpense(db, context.recorderId, totalSatang, body);
-  return { columns: { title, totalSatang, categoryId: category.id, splitMethod }, shares };
+  const frequency = parseFrequency(body.frequency);
+  return { columns: { title, totalSatang, categoryId: category.id, splitMethod, frequency, ...parseDue(frequency, body) }, shares };
+}
+
+const LAST_DAY_OF_MONTH = [31, 29, 31, 30, 31, 30, 31, 31, 30, 31, 30, 31];
+
+function isWholeNumberWithin(raw: unknown, first: number, last: number): raw is number {
+  return typeof raw === 'number' && Number.isInteger(raw) && raw >= first && raw <= last;
+}
+
+export interface Due {
+  dueDay: number | null;
+  dueMonth: number | null;
+}
+
+function parseDue(frequency: RecurringFrequency, body: Record<string, unknown>): Due {
+  const dueDay = body.dueDay ?? null;
+  const dueMonth = body.dueMonth ?? null;
+  if (dueDay !== null && !isWholeNumberWithin(dueDay, 1, 31)) throw new ApiError(400, 'INVALID_DUE_DAY', 'วันครบกำหนดต้องเป็นวันที่ 1 ถึง 31');
+  if (dueMonth === null) return { dueDay, dueMonth };
+  if (frequency !== 'YEARLY') throw new ApiError(400, 'DUE_MONTH_NOT_ALLOWED', 'รายการประจำทุกรอบบัญชีไม่มีเดือนครบกำหนด');
+  if (!isWholeNumberWithin(dueMonth, 1, 12)) throw new ApiError(400, 'INVALID_DUE_MONTH', 'เดือนครบกำหนดต้องเป็นเดือน 1 ถึง 12');
+  if (dueDay === null) throw new ApiError(400, 'DUE_DAY_REQUIRED', 'ใส่วันครบกำหนดก่อนเลือกเดือน');
+  if (dueDay > LAST_DAY_OF_MONTH[dueMonth - 1]) throw new ApiError(400, 'DUE_DAY_NOT_IN_MONTH', 'เดือนนี้ไม่มีวันที่นี้');
+  return { dueDay, dueMonth };
+}
+
+function parseFrequency(raw: unknown): RecurringFrequency {
+  if (raw === undefined) return 'EVERY_CYCLE';
+  const frequency = Object.values(RecurringFrequency).find((known) => known === raw);
+  if (frequency === undefined) throw new ApiError(400, 'INVALID_FREQUENCY', 'เลือกความถี่เป็นทุกรอบบัญชีหรือรายปี');
+  return frequency;
 }
 
 export async function addRecurringExpense(db: RecurringEntryDb, member: CurrentMember, body: Record<string, unknown>, now: Date) {

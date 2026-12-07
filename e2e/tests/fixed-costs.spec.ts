@@ -3,7 +3,7 @@ import { freshHousehold, MEMBER_1, MEMBER_2 } from '../support/household';
 
 let housingId: string;
 
-async function addRecurringEntry(page: Page, fields: { title: string; amount: string }) {
+async function addRecurringEntry(page: Page, fields: { title: string; amount: string; frequency?: string; dueDay?: number; dueMonth?: number }) {
   const added = await page.request.post('/api/recurring-entries', { data: { ...fields, categoryId: housingId, splitMethod: 'HALF' } });
   expect(added.ok()).toBe(true);
 }
@@ -143,4 +143,54 @@ test('deleting a recurring entry asks first, and only removes it after the membe
   await expect(plan).toContainText('฿12,000');
   await expect(page.getByRole('button', { name: /ค่าฟิตเนสสมมุติ/ })).toHaveCount(0);
   await expect(page.getByRole('button', { name: /ค่าคอนโดสมมุติ/ })).toBeVisible();
+});
+
+test('adding a yearly recurring entry shows what it costs each cycle, with the year and the due date beside it', async ({ page }) => {
+  await page.goto('/budgets/fixed-costs');
+  const plan = page.getByRole('region', { name: 'บ้านต้องจ่ายรอบบัญชีละ' });
+
+  await page.getByRole('button', { name: 'เพิ่มรายการประจำ' }).click();
+  const panel = page.getByRole('dialog', { name: 'เพิ่มรายการประจำ' });
+  await expect(panel.getByRole('button', { name: 'ทุกรอบบัญชี' })).toHaveAttribute('aria-pressed', 'true');
+  await expect(panel.getByLabel('เดือนที่ครบกำหนด')).toHaveCount(0);
+  await panel.getByRole('button', { name: 'รายปี' }).click();
+  await panel.getByLabel('จำนวนเงินทั้งปี').fill('1790.01');
+  await panel.getByRole('button', { name: 'ที่พักสมมุติ' }).click();
+  await panel.getByLabel('ชื่อรายการประจำ').fill('ค่าสมาชิกสมมุติ');
+  await panel.getByRole('button', { name: 'หารครึ่ง' }).click();
+  await panel.getByLabel('วันที่ครบกำหนด').fill('40');
+  await expect(panel.getByRole('button', { name: 'บันทึก', exact: true })).toBeDisabled();
+  await expect(panel).toContainText('วันครบกำหนดต้องเป็นวันที่ 1 ถึง 31');
+  await panel.getByLabel('วันที่ครบกำหนด').fill('5');
+  await panel.getByLabel('เดือนที่ครบกำหนด').selectOption({ label: 'มี.ค.' });
+  await panel.getByRole('button', { name: 'บันทึก', exact: true }).click();
+
+  await expect(panel).toBeHidden();
+  await expect(plan).toContainText('฿149.16');
+  await expect(plan.getByRole('definition')).toHaveText(['฿74.58', '฿74.58']);
+  const row = page.getByRole('button', { name: /ค่าสมาชิกสมมุติ/ });
+  await expect(row).toHaveAccessibleName(
+    `แก้ไข ค่าสมาชิกสมมุติ ฿149.16, ที่พักสมมุติ, หารครึ่ง, รายปี ฿1,790.01, ครบกำหนด 5 มี.ค., ${MEMBER_1.displayName} ฿74.58, ${MEMBER_2.displayName} ฿74.58`,
+  );
+  await expect(row).toContainText('รายปี ฿1,790.01 · ครบกำหนด 5 มี.ค.');
+
+  await row.click();
+  const editPanel = page.getByRole('dialog', { name: 'แก้ไขรายการประจำ' });
+  await expect(editPanel.getByRole('button', { name: 'รายปี' })).toHaveAttribute('aria-pressed', 'true');
+  await expect(editPanel.getByLabel('จำนวนเงินทั้งปี')).toHaveValue('1790.01');
+  await expect(editPanel.getByLabel('วันที่ครบกำหนด')).toHaveValue('5');
+  await expect(editPanel.getByLabel('เดือนที่ครบกำหนด')).toHaveValue('3');
+});
+
+test('recurring entries are listed by due day, with those that have none after them', async ({ page }) => {
+  await addRecurringEntry(page, { title: 'ไม่มีวันครบกำหนดสมมุติ', amount: '100' });
+  await addRecurringEntry(page, { title: 'ครบวันที่ 25 สมมุติ', amount: '100', dueDay: 25 });
+  await addRecurringEntry(page, { title: 'รายปีมีนาสมมุติ', amount: '1200', frequency: 'YEARLY', dueDay: 1, dueMonth: 3 });
+  await addRecurringEntry(page, { title: 'ครบวันที่ 5 สมมุติ', amount: '100', dueDay: 5 });
+  await page.goto('/budgets/fixed-costs');
+
+  const rows = page.getByRole('region', { name: 'รายการประจำ' }).getByRole('listitem');
+  await expect(rows).toContainText(['ครบวันที่ 5 สมมุติ', 'ครบวันที่ 25 สมมุติ', 'รายปีมีนาสมมุติ', 'ไม่มีวันครบกำหนดสมมุติ']);
+  await expect(rows.nth(0)).toContainText('ครบกำหนดวันที่ 5');
+  await expect(rows.nth(2)).toContainText('฿100');
 });

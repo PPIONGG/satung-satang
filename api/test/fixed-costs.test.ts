@@ -59,6 +59,9 @@ describe('สร้างรายการประจำแบบรายจ�
       totalSatang: 1200050,
       category: { id: housing.id, name: 'ที่พัก' },
       splitMethod: 'HALF',
+      frequency: 'EVERY_CYCLE',
+      dueDay: null,
+      dueMonth: null,
       stopped: false,
       shares: [
         { member: { id: me.id, displayName: MEMBER.displayName }, amountSatang: 600025 },
@@ -86,9 +89,13 @@ describe('สร้างรายการประจำแบบรายจ�
           totalSatang: 1200000,
           category: { id: housing.id, name: 'ที่พัก' },
           splitMethod: 'SOLO',
+          frequency: 'EVERY_CYCLE',
+          dueDay: null,
+          dueMonth: null,
+          perCycleSatang: 1200000,
           stopped: false,
           createdBy: { id: me.id, displayName: MEMBER.displayName },
-          shares: [{ member: theirs(partner), amountSatang: 1200000 }],
+          shares: [{ member: theirs(partner), amountSatang: 1200000, perCycleSatang: 1200000 }],
         },
       ],
     });
@@ -120,8 +127,8 @@ describe('สร้างรายการประจำแบบรายจ�
       { member: theirs(partner), fixedCostsSatang: 29950 },
     ]);
     expect(plan.recurringEntries[0].shares).toEqual([
-      { member: mine(me), amountSatang: 29951 },
-      { member: theirs(partner), amountSatang: 29950 },
+      { member: mine(me), amountSatang: 29951, perCycleSatang: 29951 },
+      { member: theirs(partner), amountSatang: 29950, perCycleSatang: 29950 },
     ]);
   });
 
@@ -254,8 +261,8 @@ describe('สมาชิกที่เข้าระบบขึ้นก่�
       { member: mine(me), fixedCostsSatang: 29951 },
     ]);
     expect(plan.recurringEntries[0].shares).toEqual([
-      { member: theirs(partner), amountSatang: 29950 },
-      { member: mine(me), amountSatang: 29951 },
+      { member: theirs(partner), amountSatang: 29950, perCycleSatang: 29950 },
+      { member: mine(me), amountSatang: 29951, perCycleSatang: 29951 },
     ]);
   });
 });

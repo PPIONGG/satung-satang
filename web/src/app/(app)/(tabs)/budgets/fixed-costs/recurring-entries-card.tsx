@@ -10,7 +10,7 @@ import type { RecurringEntry } from '@/lib/api';
 import type { ApiResult } from '@/lib/api-result';
 import { callApi } from '@/lib/browser-api';
 import { type EntryFormChoices, loadEntryFormChoices } from '@/lib/entry-form-choices';
-import { recurringEntriesByStopped, recurringEntryLabelOf, splitSummaryOf } from '@/lib/fixed-costs';
+import { recurringEntriesByStopped, recurringEntryLabelOf, recurringEntryNotesOf } from '@/lib/fixed-costs';
 import { formatBaht } from '@/lib/format';
 import { cn } from '@/lib/utils';
 import { RecurringEntryForm } from './recurring-entry-form';
@@ -66,17 +66,15 @@ export function RecurringEntriesCard({ recurringEntries }: { recurringEntries: R
       >
         <span className="flex items-baseline justify-between gap-3">
           <span className="min-w-0 text-body font-semibold wrap-anywhere">{recurringEntry.title}</span>
-          <span className="money shrink-0 text-figure-sm">{formatBaht(recurringEntry.totalSatang)}</span>
+          <span className="money shrink-0 text-figure-sm">{formatBaht(recurringEntry.perCycleSatang)}</span>
         </span>
-        <span className="text-caption text-ink-2">
-          {recurringEntry.category.name} · {splitSummaryOf(recurringEntry)}
-        </span>
+        <span className="text-caption text-ink-2">{recurringEntryNotesOf(recurringEntry).join(' · ')}</span>
         {recurringEntry.shares.length > 1 && (
           <span className="flex flex-wrap gap-x-4 gap-y-1">
             {recurringEntry.shares.map((share) => (
               <span key={share.member.id} className="flex items-center gap-2 text-caption">
                 <MemberMark slot={share.member.slot} />
-                <span className="money">{formatBaht(share.amountSatang)}</span>
+                <span className="money">{formatBaht(share.perCycleSatang)}</span>
               </span>
             ))}
           </span>

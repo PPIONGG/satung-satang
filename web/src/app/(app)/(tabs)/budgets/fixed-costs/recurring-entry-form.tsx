@@ -3,16 +3,32 @@
 import { type FormEvent, useState } from 'react';
 import { SplitPicker } from '@/app/(app)/entries/new/split-picker';
 import { ConfirmDelete } from '@/components/confirm-delete';
-import { AmountField, CategoryPicker, KEPT_WHEN_OFFLINE, SaveBar, secondaryButtonClass, TitleField } from '@/components/page-parts';
-import type { CategoryChoice, HouseholdMember, RecurringEntry } from '@/lib/api';
+import { AmountField, CategoryPicker, chipClass, fieldClass, KEPT_WHEN_OFFLINE, SaveBar, secondaryButtonClass, TitleField } from '@/components/page-parts';
+import type { CategoryChoice, HouseholdMember, RecurringEntry, RecurringFrequency } from '@/lib/api';
 import { callApi } from '@/lib/browser-api';
-import { categoryChoicesKeeping, isSameDraft, missingRecurringEntryStep, type RecurringEntryDraft, recurringEntryDraftOf } from '@/lib/fixed-costs';
+import { categoryChoicesKeeping, isSameDraft, missingRecurringEntryStep, type RecurringEntryDraft, recurringEntryDraftOf, recurringEntryRequestOf } from '@/lib/fixed-costs';
+import { formatMonthShort } from '@/lib/format';
 import { missingSplitStep, previewShares, splitRequestOf } from '@/lib/split-preview';
+import { cn } from '@/lib/utils';
 
 const NOT_FOUND = 'RECURRING_ENTRY_NOT_FOUND';
 
+const FREQUENCIES: { value: RecurringFrequency; label: string }[] = [
+  { value: 'EVERY_CYCLE', label: 'ทุกรอบบัญชี' },
+  { value: 'YEARLY', label: 'รายปี' },
+];
+const MONTHS = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12];
+
 function blankDraft(viewerId: string): RecurringEntryDraft {
-  return { amount: '', categoryId: '', title: '', split: { splitMethod: 'SOLO', soloMemberId: viewerId, customShares: {} } };
+  return {
+    amount: '',
+    categoryId: '',
+    title: '',
+    frequency: 'EVERY_CYCLE',
+    dueDay: '',
+    dueMonth: null,
+    split: { splitMethod: 'SOLO', soloMemberId: viewerId, customShares: {} },
+  };
 }
 
 export function RecurringEntryForm({
@@ -35,6 +51,7 @@ export function RecurringEntryForm({
   const [deleting, setDeleting] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const canSplit = members.length === 2;
+  const yearly = draft.frequency === 'YEARLY';
   const shares = previewShares(draft.split, draft.amount, members, editing?.createdBy.id ?? viewerId);
   const missing = missingRecurringEntryStep(draft) ?? (canSplit ? missingSplitStep(draft.split, shares, draft.amount) : null);
 
@@ -63,16 +80,30 @@ export function RecurringEntryForm({
     event.preventDefault();
     if (missing) return;
     void send(editing ? 'PUT' : 'POST', editing ? `/recurring-entries/${editing.id}` : '/recurring-entries', {
-      title: draft.title,
-      amount: draft.amount,
-      categoryId: draft.categoryId,
+      ...recurringEntryRequestOf(draft),
       ...(canSplit ? splitRequestOf(draft.split, shares) : {}),
     });
   }
 
   return (
     <form onSubmit={submit} className="flex flex-1 flex-col gap-section bg-inherit">
-      <AmountField label="จำนวนเงินต่อรอบบัญชี" value={draft.amount} onChange={(amount) => update('amount', amount)} />
+      <fieldset>
+        <legend className="mb-2 text-label">ความถี่</legend>
+        <div className="grid grid-cols-2 gap-2">
+          {FREQUENCIES.map((frequency) => (
+            <button
+              key={frequency.value}
+              type="button"
+              aria-pressed={draft.frequency === frequency.value}
+              onClick={() => update('frequency', frequency.value)}
+              className={chipClass}
+            >
+              {frequency.label}
+            </button>
+          ))}
+        </div>
+      </fieldset>
+      <AmountField label={yearly ? 'จำนวนเงินทั้งปี' : 'จำนวนเงินต่อรอบบัญชี'} value={draft.amount} onChange={(amount) => update('amount', amount)} />
       <CategoryPicker
         categories={categoryChoicesKeeping(expenseCategories, editing?.category)}
         selectedId={draft.categoryId}
@@ -80,6 +111,37 @@ export function RecurringEntryForm({
         onSelect={(categoryId) => update('categoryId', categoryId)}
       />
       <TitleField label="ชื่อรายการประจำ" value={draft.title} onChange={(title) => update('title', title)} />
+      <fieldset>
+        <legend className="mb-2 text-label">
+          วันครบกำหนด <span className="font-normal text-ink-2">ไม่บังคับ</span>
+        </legend>
+        <div className="flex gap-2">
+          <input
+            aria-label="วันที่ครบกำหนด"
+            inputMode="numeric"
+            autoComplete="off"
+            placeholder="วันที่ 1–31"
+            value={draft.dueDay}
+            onChange={(event) => update('dueDay', event.target.value)}
+            className={cn(fieldClass, 'w-0 flex-1')}
+          />
+          {yearly && (
+            <select
+              aria-label="เดือนที่ครบกำหนด"
+              value={draft.dueMonth ?? ''}
+              onChange={(event) => update('dueMonth', event.target.value === '' ? null : Number(event.target.value))}
+              className={cn(fieldClass, 'w-0 flex-1')}
+            >
+              <option value="">ไม่ระบุเดือน</option>
+              {MONTHS.map((month) => (
+                <option key={month} value={month}>
+                  {formatMonthShort(month)}
+                </option>
+              ))}
+            </select>
+          )}
+        </div>
+      </fieldset>
       {canSplit && (
         <SplitPicker
           split={draft.split}

@@ -1,26 +1,79 @@
-import type { Category, CategoryChoice, RecurringEntry } from './api';
-import { formatBaht } from './format';
+import type { Category, CategoryChoice, RecurringEntry, RecurringFrequency } from './api';
+import { formatBaht, formatMonthShort } from './format';
 import { satangToBahtText } from './money';
 import { SPLIT_METHOD_LABELS, type SplitDraft } from './split-preview';
 
-export function splitSummaryOf(recurringEntry: Pick<RecurringEntry, 'splitMethod' | 'shares'>): string {
+export interface SplitOfRecurringEntry {
+  splitMethod: RecurringEntry['splitMethod'];
+  shares: { member: { displayName: string } }[];
+}
+
+export function splitSummaryOf(recurringEntry: SplitOfRecurringEntry): string {
   const [onlyShare] = recurringEntry.shares;
   if (recurringEntry.splitMethod === 'SOLO' && onlyShare) return `ของ${onlyShare.member.displayName}คนเดียว`;
   return SPLIT_METHOD_LABELS[recurringEntry.splitMethod];
-}
-
-export function missingRecurringEntryStep(draft: { amount: string; categoryId: string; title: string }): string | null {
-  if (!draft.amount.trim()) return 'ใส่จำนวนเงินก่อน';
-  if (!draft.categoryId) return 'เลือกหมวดก่อน';
-  if (!draft.title.trim()) return 'ใส่ชื่อรายการประจำก่อน';
-  return null;
 }
 
 export interface RecurringEntryDraft {
   amount: string;
   categoryId: string;
   title: string;
+  frequency: RecurringFrequency;
+  dueDay: string;
+  dueMonth: number | null;
   split: SplitDraft;
+}
+
+type DraftWithoutSplit = Omit<RecurringEntryDraft, 'split'>;
+
+const WHOLE_NUMBER = /^\d+$/;
+const LAST_DAY_OF_MONTH = [31, 29, 31, 30, 31, 30, 31, 31, 30, 31, 30, 31];
+
+function dueMonthOf(draft: DraftWithoutSplit): number | null {
+  return draft.frequency === 'YEARLY' ? draft.dueMonth : null;
+}
+
+function typedDueDayOf(draft: DraftWithoutSplit): string {
+  return draft.dueDay.trim();
+}
+
+function missingDueStep(draft: DraftWithoutSplit): string | null {
+  const dueDay = typedDueDayOf(draft);
+  const dueMonth = dueMonthOf(draft);
+  if (dueDay === '') return dueMonth === null ? null : 'ใส่วันครบกำหนดก่อนเลือกเดือน';
+  if (!WHOLE_NUMBER.test(dueDay) || Number(dueDay) < 1 || Number(dueDay) > 31) return 'วันครบกำหนดต้องเป็นวันที่ 1 ถึง 31';
+  if (dueMonth !== null && Number(dueDay) > LAST_DAY_OF_MONTH[dueMonth - 1]) return 'เดือนนี้ไม่มีวันที่นี้';
+  return null;
+}
+
+export function missingRecurringEntryStep(draft: DraftWithoutSplit): string | null {
+  if (!draft.amount.trim()) return 'ใส่จำนวนเงินก่อน';
+  if (!draft.categoryId) return 'เลือกหมวดก่อน';
+  if (!draft.title.trim()) return 'ใส่ชื่อรายการประจำก่อน';
+  return missingDueStep(draft);
+}
+
+export function recurringEntryRequestOf(draft: DraftWithoutSplit) {
+  const dueDay = typedDueDayOf(draft);
+  return {
+    title: draft.title,
+    amount: draft.amount,
+    categoryId: draft.categoryId,
+    frequency: draft.frequency,
+    dueDay: dueDay === '' ? null : Number(dueDay),
+    dueMonth: dueMonthOf(draft),
+  };
+}
+
+export function dueSummaryOf(due: Pick<RecurringEntry, 'dueDay' | 'dueMonth'>): string | null {
+  if (due.dueDay === null) return null;
+  return due.dueMonth === null ? `ครบกำหนดวันที่ ${due.dueDay}` : `ครบกำหนด ${due.dueDay} ${formatMonthShort(due.dueMonth)}`;
+}
+
+export function recurringEntryNotesOf(recurringEntry: RecurringEntry): string[] {
+  const wholeYear = recurringEntry.frequency === 'YEARLY' ? [`รายปี ${formatBaht(recurringEntry.totalSatang)}`] : [];
+  const due = dueSummaryOf(recurringEntry);
+  return [recurringEntry.category.name, splitSummaryOf(recurringEntry), ...wholeYear, ...(due === null ? [] : [due])];
 }
 
 export function recurringEntryDraftOf(recurringEntry: RecurringEntry): RecurringEntryDraft {
@@ -28,6 +81,9 @@ export function recurringEntryDraftOf(recurringEntry: RecurringEntry): Recurring
     amount: satangToBahtText(recurringEntry.totalSatang),
     categoryId: recurringEntry.category.id,
     title: recurringEntry.title,
+    frequency: recurringEntry.frequency,
+    dueDay: recurringEntry.dueDay === null ? '' : String(recurringEntry.dueDay),
+    dueMonth: recurringEntry.dueMonth,
     split: {
       splitMethod: recurringEntry.splitMethod,
       soloMemberId: recurringEntry.shares[0]?.member.id ?? recurringEntry.createdBy.id,
@@ -54,6 +110,9 @@ export function isSameDraft(draft: RecurringEntryDraft, other: RecurringEntryDra
     draft.amount === other.amount &&
     draft.categoryId === other.categoryId &&
     draft.title === other.title &&
+    draft.frequency === other.frequency &&
+    typedDueDayOf(draft) === typedDueDayOf(other) &&
+    dueMonthOf(draft) === dueMonthOf(other) &&
     draft.split.splitMethod === other.split.splitMethod &&
     draft.split.soloMemberId === other.split.soloMemberId &&
     [...members].every((memberId) => draft.split.customShares[memberId] === other.split.customShares[memberId])
@@ -61,6 +120,6 @@ export function isSameDraft(draft: RecurringEntryDraft, other: RecurringEntryDra
 }
 
 export function recurringEntryLabelOf(recurringEntry: RecurringEntry): string {
-  const shares = recurringEntry.shares.length > 1 ? recurringEntry.shares.map((share) => `${share.member.displayName} ${formatBaht(share.amountSatang)}`) : [];
-  return [`แก้ไข ${recurringEntry.title} ${formatBaht(recurringEntry.totalSatang)}`, recurringEntry.category.name, splitSummaryOf(recurringEntry), ...shares].join(', ');
+  const shares = recurringEntry.shares.length > 1 ? recurringEntry.shares.map((share) => `${share.member.displayName} ${formatBaht(share.perCycleSatang)}`) : [];
+  return [`แก้ไข ${recurringEntry.title} ${formatBaht(recurringEntry.perCycleSatang)}`, ...recurringEntryNotesOf(recurringEntry), ...shares].join(', ');
 }

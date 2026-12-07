@@ -66,6 +66,10 @@ const thaiShortMonthAndYear = new Intl.DateTimeFormat('th-TH', { month: 'short',
 
 const thaiShortMonth = new Intl.DateTimeFormat('th-TH', { month: 'short', timeZone: 'UTC' });
 
+export function formatMonthShort(monthOfYear: number): string {
+  return thaiShortMonth.format(new Date(Date.UTC(2000, monthOfYear - 1, 1)));
+}
+
 export function formatCycleMonthShort(namedAfter: string): string {
   return thaiShortMonth.format(firstDayOfCycleMonth(namedAfter));
 }

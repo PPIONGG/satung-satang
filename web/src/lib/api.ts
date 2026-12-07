@@ -169,15 +169,21 @@ export interface Budgets {
   budgets: CategoryBudget[];
 }
 
+export type RecurringFrequency = 'EVERY_CYCLE' | 'YEARLY';
+
 export interface RecurringEntry {
   id: string;
   title: string;
   totalSatang: number;
   category: Category;
   splitMethod: SplitMethod;
+  frequency: RecurringFrequency;
+  dueDay: number | null;
+  dueMonth: number | null;
+  perCycleSatang: number;
   stopped: boolean;
   createdBy: HouseholdMember;
-  shares: { member: MemberWithSlot; amountSatang: number }[];
+  shares: { member: MemberWithSlot; amountSatang: number; perCycleSatang: number }[];
 }
 
 export interface FixedCosts {

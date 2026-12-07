@@ -60,7 +60,15 @@ test.beforeEach(async ({ page }) => {
   });
   expect(overBudget.ok()).toBe(true);
   const recurringEntry = await page.request.post('/api/recurring-entries', {
-    data: { amount: '12345.67', categoryId: travelId, title: 'ค่าคอนโดสมมุติชื่อยาวพอให้ตัดบรรทัดบนจอเล็ก', splitMethod: 'HALF' },
+    data: {
+      amount: '12345.67',
+      categoryId: travelId,
+      title: 'ค่าคอนโดสมมุติชื่อยาวพอให้ตัดบรรทัดบนจอเล็ก',
+      splitMethod: 'HALF',
+      frequency: 'YEARLY',
+      dueDay: 5,
+      dueMonth: 3,
+    },
   });
   expect(recurringEntry.ok()).toBe(true);
   const stoppedRecurringEntry = await page.request.post('/api/recurring-entries', {
