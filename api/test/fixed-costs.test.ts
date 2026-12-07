@@ -343,14 +343,20 @@ describe('งบที่ตั้งไว้ในหน้าค่าใช�
 
   it('counts a personal budget set for one member alone for that member, and the other member’s share of the recurring entries in that category', async () => {
     const { me, partner, housing, add, fixedCosts, setBudget } = await household();
-    await add({ splitMethod: 'HALF' });
+    await add({
+      splitMethod: 'CUSTOM',
+      shares: [
+        { memberId: me.id, amount: '7500' },
+        { memberId: partner.id, amount: '4500' },
+      ],
+    });
     await setBudget(housing.id, { members: [{ memberId: partner.id, amount: '7000' }] });
 
     const plan = await fixedCosts();
 
-    expect(plan.household).toEqual({ fixedCostsSatang: 600000 + 700000 });
+    expect(plan.household).toEqual({ fixedCostsSatang: 750000 + 700000 });
     expect(plan.members).toEqual([
-      { member: mine(me), fixedCostsSatang: 600000 },
+      { member: mine(me), fixedCostsSatang: 750000 },
       { member: theirs(partner), fixedCostsSatang: 700000 },
     ]);
     expect(plan.budgets[0].budgetSatang).toBe(700000);

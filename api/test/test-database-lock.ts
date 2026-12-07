@@ -5,6 +5,7 @@ export const TEST_DATABASE_LOCK_KEY = 5434_2026;
 function onOneConnection(databaseUrl: string): string {
   const url = new URL(databaseUrl);
   url.searchParams.set('connection_limit', '1');
+  url.searchParams.set('max_idle_connection_lifetime', '0');
   return url.toString();
 }
 
